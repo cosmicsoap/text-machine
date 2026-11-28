@@ -149,6 +149,10 @@ Le bouton **Couleurs…** choisit les couleurs des corrections, ou les affiche s
 
 **Affichage > Mode page** montre le document en feuilles (A4 ou Lettre US, marges, orientation : **Fichier > Mise en page…**). **Sans pagination** donne un défilement continu, plus confortable pour écrire. Le zoom se règle dans la barre d'outils ou **Affichage > Zoom**.
 
+## Mode sombre
+
+**Affichage > Thème** : **Clair**, **Sombre**, ou **Comme le système** (choix par défaut : Text Machine suit le réglage clair ou sombre de votre ordinateur). En mode sombre, la page aussi devient foncée : le texte noir s'affiche en clair, les couleurs et le surlignage restent reconnaissables et les images gardent leurs vraies couleurs. Ce n'est qu'un affichage : vos fichiers, l'impression et le PDF restent en noir sur blanc. Pour écrire sur une page blanche dans une interface sombre, cochez **Garder la page blanche en mode sombre**.
+
 ## Plein écran et sans distraction
 
 - **Plein écran** (⌃⌘F) : la fenêtre occupe tout l'écran.

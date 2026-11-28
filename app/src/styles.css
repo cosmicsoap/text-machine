@@ -2640,6 +2640,7 @@ body.focus-mode #editor .tiptap :is(.comment-mark, .comment-active) {
 body.focus-mode .guide-bar,
 body.exporting .guide-bar {
   display: none;
+}
 
 .folder-form {
   display: flex;
@@ -2672,4 +2673,111 @@ body.exporting .guide-bar {
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
+}
+
+/* --- Mode sombre (voir theme.ts) ------------------------------------------------------
+   Les couleurs de l'interface sont redéfinies ; en mode sans distraction
+   « Blanc » ou « Sépia », l'interface garde ses couleurs claires. */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) {
+  --desk: #1b1c1e;
+  --page: #2a2b2e;
+  --ink: #e3e3e3;
+  --ink-soft: #c4c7c5;
+  --muted: #9aa0a6;
+  --line: #3c4043;
+  --toolbar: #282a2d;
+  --hover: rgb(227 227 227 / 0.1);
+  --active: #004a77;
+  --active-ink: #c2e7ff;
+  --accent: #a8c7fa;
+  --sheet: #1f1f21;
+  color: var(--ink);
+}
+
+html[data-theme="light"] body,
+html[data-theme="dark"] body.focus-mode:not(.focus-dark) {
+  color-scheme: light;
+}
+
+/* Boutons pleins : texte foncé sur l'accent clair. */
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) :is(dialog menu button.primary, .focus-exit, .comment-buttons .comment-ok) {
+  color: #062e6f;
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .comment-buttons .comment-ok:hover {
+  background: #d3e3fd;
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .comment-buttons .comment-ok:disabled {
+  background: #3c4043;
+  color: #80868b;
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) :is(.toolbar .sep) {
+  background: #5f6368;
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) :is(.font-field, .comment-card, .comment-add:hover, .comment-buttons button:hover) {
+  background: var(--page);
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .comment-card {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .comment-reply {
+  border-top-color: var(--line);
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .menu.popup,
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) dialog {
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.6);
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) dialog {
+  background: var(--page);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .change-bubble,
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .word-box {
+  background: var(--page);
+  color: var(--ink);
+}
+
+/* La page du document : feuille foncée, et le texte (avec ses couleurs,
+   surlignages, tableaux…) inversé par un filtre. Les images sont inversées
+   une deuxième fois pour retrouver leurs vraies couleurs. Jamais à
+   l'impression ni dans le PDF. */
+@media screen {
+  html[data-theme="dark"]:not(.page-light) body:not(.exporting, .focus-mode) .sheet {
+    background: var(--sheet);
+    border-color: #2f3033;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+  }
+
+  html[data-theme="dark"]:not(.page-light) body:not(.exporting, .focus-mode) .paper > :not(.sheets, .comment-rail) {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9);
+  }
+
+  html[data-theme="dark"]:not(.page-light) body:not(.exporting, .focus-mode) .paper > :not(.sheets, .comment-rail) :is(img, video) {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  /* En mode sans distraction « Sombre », le texte prend déjà ses couleurs. */
+  html[data-theme="dark"] body.focus-mode.focus-dark .sheet {
+    background: none;
+  }
+
+  /* Page blanche gardée : une bordure discrète sur le fond foncé. */
+  html[data-theme="dark"].page-light body:not(.focus-mode:not(.focus-dark)) .sheet {
+    border-color: #3c4043;
+  }
 }
