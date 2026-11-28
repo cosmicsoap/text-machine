@@ -292,6 +292,7 @@ Le tout prend une fraction de seconde.
 | Rechercher / remplacer | `extensions/search.ts` | — |
 | Nombre de mots | `main.ts` (« Nombre de mots ») | `TextStats` dans `tm-model` |
 | Plein écran, sans distraction | `focus.ts`, `extensions/focus-paragraph.ts` | — |
+| Mode sombre (thème) | `theme.ts`, fin de `styles.css` | — |
 | Menus | `menus.ts` (affichage), `main.ts` (contenu des menus) | — |
 | Barre d'outils trop large | `toolbar-overflow.ts` | — |
 | Mac / Windows (raccourcis) | `platform.ts` | — |

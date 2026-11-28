@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 28 novembre 2026
+
+- **Mode sombre** : menu **Affichage > Thème** pour choisir Clair, Sombre ou « Comme le système » (par défaut). La page du document s'assombrit aussi, en gardant les couleurs et le surlignage lisibles ; les fichiers, l'impression et le PDF restent en noir sur blanc. Option « Garder la page blanche en mode sombre ».
+
 ## 23 novembre 2026
 
 - **Guide** : sur Windows, il s'ouvrait sur un onglet vide. Il s'ouvre maintenant directement sur « Présentation », avec le panneau des onglets visible. Les fichiers Markdown venant de Windows s'ouvrent aussi sans onglet vide en trop.

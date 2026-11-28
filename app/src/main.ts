@@ -93,6 +93,10 @@ import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { localizeShortcutTitles } from "./platform";
 import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
+import { initTheme, setTheme, themeChoice, keepPageLight, setKeepPageLight, THEME_LABELS } from "./theme";
+
+// Mode sombre : appliqué tout de suite, avant de dessiner l'éditeur.
+initTheme();
 
 /** Formats que l'application ouvre et enregistre directement. */
 const OPEN_FILTERS = [
@@ -1860,6 +1864,18 @@ setupMenubar($("#menubar"), [
       { label: "Plein écran", shortcut: "⌃⌘F", checked: document.body.classList.contains("fullscreen"), action: toggleFullscreen },
       { label: "Mode sans distraction", shortcut: "⇧⌘D", checked: !!focusMode?.on, action: () => focusMode?.toggle() },
       SEP,
+      {
+        label: "Thème",
+        submenu: [
+          ...THEME_LABELS.map(([value, label]) => ({
+            label,
+            checked: themeChoice() === value,
+            action: () => setTheme(value),
+          })),
+          SEP,
+          { label: "Garder la page blanche en mode sombre", checked: keepPageLight(), action: () => setKeepPageLight(!keepPageLight()) },
+        ],
+      },
       {
         label: "Zoom",
         submenu: [0.5, 0.75, 0.9, 1, 1.25, 1.5, 2].map((z) => ({
