@@ -216,7 +216,7 @@ Une fois Text Machine installé, plus besoin de retélécharger le `.dmg`, le
 `.exe` ou l'`.AppImage` : au lancement, l'application regarde s'il existe une version plus
 récente et propose de l'installer (« Installer » ou « Plus tard »). Le
 document est enregistré, la mise à jour est téléchargée, puis l'application
-redémarre toute seule. On peut aussi vérifier à la main : menu **Fichier >
+redémarre toute seule. On peut aussi vérifier à la main : menu **Aide >
 Rechercher des mises à jour…**.
 
 Chaque mise à jour est signée avec la clé de Text Machine (secret

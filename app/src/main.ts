@@ -1874,8 +1874,6 @@ setupMenubar($("#menubar"), [
       { label: "Dossier d'enregistrement…", action: openFolderDialog },
       { label: "Mise en page…", action: openPageDialog },
       { label: "Imprimer…", shortcut: "⌘P", action: printDocument },
-      SEP,
-      { label: "Rechercher des mises à jour…", action: () => updateApp(true) },
     ],
   },
   {
