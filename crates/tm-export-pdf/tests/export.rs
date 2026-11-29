@@ -1,0 +1,112 @@
+//! Exports complets (source Typst → PDF), avec la seule police fournie.
+
+use tm_export_pdf::{export, source, Fonts};
+use tm_model::{Block, Document, Inline, Mark, PageSetup, StyleSheet, Tab};
+
+#[derive(serde::Deserialize)]
+struct File {
+    tabs: Vec<Tab>,
+    #[serde(default)]
+    page: PageSetup,
+    #[serde(default)]
+    styles: StyleSheet,
+}
+
+fn demo() -> File {
+    serde_json::from_str(include_str!("fixtures/demo.json")).unwrap()
+}
+
+fn pdf_of(tabs: &[Tab], page: &PageSetup, styles: &StyleSheet) -> Vec<u8> {
+    export(tabs, page, styles, "Essai", &Fonts::bundled_only(), None)
+        .unwrap_or_else(|e| panic!("{e}"))
+}
+
+#[test]
+fn exporte_un_document_complet() {
+    let file = demo();
+    let pdf = pdf_of(&file.tabs, &file.page, &file.styles);
+    assert!(pdf.starts_with(b"%PDF-"));
+    assert!(pdf.len() > 10_000, "{}", pdf.len());
+}
+
+#[test]
+fn chaque_onglet_commence_sur_une_page() {
+    let file = demo();
+    let src = source::build(&file.tabs, &file.page, &file.styles, "Essai");
+    assert_eq!(src.main.matches("#pagebreak(weak: true)").count(), 3);
+    // Une seule image, et la table des matières pointe vers les titres.
+    assert_eq!(src.files.len(), 1);
+    assert!(src.main.contains("link(<tm-h-1>)"));
+}
+
+#[test]
+fn le_texte_ne_peut_pas_casser_la_source() {
+    let nasty = r#"#set page(width: 1pt) ] [ } { \ " <a> @b $x$ *g* _i_ `c` // /* = - + 1. ~ "#;
+    let marks = vec![
+        Mark::Link {
+            attrs: tm_model::LinkAttrs { href: nasty.into() },
+        },
+        Mark::TextStyle {
+            attrs: tm_model::TextStyleAttrs {
+                font_family: Some(nasty.into()),
+                font_size: Some(nasty.into()),
+                color: Some(nasty.into()),
+                background_color: Some("rgb(1 2 3 / 50%)".into()),
+                font_weight: Some("x".into()),
+            },
+        },
+    ];
+    let doc = Document::new(vec![
+        Block::heading(2, nasty),
+        Block::Paragraph {
+            attrs: Default::default(),
+            content: vec![
+                Inline::Text {
+                    text: nasty.into(),
+                    marks,
+                },
+                Inline::Footnote {
+                    attrs: tm_model::FootnoteAttrs {
+                        id: "n".into(),
+                        content: nasty.into(),
+                    },
+                },
+                Inline::HardBreak,
+            ],
+        },
+        Block::CodeBlock {
+            attrs: Default::default(),
+            content: vec![Inline::text(format!("{nasty}\n{nasty}"))],
+        },
+        Block::TableOfContents,
+        Block::Image {
+            attrs: tm_model::ImageAttrs {
+                src: "data:image/png;base64,!!!".into(),
+                alt: None,
+                title: None,
+                width: None,
+                height: None,
+            },
+        },
+        Block::Table { content: vec![] },
+    ]);
+    let page = PageSetup {
+        header: nasty.into(),
+        footer: nasty.into(),
+        ..PageSetup::default()
+    };
+    let pdf = pdf_of(&[Tab::new(nasty, doc)], &page, &StyleSheet::default());
+    assert!(pdf.starts_with(b"%PDF-"));
+}
+
+#[test]
+fn document_vide() {
+    let pdf = pdf_of(
+        &[Tab::new("Onglet 1", Document::default())],
+        &PageSetup::default(),
+        &StyleSheet::default(),
+    );
+    assert!(pdf.starts_with(b"%PDF-"));
+    let pdf = pdf_of(&[], &PageSetup::default(), &StyleSheet::default());
+    assert!(pdf.starts_with(b"%PDF-"));
+}

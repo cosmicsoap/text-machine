@@ -26,7 +26,8 @@ au premier lancement et après chaque mise à jour. Rien n'y est enregistré :
 > Enregistrement automatique, fichiers récents, et l'application rouvre
 > le dernier document au lancement. Les documents s'ouvrent et
 > s'enregistrent directement en **Word (.docx)** ou en **Markdown (.md)**.
-> Export PDF direct (identique à l'écran), impression à part.
+> Export PDF mis en pages par Text Machine lui-même (avec Typst), le même
+> sur Mac, Windows et Linux ; impression à part.
 >
 > **Nouveau :** interface inspirée de Google Docs (menus Fichier, Édition,
 > Affichage, Insertion, Format, Outils ; barre d'outils ; panneau de
@@ -207,8 +208,7 @@ Si rien ne se passe sur Ubuntu 22.04 ou plus ancien, il manque souvent
 FUSE : `sudo apt install libfuse2` (sur Ubuntu 24.04 : `libfuse2t64`).
 
 Sur Linux, les raccourcis utilisent **Ctrl** comme sur Windows. L'export
-PDF passe par la fenêtre d'impression : choisissez « Imprimer dans un
-fichier » puis le format PDF.
+PDF (Fichier > Exporter > PDF) marche comme sur Mac et Windows.
 
 ## Mises à jour
 

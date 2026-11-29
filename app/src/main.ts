@@ -90,7 +90,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
-import { localizeShortcutTitles } from "./platform";
+import { isLinux, localizeShortcutTitles } from "./platform";
 import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
 import { initTheme, setTheme, themeChoice, keepPageLight, setKeepPageLight, THEME_LABELS } from "./theme";
@@ -1574,18 +1574,62 @@ function printableAllTabs(): JSONContent {
   return { type: "doc", content };
 }
 
-/**
- * Export PDF direct : choix du fichier, puis la page est écrite telle
- * qu'à l'écran. Si ce n'est pas possible (hors Mac), on passe par l'impression.
- */
-async function exportPdf(allTabs: boolean) {
-  const several = allTabs && tabs.count() > 1;
-  let path = await save({
+/** Choix du fichier PDF ; null si l'utilisateur annule. */
+async function choosePdfPath(several: boolean): Promise<string | null> {
+  const path = await save({
     filters: [{ name: "PDF", extensions: ["pdf"] }],
     defaultPath: inSaveFolder(several || tabs.count() === 1 ? `${suggestedName()}.pdf` : `${tabs.active().title}.pdf`),
   });
+  return path ? withExtension(path, "pdf") : null;
+}
+
+/**
+ * Export PDF (choix par défaut, sur Mac, Windows et Linux) : le cœur Rust
+ * met le document en pages avec Typst, sans passer par l'écran. En cas
+ * d'échec, on refait le PDF à partir de l'écran (Mac, Windows) ou on ouvre
+ * la fenêtre d'impression (Linux).
+ */
+async function exportPdf(allTabs: boolean) {
+  const several = allTabs && tabs.count() > 1;
+  const path = await choosePdfPath(several);
   if (!path) return;
-  path = withExtension(path, "pdf");
+  await flush();
+  const file = fileData();
+  if (!several) {
+    const active = tabs.active();
+    file.tabs = [{ id: active.id, title: active.title, document: tabs.documentOf(active), children: [] }];
+  }
+  setSaveStatus("Création du PDF…");
+  try {
+    await invoke("export_pdf_typst", { path, file });
+    setSaveStatus(`PDF enregistré : ${fileName(path)}`);
+  } catch (e) {
+    setSaveStatus("");
+    if (canExportScreenPdf) {
+      alert(`${e}\nLe PDF va être fait à partir de l'écran.`);
+      await writeScreenPdf(path, several);
+    } else {
+      alert(`${e}\nLa fenêtre d'impression va s'ouvrir : choisissez « Enregistrer au format PDF ».`);
+      printDocument();
+    }
+  }
+}
+
+/** L'ancien export « tel qu'à l'écran » n'existe que sur Mac et Windows. */
+const canExportScreenPdf = !isLinux;
+
+/** Export PDF « tel qu'à l'écran » (Mac et Windows) : choix du fichier, puis écriture. */
+async function exportScreenPdf(allTabs: boolean) {
+  const several = allTabs && tabs.count() > 1;
+  const path = await choosePdfPath(several);
+  if (path) await writeScreenPdf(path, several);
+}
+
+/**
+ * Les feuilles affichées sont écrites telles quelles dans le PDF par le
+ * moteur web. Si ce n'est pas possible, on passe par l'impression.
+ */
+async function writeScreenPdf(path: string, several: boolean) {
   await flush();
   busy = true;
   // Sans curseur ni sélection dans le PDF : on les remet après.
@@ -1637,6 +1681,10 @@ function exportMenu(): MenuItem[] {
           { label: "PDF, onglet actuel (.pdf)…", action: () => exportPdf(false) },
         ]
       : [{ label: "PDF (.pdf)…", action: () => exportPdf(false) }]),
+    // En secours : le PDF fait par le moteur web, exactement comme l'écran.
+    ...(canExportScreenPdf
+      ? [{ label: "PDF tel qu'à l'écran (.pdf)…", action: () => exportScreenPdf(several) }]
+      : []),
     { label: "Word (.docx)…", action: () => exportAs("docx") },
     { label: "Markdown (.md)…", action: () => exportAs("md") },
     { label: "Texte brut (.txt)…", action: () => exportAs("txt") },
