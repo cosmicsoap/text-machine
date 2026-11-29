@@ -185,10 +185,35 @@ avec » > Text Machine > **Tout modifier…**).
 Sur Windows, les raccourcis utilisent **Ctrl** à la place de **⌘**
 (Ctrl+S pour enregistrer, Ctrl+B pour le gras…).
 
+## Installer l'application sur Linux
+
+1. Téléchargez **[Text-Machine-linux.AppImage](https://github.com/cosmicsoap/text-machine/releases/latest/download/Text-Machine-linux.AppImage)**
+   (toujours la dernière version). Elle marche sur les Linux récents
+   (Ubuntu 22.04 ou plus récent, Debian 12, Fedora…) avec un processeur
+   Intel ou AMD 64 bits.
+2. Rendez le fichier exécutable : clic droit > **Propriétés** >
+   **Permissions** > cochez « Autoriser l'exécution du fichier comme un
+   programme ». Ou, dans un terminal :
+
+   ```sh
+   chmod +x Text-Machine-linux.AppImage
+   ```
+
+3. Double-cliquez dessus (ou lancez `./Text-Machine-linux.AppImage`).
+   Rien d'autre à installer : tout est dans ce fichier. Rangez-le où vous
+   voulez, par exemple dans un dossier `~/Applications`.
+
+Si rien ne se passe sur Ubuntu 22.04 ou plus ancien, il manque souvent
+FUSE : `sudo apt install libfuse2` (sur Ubuntu 24.04 : `libfuse2t64`).
+
+Sur Linux, les raccourcis utilisent **Ctrl** comme sur Windows. L'export
+PDF passe par la fenêtre d'impression : choisissez « Imprimer dans un
+fichier » puis le format PDF.
+
 ## Mises à jour
 
-Une fois Text Machine installé, plus besoin de retélécharger le `.dmg` ou le
-`.exe` : au lancement, l'application regarde s'il existe une version plus
+Une fois Text Machine installé, plus besoin de retélécharger le `.dmg`, le
+`.exe` ou l'`.AppImage` : au lancement, l'application regarde s'il existe une version plus
 récente et propose de l'installer (« Installer » ou « Plus tard »). Le
 document est enregistré, la mise à jour est téléchargée, puis l'application
 redémarre toute seule. On peut aussi vérifier à la main : menu **Fichier >

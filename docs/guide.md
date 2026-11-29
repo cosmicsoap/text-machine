@@ -21,7 +21,7 @@ Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **
 - Enregistrement automatique, en **Word (.docx)** ou **Markdown (.md)**, export PDF.
 - Mises à jour automatiques.
 
-Les raccourcis sont écrits pour Mac (⌘). Sur Windows, utilisez **Ctrl** à la place de ⌘ (Ctrl+S pour enregistrer, Ctrl+B pour le gras…).
+Les raccourcis sont écrits pour Mac (⌘). Sur Windows et Linux, utilisez **Ctrl** à la place de ⌘ (Ctrl+S pour enregistrer, Ctrl+B pour le gras…).
 
 <!-- text-machine:onglet niveau=2 -->
 ## Écrire et mettre en forme
