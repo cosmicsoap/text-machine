@@ -5,7 +5,7 @@
 // l'installer : téléchargement, vérification de la signature, installation,
 // puis redémarrage. Hors ligne, ou si GitHub ne répond pas, rien ne s'affiche.
 //
-// Le menu « Fichier > Rechercher des mises à jour… » fait la même chose à la
+// Le menu « Aide > Rechercher des mises à jour… » fait la même chose à la
 // demande, et dit aussi quand l'application est déjà à jour.
 
 import { ask, message } from "@tauri-apps/plugin-dialog";
