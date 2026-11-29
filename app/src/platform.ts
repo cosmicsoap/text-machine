@@ -1,10 +1,11 @@
-// Différences entre Mac et Windows (ou Linux) côté éditeur.
+// Différences entre Mac, Windows et Linux côté éditeur.
 //
 // Les raccourcis sont écrits à la façon du Mac (« ⇧⌘S ») ; ailleurs, on les
 // affiche « Ctrl+Maj+S ». Les touches elles-mêmes marchent déjà partout :
 // l'éditeur accepte ⌘ comme Ctrl.
 
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+export const isLinux = !isMac && /Linux|X11/.test(navigator.platform || navigator.userAgent) && !/Android/.test(navigator.userAgent);
 
 const MODIFIERS: Record<string, string> = { "⌃": "Ctrl", "⌘": "Ctrl", "⌥": "Alt", "⇧": "Maj" };
 const ORDER = ["Ctrl", "Alt", "Maj"];

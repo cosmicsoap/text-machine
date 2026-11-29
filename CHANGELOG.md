@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 29 novembre 2026
 
+- **Export PDF refait**, le même sur Mac, Windows et Linux : Text Machine met lui-même le document en pages (avec Typst, sans Internet), avec les styles, en-têtes et pieds de page, notes, table des matières cliquable, listes, tableaux et images. Les titres deviennent des signets du PDF. Sur Linux, plus besoin de passer par l'impression. Sur Mac et Windows, l'ancien export reste disponible : **Fichier > Exporter > PDF tel qu'à l'écran**. Les licences de Typst et de la police fournie sont dans le guide (Présentation > Licences).
 - **Version Linux** : Text Machine existe maintenant aussi pour Linux, en un seul fichier **Text-Machine-linux.AppImage** à télécharger (lien dans le README). Elle se met à jour toute seule, comme sur Mac et Windows.
 
 ## 28 novembre 2026

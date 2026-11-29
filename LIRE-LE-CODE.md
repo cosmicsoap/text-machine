@@ -90,7 +90,8 @@ text-machine/
 │   ├── tm-ops/               Opérations sur un document + annuler/rétablir (pas encore branché à l'éditeur)
 │   ├── tm-io-native/         Le format interne .tmd (utilisé pour le brouillon)
 │   ├── tm-io-docx/           Lecture et écriture des fichiers Word (.docx)
-│   └── tm-io-markdown/       Lecture et écriture Markdown (.md) et texte brut (.txt)
+│   ├── tm-io-markdown/       Lecture et écriture Markdown (.md) et texte brut (.txt)
+│   └── tm-export-pdf/        Export PDF : traduit le document pour Typst, qui fait les pages
 │
 ├── app/                      L'APPLICATION
 │   ├── index.html            La fenêtre : menus, barre d'outils, panneaux, boîtes de dialogue
@@ -118,7 +119,7 @@ text-machine/
 │           ├── session.rs    Fichiers récents, dernier fichier, brouillon
 │           ├── versions.rs   Versions enregistrées (Fichier > Versions)
 │           ├── fonts.rs      Polices de l'ordinateur et polices importées
-│           ├── pdf.rs        Export PDF
+│           ├── pdf.rs        Export PDF (avec Typst, ou « tel qu'à l'écran » sur Mac/Windows)
 │           └── guide.rs      Fabrique le guide intégré
 │
 └── .github/workflows/        LES ROBOTS DE GITHUB
@@ -273,6 +274,26 @@ Le tout prend une fraction de seconde.
    onglets (`tabs.load`), styles (`setStyles`), format de page
    (`setPageSetup`).
 
+### Et l'export PDF ?
+
+1. Fichier > Exporter > PDF : `exportPdf()` dans [main.ts](app/src/main.ts)
+   envoie les onglets, les styles et le format des pages à
+   `invoke("export_pdf_typst", { path, file })`.
+2. Côté Rust, `pdf::export_typst` ([pdf.rs](app/src-tauri/src/pdf.rs))
+   appelle le crate [tm-export-pdf](crates/tm-export-pdf/src/lib.rs).
+3. [source.rs](crates/tm-export-pdf/src/source.rs) **traduit** le document
+   en « source Typst », un texte qui décrit les pages (un peu comme du
+   HTML) : chaque paragraphe devient `#tm-p(...)[...]` avec ses marges,
+   son interligne et sa police, en reprenant les valeurs de `styles.css`
+   pour ressembler à l'écran.
+4. **Typst**, une bibliothèque Rust de mise en pages, découpe le tout en
+   pages (notes en bas, numéros, table des matières) et écrit le PDF. Les
+   polices viennent de l'ordinateur, du dossier des polices importées, ou
+   de Libertinus Serif (fournie dans `crates/tm-export-pdf/polices/`).
+
+Le test `cargo run -p tm-export-pdf --example demo -- crates/tm-export-pdf/tests/fixtures/demo.json essai.pdf`
+fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
+
 ## 7. Où trouver chaque fonctionnalité
 
 | Fonctionnalité | Éditeur (TypeScript) | Cœur (Rust) |
@@ -298,7 +319,7 @@ Le tout prend une fraction de seconde.
 | Mac / Windows (raccourcis) | `platform.ts` | — |
 | Enregistrement, brouillon, récents | `main.ts` (« Fichiers ») | `src-tauri/src/session.rs`, `formats.rs` |
 | Markdown | — | `tm-io-markdown` |
-| Export PDF | `main.ts` (`exportPdf`) | `src-tauri/src/pdf.rs` |
+| Export PDF | `main.ts` (`exportPdf`, et `writeScreenPdf` pour « tel qu'à l'écran ») | `tm-export-pdf` (`source.rs` : document → Typst), `src-tauri/src/pdf.rs` |
 | Guide intégré | `main.ts` (« Guide intégré ») | `src-tauri/src/guide.rs`, `docs/guide.md`, `CHANGELOG.md` |
 | Mises à jour automatiques | `updates.ts` | `tauri.conf.json`, `.github/workflows/applications.yml` |
 | Double-clic sur un fichier | `main.ts` (`openRequestedFiles`) | `lib.rs` (« Fichiers ouverts d'un double-clic ») |
@@ -494,6 +515,9 @@ de lire un crate.
   (basée sur ProseMirror).
 - **Transaction** : un changement de l'état de l'éditeur (taper,
   effacer, mettre en gras, déplacer le curseur).
+- **Typst** : un logiciel libre de mise en pages, utilisé ici comme
+  bibliothèque Rust pour fabriquer les PDF. On lui donne un texte qui
+  décrit le document, il calcule les pages.
 - **TypeScript** : JavaScript avec des types vérifiés.
 - **Vite** : l'outil qui assemble les fichiers TypeScript et CSS en une
   page web prête à afficher.

@@ -1,5 +1,12 @@
-//! Export PDF direct : les feuilles affichées (marges, numéros) sont
-//! écrites dans un fichier PDF, sans passer par l'impression.
+//! Export PDF, de deux façons.
+//!
+//! 1. **Avec Typst** ([`export_typst`], le choix par défaut, partout) : le
+//!    document est mis en pages par le crate `tm-export-pdf`, sans passer
+//!    par l'affichage. Même résultat sur Mac, Windows et Linux.
+//!
+//! 2. **Tel qu'à l'écran** ([`export`], Mac et Windows seulement) : les
+//!    feuilles affichées (marges, numéros) sont écrites dans un fichier PDF
+//!    par le moteur web, sans passer par l'impression. Gardé en secours.
 //!
 //! Sur Mac, WebKit dessine toute la hauteur des feuilles en une seule
 //! grande page PDF (du vrai texte, sélectionnable), puis on la découpe en
@@ -11,7 +18,26 @@
 //! donne la taille exacte d'une feuille et des marges nulles, et la mise en
 //! page d'impression (styles.css, `@media print`) fait une feuille par page.
 
+use std::path::Path;
+use std::sync::OnceLock;
+
+use tm_io_native::NativeFile;
 use tm_model::PageSetup;
+
+/// Le PDF de `file` avec Typst, écrit dans `path`. `imported` : le dossier
+/// des polices importées dans Text Machine.
+pub fn export_typst(path: &str, file: &NativeFile, imported: Option<&Path>) -> Result<(), String> {
+    // Les polices de l'ordinateur sont cherchées au premier export seulement.
+    static FONTS: OnceLock<tm_export_pdf::Fonts> = OnceLock::new();
+    let fonts = FONTS.get_or_init(tm_export_pdf::Fonts::system);
+    let title = Path::new(path)
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let bytes = tm_export_pdf::export(&file.tabs, &file.page, &file.styles, &title, fonts, imported)
+        .map_err(|e| e.to_string())?;
+    std::fs::write(path, bytes).map_err(|e| format!("impossible d'écrire le PDF : {e}"))
+}
 
 /// Pixels CSS par millimètre (96 par pouce), comme dans l'éditeur.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -198,5 +224,5 @@ pub async fn export(
     _page: &PageSetup,
     _pages: u32,
 ) -> Result<(), String> {
-    Err("L'export PDF direct n'existe que sur Mac et Windows pour l'instant.".into())
+    Err("L'export PDF « tel qu'à l'écran » n'existe que sur Mac et Windows.".into())
 }

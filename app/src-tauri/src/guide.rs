@@ -6,7 +6,10 @@
 //! - `CHANGELOG.md` : les nouveautés, version par version. À compléter à
 //!   chaque changement visible : l'onglet « Nouveautés » le reprend tel quel.
 //!
-//! Les deux fichiers sont inclus dans l'application à la compilation : le
+//! Le sous-onglet « Licences » est ajouté ici, à partir des textes de
+//! licence fournis par le crate `tm-export-pdf`.
+//!
+//! Les fichiers sont inclus dans l'application à la compilation : le
 //! guide n'est jamais lu ni écrit sur le disque, il ne peut donc remplacer
 //! aucun document de l'utilisateur.
 
@@ -28,11 +31,29 @@ pub fn markdown(version: &str) -> String {
         .and_then(|rest| rest.split_once('\n'))
         .map_or(CHANGELOG, |(_, body)| body);
     format!(
-        "{}\n\n<!-- text-machine:onglet niveau=1 -->\n# {NEWS_TAB}\n\n\
+        "{}\n\n{}\n\n<!-- text-machine:onglet niveau=1 -->\n# {NEWS_TAB}\n\n\
          # Nouveautés de Text Machine\n\nVous utilisez la version **{version}** de Text Machine.\n\n{}",
         GUIDE.trim_end(),
+        licences(),
         changelog.trim()
     )
+}
+
+/// Sous-onglet « Licences » : les logiciels et polices libres inclus dans
+/// Text Machine, avec le texte complet de leur licence (obligatoire pour
+/// les redistribuer).
+fn licences() -> String {
+    let mut md = String::from(
+        "<!-- text-machine:onglet niveau=2 -->\n## Licences\n\n\
+         Text Machine inclut ces logiciels et polices libres :\n\n",
+    );
+    for (name, summary, _) in tm_export_pdf::LICENCES {
+        md.push_str(&format!("- **{name}** : {summary}\n"));
+    }
+    for (name, _, text) in tm_export_pdf::LICENCES {
+        md.push_str(&format!("\n## {name}\n\n~~~~\n{}\n~~~~\n", text.trim_end()));
+    }
+    md
 }
 
 pub fn document(version: &str) -> NativeFile {
@@ -55,6 +76,7 @@ mod tests {
         let presentation = &file.tabs[0];
         assert!(presentation.children.len() >= 8, "{:?}", presentation.children.len());
         assert!(presentation.children.iter().any(|t| t.title == "Relecture"));
+        assert!(presentation.children.iter().any(|t| t.title == "Licences"));
         let news = serde_json::to_string(&file.tabs[1].document).unwrap();
         assert!(news.contains("1.2.3"), "{news}");
         assert!(news.contains("novembre 2026"), "{news}");

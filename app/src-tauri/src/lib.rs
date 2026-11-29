@@ -119,7 +119,20 @@ fn save_default_styles(app: AppHandle, styles: Option<StyleSheet>) -> Result<(),
     session::store(&app, &s)
 }
 
-/// Enregistre la page affichée en PDF, sans passer par l'impression.
+/// Export PDF avec Typst : les pages sont composées par le cœur Rust, à
+/// partir du document (et non de l'écran). Le même sur Mac, Windows et Linux.
+#[tauri::command]
+async fn export_pdf_typst(app: AppHandle, path: String, file: NativeFile) -> Result<(), String> {
+    // Le dossier des polices importées dans Text Machine (s'il existe).
+    let imported = fonts::fonts_dir(&app).ok();
+    // Composer les pages prend un moment : on ne bloque pas la fenêtre.
+    tauri::async_runtime::spawn_blocking(move || pdf::export_typst(&path, &file, imported.as_deref()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Ancien export « tel qu'à l'écran » (Mac et Windows) : enregistre la page
+/// affichée en PDF, sans passer par l'impression.
 #[tauri::command]
 async fn export_pdf(
     window: tauri::WebviewWindow,
@@ -245,6 +258,7 @@ pub fn run() {
             print_document,
             export_document,
             export_pdf,
+            export_pdf_typst,
             take_opened_files,
             versions::list_versions,
             versions::read_version,

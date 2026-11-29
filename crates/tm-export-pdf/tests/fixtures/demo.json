@@ -1,0 +1,761 @@
+{
+ "tabs": [
+  {
+   "id": "t1",
+   "title": "Chapitres",
+   "document": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "heading",
+      "attrs": {
+       "level": 1
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Mon document"
+       }
+      ]
+     },
+     {
+      "type": "tableOfContents"
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "level": 2
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Premier chapitre"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Un mot "
+       },
+       {
+        "type": "text",
+        "text": "en gras",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", un en "
+       },
+       {
+        "type": "text",
+        "text": "italique",
+        "marks": [
+         {
+          "type": "italic"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", "
+       },
+       {
+        "type": "text",
+        "text": "souligné",
+        "marks": [
+         {
+          "type": "underline"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", "
+       },
+       {
+        "type": "text",
+        "text": "barré",
+        "marks": [
+         {
+          "type": "strike"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", un "
+       },
+       {
+        "type": "text",
+        "text": "lien",
+        "marks": [
+         {
+          "type": "link",
+          "attrs": {
+           "href": "https://exemple.fr"
+          }
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", du "
+       },
+       {
+        "type": "text",
+        "text": "code",
+        "marks": [
+         {
+          "type": "code"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", du "
+       },
+       {
+        "type": "text",
+        "text": "surligné",
+        "marks": [
+         {
+          "type": "highlight",
+          "attrs": {
+           "color": "#fff3a3"
+          }
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", H"
+       },
+       {
+        "type": "text",
+        "text": "2",
+        "marks": [
+         {
+          "type": "subscript"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "O et x"
+       },
+       {
+        "type": "text",
+        "text": "2",
+        "marks": [
+         {
+          "type": "superscript"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ". Une note"
+       },
+       {
+        "type": "footnote",
+        "attrs": {
+         "id": "n1",
+         "content": "Le texte de la note."
+        }
+       },
+       {
+        "type": "text",
+        "text": " et une autre"
+       },
+       {
+        "type": "footnote",
+        "attrs": {
+         "id": "n2",
+         "content": "Deuxième note\nsur deux paragraphes."
+        }
+       },
+       {
+        "type": "text",
+        "text": "."
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "attrs": {
+       "textAlign": "justify"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. "
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "attrs": {
+       "textAlign": "center"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Texte en couleur, Arial 14 points",
+        "marks": [
+         {
+          "type": "textStyle",
+          "attrs": {
+           "color": "#c0392b",
+           "fontSize": "14pt",
+           "fontFamily": "DejaVu Sans"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Ajout suggéré",
+        "marks": [
+         {
+          "type": "insertion",
+          "attrs": {
+           "author": "Moi",
+           "date": ""
+          }
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " puis "
+       },
+       {
+        "type": "text",
+        "text": "suppression",
+        "marks": [
+         {
+          "type": "deletion",
+          "attrs": {
+           "author": "Moi",
+           "date": ""
+          }
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " puis "
+       },
+       {
+        "type": "text",
+        "text": "révision 3",
+        "marks": [
+         {
+          "type": "insertion",
+          "attrs": {
+           "author": "Moi",
+           "date": "",
+           "level": 3
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "attrs": {
+       "indent": 2,
+       "lineHeight": "2"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Paragraphe en retrait de deux crans, interligne double. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. "
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "level": 3
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Une liste"
+       }
+      ]
+     },
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "point un"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "point deux"
+           }
+          ]
+         },
+         {
+          "type": "bulletList",
+          "content": [
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "content": [
+               {
+                "type": "text",
+                "text": "sous-point"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "orderedList",
+      "attrs": {
+       "start": 1
+      },
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "premier"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "deuxième"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "taskList",
+      "content": [
+       {
+        "type": "taskItem",
+        "attrs": {
+         "checked": true
+        },
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "tâche faite"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "taskItem",
+        "attrs": {
+         "checked": false
+        },
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "tâche à faire"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "blockquote",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Une citation, en gris, avec un trait à gauche."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "codeBlock",
+      "attrs": {
+       "language": null
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "fn main() {\n    println!(\"Bonjour\");\n}"
+       }
+      ]
+     },
+     {
+      "type": "horizontalRule"
+     },
+     {
+      "type": "table",
+      "content": [
+       {
+        "type": "tableRow",
+        "content": [
+         {
+          "type": "tableHeader",
+          "attrs": {
+           "colspan": 1,
+           "rowspan": 1
+          },
+          "content": [
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "Nom"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "type": "tableHeader",
+          "attrs": {
+           "colspan": 1,
+           "rowspan": 1
+          },
+          "content": [
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "Valeur"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "tableRow",
+        "content": [
+         {
+          "type": "tableCell",
+          "attrs": {
+           "colspan": 1,
+           "rowspan": 1
+          },
+          "content": [
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "a"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "type": "tableCell",
+          "attrs": {
+           "colspan": 1,
+           "rowspan": 1
+          },
+          "content": [
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "1"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "tableRow",
+        "content": [
+         {
+          "type": "tableCell",
+          "attrs": {
+           "colspan": 2,
+           "rowspan": 1
+          },
+          "content": [
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "fusionnée"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "image",
+      "attrs": {
+       "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAA8CAIAAAAiz+n/AAAAhklEQVR4nO3QAQkAIADAMLPZzcYGsIXCHTzA2Zhr60Lj+cEngQbdCjToVqBBtwINuhVo0K1Ag24FGnQr0KBbgQbdCjToVqBBtwINuhVo0K1Ag24FGnQr0KBbgQbdCjToVqBBtwINuhVo0K1Ag24FGnQr0KBbgQbdCjToVqBBtwINuhVo0K0OZ7WuMQ8v52sAAAAASUVORK5CYII=",
+       "width": 200
+      }
+     },
+     {
+      "type": "paragraph",
+      "content": []
+     },
+     {
+      "type": "pageBreak"
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "level": 2
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Deuxième chapitre"
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "level": 4
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Sous-sous-titre"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "attrs": {
+       "customStyle": "ps1"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Style perso",
+        "marks": [
+         {
+          "type": "charStyle",
+          "attrs": {
+           "id": "cs1"
+          }
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " dans un paragraphe de style personnalisé."
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. "
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. "
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. "
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. "
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. "
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. Le traitement de texte local garde vos fichiers sur votre ordinateur. Il fonctionne sans Internet, et chaque mise en forme se retrouve dans le PDF : polices, couleurs, retraits et interlignes. "
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "title": "Annexe",
+   "document": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Texte de l'annexe."
+       }
+      ]
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "t3",
+     "title": "Détail",
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Sous-onglet."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "page": {
+  "header": "Mon en-tête",
+  "footer": "Pied de page\nseconde ligne",
+  "pageNumbers": true,
+  "differentFirstPage": true
+ },
+ "styles": {
+  "custom": [
+   {
+    "id": "cs1",
+    "name": "Terme",
+    "kind": "character",
+    "style": {
+     "fontSize": 12,
+     "italic": true,
+     "color": "#8430ce",
+     "smallCaps": true
+    }
+   },
+   {
+    "id": "ps1",
+    "name": "Citation longue",
+    "kind": "paragraph",
+    "style": {
+     "fontSize": 11,
+     "italic": true,
+     "indentLeft": 2,
+     "indentRight": 2,
+     "spaceBefore": 12,
+     "spaceAfter": 12,
+     "lineHeight": 1.3
+    }
+   }
+  ]
+ }
+}

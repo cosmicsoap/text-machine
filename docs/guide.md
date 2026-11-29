@@ -171,7 +171,15 @@ Text Machine enregistre tout seul, quelques instants après chaque modification.
 - **Markdown (.md)** : du texte simple, lisible partout ; les couleurs, polices et styles ne sont pas gardés. Les images sont rangées dans un dossier à côté.
 - **Texte brut (.txt)** : le texte seul.
 
-**Fichier > Exporter** crée une copie (PDF, Word, Markdown, texte) sans changer le fichier ouvert. Le PDF est identique à l'écran et contient les polices. **Fichier > Imprimer…** (⌘P) passe par l'impression de l'ordinateur.
+**Fichier > Exporter** crée une copie (PDF, Word, Markdown, texte) sans changer le fichier ouvert. **Fichier > Imprimer…** (⌘P) passe par l'impression de l'ordinateur.
+
+## Export PDF
+
+**Fichier > Exporter > PDF** met le document en pages lui-même, sans Internet, avec la même mise en forme qu'à l'écran : styles, marges, en-têtes et pieds de page, numéros de page, notes en bas de page, table des matières (avec ses numéros de page et des liens cliquables), listes, tableaux, images, surlignage et suggestions en couleur. Le résultat est le même sur Mac, Windows et Linux. Le PDF contient les polices ; les titres deviennent des signets dans le lecteur PDF.
+
+Les polices utilisées sont celles de votre ordinateur et celles importées dans Text Machine. Si une police manque (par exemple Georgia sous Linux), le PDF prend **Libertinus Serif**, une police libre fournie avec Text Machine.
+
+Différences possibles avec l'écran : un très long paragraphe (plus d'une page) peut être coupé entre deux pages, alors qu'à l'écran il passe en entier sur la suivante. Sur Mac et Windows, **PDF tel qu'à l'écran** (dans le même menu) fait l'ancien export, une copie exacte des pages affichées.
 
 ## Dossier d'enregistrement
 

@@ -1,0 +1,20 @@
+[package]
+name = "tm-export-pdf"
+description = "Export PDF de Text Machine, avec Typst (sans moteur web)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+tm-model.workspace = true
+base64 = "0.23"
+# Typst (licence Apache 2.0) : compose les pages et écrit le PDF.
+typst = "0.15.1"
+typst-pdf = "0.15.1"
+typst-layout = "0.15.1"
+# Polices de l'ordinateur (scan-fonts), sans téléchargement.
+typst-kit = { version = "0.15.1", default-features = false, features = ["scan-fonts"] }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
