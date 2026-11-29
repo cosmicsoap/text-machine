@@ -45,7 +45,7 @@ parlent :
 
 - **L'éditeur** est une vraie page web (HTML, CSS, TypeScript), affichée
   dans la fenêtre par le moteur web du système (WebKit sur Mac, celui de
-  Safari ; WebView2 sur Windows, celui d'Edge). On n'embarque pas de
+  Safari ; WebView2 sur Windows, celui d'Edge ; WebKitGTK sur Linux). On n'embarque pas de
   navigateur complet : c'est pourquoi l'application est légère.
 - **Le cœur** est un programme Rust. Il a accès au disque dur, ce qu'une
   page web ne peut pas faire seule.
@@ -123,7 +123,7 @@ text-machine/
 │
 └── .github/workflows/        LES ROBOTS DE GITHUB
     ├── tests.yml             À chaque modification : lance les tests
-    └── applications.yml      Fabrique le .dmg (Mac) et le .exe (Windows) et les publie
+    └── applications.yml      Fabrique le .dmg (Mac), le .exe (Windows) et l'.AppImage (Linux) et les publie
 ```
 
 Le dossier `target/` (et `app/node_modules/`, `app/dist/`) n'est pas dans

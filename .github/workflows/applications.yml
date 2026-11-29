@@ -1,7 +1,7 @@
-# Fabrique les applications Mac (.dmg) et Windows (.exe) automatiquement sur
-# les serveurs de GitHub.
+# Fabrique les applications Mac (.dmg), Windows (.exe) et Linux (.AppImage)
+# automatiquement sur les serveurs de GitHub.
 #
-# - À chaque modification de la branche main : les deux fichiers sont publiés
+# - À chaque modification de la branche main : les trois fichiers sont publiés
 #   dans la page « Releases » du dépôt, sous le nom « Dernière version ».
 # - Sur une pull request : ils sont seulement fabriqués (pour vérifier que
 #   tout marche) et rangés dans l'onglet « Actions ».
@@ -139,9 +139,68 @@ jobs:
           name: Text-Machine-windows
           path: Text-Machine-windows.*
 
+  linux:
+    name: Linux (.AppImage)
+    # Ubuntu 22.04 plutôt que la plus récente : une application fabriquée sur
+    # un Linux plus ancien marche aussi sur les plus récents, pas l'inverse.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # Les bibliothèques dont Tauri a besoin sur Linux (dont WebKitGTK,
+      # le moteur de pages web qui affiche l'éditeur).
+      - name: Installer les bibliothèques Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev \
+            librsvg2-dev patchelf libssl-dev libxdo-dev build-essential file
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Installer les dépendances web
+        working-directory: app
+        run: npm ci
+
+      # AppImage : un seul fichier qui contient tout, à rendre exécutable
+      # puis à lancer d'un double-clic, sur presque tous les Linux.
+      - name: Fabriquer l'application
+        working-directory: app
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            config='{"version":"'$VERSION'","bundle":{"createUpdaterArtifacts":true}}'
+          else
+            echo "::warning::Secret TAURI_SIGNING_PRIVATE_KEY absent : pas de fichiers de mise à jour."
+            config='{"version":"'$VERSION'"}'
+          fi
+          npx tauri build --bundles appimage --config "$config"
+
+      - name: Renommer l'AppImage
+        run: |
+          img=$(find target/release/bundle/appimage -name '*.AppImage' | head -n 1)
+          test -n "$img"
+          mv "$img" Text-Machine-linux.AppImage
+          # La mise à jour remplace l'AppImage entière ; il suffit de sa signature.
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            mv "$img.sig" Text-Machine-linux.AppImage.sig
+          fi
+          ls -lh Text-Machine-linux.*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Text-Machine-linux
+          path: Text-Machine-linux.*
+
   publier:
     name: Publier dans « Releases »
-    needs: [mac, windows]
+    needs: [mac, windows, linux]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -155,24 +214,27 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           ls -lh
-          files="Text-Machine-mac.dmg Text-Machine-windows.exe"
+          files="Text-Machine-mac.dmg Text-Machine-windows.exe Text-Machine-linux.AppImage"
 
           # « latest.json » : la fiche que lisent les applications installées
           # pour savoir s'il existe une version plus récente.
-          if [ -f Text-Machine-mac.app.tar.gz.sig ] && [ -f Text-Machine-windows.exe.sig ]; then
+          if [ -f Text-Machine-mac.app.tar.gz.sig ] && [ -f Text-Machine-windows.exe.sig ] && [ -f Text-Machine-linux.AppImage.sig ]; then
             base="https://github.com/$GH_REPO/releases/download/derniere-version"
             jq -n \
               --arg version "$VERSION" \
               --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
               --arg mac_sig "$(cat Text-Machine-mac.app.tar.gz.sig)" \
               --arg win_sig "$(cat Text-Machine-windows.exe.sig)" \
+              --arg linux_sig "$(cat Text-Machine-linux.AppImage.sig)" \
               --arg mac_url "$base/Text-Machine-mac.app.tar.gz" \
               --arg win_url "$base/Text-Machine-windows.exe" \
+              --arg linux_url "$base/Text-Machine-linux.AppImage" \
               '{version: $version, pub_date: $date, notes: "",
                 platforms: {
                   "darwin-aarch64": {signature: $mac_sig, url: $mac_url},
                   "darwin-x86_64": {signature: $mac_sig, url: $mac_url},
-                  "windows-x86_64": {signature: $win_sig, url: $win_url}
+                  "windows-x86_64": {signature: $win_sig, url: $win_url},
+                  "linux-x86_64": {signature: $linux_sig, url: $linux_url}
                 }}' > latest.json
             cat latest.json
             files="$files Text-Machine-mac.app.tar.gz latest.json"
@@ -189,8 +251,9 @@ jobs:
 
           - **Mac** : Text-Machine-mac.dmg (Mac Apple M1, M2… et Intel, macOS 11 ou plus récent).
           - **Windows** : Text-Machine-windows.exe (Windows 10 ou 11).
+          - **Linux** : Text-Machine-linux.AppImage (Ubuntu 22.04, Debian 12, Fedora… récents, processeurs Intel/AMD 64 bits).
 
-          Les applications ne sont pas signées : la première fois, macOS ou Windows avertit avant de les ouvrir. Voir « Installer l'application » dans le README."
+          Les applications ne sont pas signées : la première fois, macOS ou Windows avertit avant de les ouvrir. Sur Linux, rendez l'AppImage exécutable. Voir « Installer l'application » dans le README."
 
           # « gh release create » peut laisser la version en brouillon (alors
           # invisible et les liens de téléchargement ne marchent plus) :
@@ -202,6 +265,7 @@ jobs:
           test "$(gh release view derniere-version --json isDraft -q .isDraft)" = "false"
           curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/Text-Machine-windows.exe"
           curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/Text-Machine-mac.dmg"
+          curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/Text-Machine-linux.AppImage"
           if [ -f latest.json ]; then
             curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/latest.json"
           fi

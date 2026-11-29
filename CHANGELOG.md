@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 29 novembre 2026
+
+- **Version Linux** : Text Machine existe maintenant aussi pour Linux, en un seul fichier **Text-Machine-linux.AppImage** à télécharger (lien dans le README). Elle se met à jour toute seule, comme sur Mac et Windows.
+
 ## 28 novembre 2026
 
 - **Mode sombre** : menu **Affichage > Thème** pour choisir Clair, Sombre ou « Comme le système » (par défaut). La page du document s'assombrit aussi, en gardant les couleurs et le surlignage lisibles ; les fichiers, l'impression et le PDF restent en noir sur blanc. Option « Garder la page blanche en mode sombre ».
