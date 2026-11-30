@@ -148,7 +148,14 @@
             <option value="original">Corrections sur l'original</option>
             <option value="both">Surlignage des deux côtés</option>
           </select>
+          <select id="compare-layout" title="Disposition des deux documents">
+            <option value="side">Côte à côte</option>
+            <option value="stacked">L'un au-dessus de l'autre</option>
+          </select>
           <button type="button" id="compare-colors" class="text" title="Couleurs des corrections">Couleurs…</button>
+          <label class="compare-link" title="Faire défiler les deux côtés ensemble, en face du même passage">
+            <input type="checkbox" id="compare-linked" checked /> Défilement lié
+          </label>
           <span class="spacer"></span>
           <button type="button" id="compare-restore" class="text" title="Remplacer le texte en cours par cette version">Restaurer</button>
           <button type="button" id="compare-close" data-icon="close" title="Fermer la comparaison"></button>

@@ -6,6 +6,8 @@ import type { DiffRange } from "./extensions/diff-highlight";
 
 interface Token extends DiffRange {
   text: string;
+  /** Position du paragraphe (ou de l'image) qui contient le jeton. */
+  para: number;
 }
 
 const WORD = /\s+|[\p{L}\p{N}_'’-]+|[^\s\p{L}\p{N}]/gu;
@@ -33,10 +35,10 @@ export function tokenize(doc: PMNode): Token[] {
       for (const m of text.matchAll(WORD)) {
         const first = m.index!;
         const last = first + m[0].length - 1;
-        out.push({ text: m[0], from: at[first], to: at[last] + 1 });
+        out.push({ text: m[0], from: at[first], to: at[last] + 1, para: pos });
       }
       // Fin de paragraphe : sépare les mots de deux paragraphes.
-      out.push({ text: `¶${node.type.name}`, from: pos + node.nodeSize - 1, to: pos + node.nodeSize - 1 });
+      out.push({ text: `¶${node.type.name}`, from: pos + node.nodeSize - 1, to: pos + node.nodeSize - 1, para: pos });
       return false;
     }
     if (node.isAtom && node.isBlock) {
@@ -46,6 +48,7 @@ export function tokenize(doc: PMNode): Token[] {
         from: pos,
         to: pos + node.nodeSize,
         block: true,
+        para: pos,
       });
       return false;
     }
@@ -175,7 +178,60 @@ export function compareDocs(before: PMNode, after: PMNode) {
     changes: places.length,
     places,
     insertions: insertionsInBefore(a, b, before, after, added, addedAt),
+    pairs: blockPairs(a, b, removed, added),
   };
+}
+
+/**
+ * Un même mot dans la version et dans le texte en cours (le premier mot
+ * resté identique de chaque paragraphe) : ses positions des deux côtés.
+ */
+export interface BlockPair {
+  before: number;
+  after: number;
+}
+
+/**
+ * Paragraphes qui se correspondent d'un côté à l'autre (pour faire défiler
+ * les deux côtés ensemble). Pour chaque paragraphe du texte en cours, on
+ * regarde dans quel paragraphe de la version se trouvent ses mots restés
+ * identiques, et on garde celui qui en a le plus. Le premier de ces mots sert
+ * de repère des deux côtés. La liste suit l'ordre du texte des deux côtés.
+ */
+function blockPairs(a: Token[], b: Token[], removed: number[], added: number[]): BlockPair[] {
+  const gone = new Set(removed);
+  const isNew = new Set(added);
+  // Pour chaque paragraphe en cours : paragraphe de la version -> mots communs.
+  const votes = new Map<number, Map<number, { count: number; before: number; after: number }>>();
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (gone.has(i)) i++;
+    else if (isNew.has(j)) j++;
+    else {
+      // a[i] et b[j] sont le même jeton, resté en place. Les espaces et
+      // les fins de paragraphe comptent peu : ils se ressemblent tous.
+      const weight = /[\p{L}\p{N}]/u.test(a[i].text) ? 1 : 0.01;
+      let forB = votes.get(b[j].para);
+      if (!forB) votes.set(b[j].para, (forB = new Map()));
+      const v = forB.get(a[i].para);
+      if (v) v.count += weight;
+      else forB.set(a[i].para, { count: weight, before: a[i].from, after: b[j].from });
+      i++;
+      j++;
+    }
+  }
+  const out: BlockPair[] = [];
+  let lastA = -1;
+  for (const forB of votes.values()) {
+    let best: { para: number; count: number; before: number; after: number } | null = null;
+    for (const [para, v] of forB) if (!best || v.count > best.count) best = { para, ...v };
+    if (best && best.para > lastA) {
+      out.push({ before: best.before, after: best.after });
+      lastA = best.para;
+    }
+  }
+  return out;
 }
 
 /** Texte ajouté, à montrer dans la version d'origine (mode « corrections sur l'original »). */

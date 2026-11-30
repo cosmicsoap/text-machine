@@ -4,9 +4,9 @@
 // à gauche ce qui a été retiré, en vert à droite ce qui a été ajouté.
 
 import { Editor, createDocument, type AnyExtension, type JSONContent } from "@tiptap/core";
-import { DecorationSet } from "@tiptap/pm/view";
+import { DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { EditorState } from "@tiptap/pm/state";
-import { compareDocs, docStats, type Stats } from "./diff";
+import { compareDocs, docStats, type BlockPair, type Stats } from "./diff";
 import { setDiffHighlights } from "./extensions/diff-highlight";
 import type { TabData, TabTree } from "./tabs";
 
@@ -62,16 +62,87 @@ export class CompareView {
     },
   ) {
     const scroller = deps.pane.querySelector<HTMLElement>(".compare-desk")!;
-    // Défilement : les deux côtés suivent à peu près la même proportion.
-    const sync = (from: HTMLElement, to: HTMLElement) => () => {
-      if (this.syncing || !this.source) return;
-      this.syncing = true;
+    // Défilement lié : quand un côté défile, l'autre montre le même passage.
+    deps.desk.addEventListener("scroll", () => this.follow("after"));
+    scroller.addEventListener("scroll", () => this.follow("before"));
+    this.scroller = scroller;
+  }
+
+  /** Défilement lié (désactivable dans l'en-tête de la comparaison). */
+  linked = true;
+  private scroller: HTMLElement;
+  /** Repères : un mot par paragraphe, retrouvé des deux côtés (voir diff.ts). */
+  private pairs: BlockPair[] = [];
+
+  /**
+   * Le côté `side` vient de défiler : on fait défiler l'autre pour que le
+   * même passage soit à la même hauteur. On cherche le dernier repère (un mot
+   * présent des deux côtés) au-dessus du tiers de la fenêtre, puis le même mot
+   * de l'autre côté ; entre deux repères, on avance en proportion (utile quand
+   * un côté a des passages en plus, comme des ajouts ou des retraits).
+   */
+  private follow(side: "before" | "after") {
+    if (this.syncing || !this.source || !this.viewer || !this.linked) return;
+    const other = side === "after" ? "before" : "after";
+    const views = { before: this.viewer.view, after: this.deps.editor.view };
+    const scrollers = { before: this.scroller, after: this.deps.desk };
+    const from = scrollers[side];
+    const to = scrollers[other];
+    const toMax = to.scrollHeight - to.clientHeight;
+    this.syncing = true;
+    requestAnimationFrame(() => (this.syncing = false));
+
+    // Tout en haut ou tout en bas : l'autre côté aussi.
+    if (from.scrollTop <= 0) return void (to.scrollTop = 0);
+    if (from.scrollTop >= from.scrollHeight - from.clientHeight - 1) return void (to.scrollTop = toMax);
+
+    const top = (s: "before" | "after", pos: number) => blockTop(views[s], scrollers[s], pos);
+    const y = from.scrollTop + from.clientHeight / 3;
+    // Dernier repère au-dessus de la ligne y (recherche par moitiés).
+    const pairs = this.pairs;
+    let lo = 0;
+    let hi = pairs.length - 1;
+    let k = -1;
+    let stale = false;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const t = top(side, pairs[mid][side]);
+      if (t === null) {
+        stale = true;
+        break;
+      }
+      if (t <= y) {
+        k = mid;
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    const start = k < 0 ? [0, 0] : [top(side, pairs[k][side]), top(other, pairs[k][other])];
+    const end =
+      k + 1 < pairs.length
+        ? [top(side, pairs[k + 1][side]), top(other, pairs[k + 1][other])]
+        : [from.scrollHeight, to.scrollHeight];
+    if (stale || [...start, ...end].some((v) => v === null)) {
+      // Repères pas encore à jour (pendant la frappe) : même proportion.
       const ratio = from.scrollTop / Math.max(1, from.scrollHeight - from.clientHeight);
-      to.scrollTop = ratio * (to.scrollHeight - to.clientHeight);
-      requestAnimationFrame(() => (this.syncing = false));
-    };
-    deps.desk.addEventListener("scroll", sync(deps.desk, scroller));
-    scroller.addEventListener("scroll", sync(scroller, deps.desk));
+      to.scrollTop = ratio * toMax;
+      return;
+    }
+    const [fa, ta] = start as number[];
+    const [fb, tb] = end as number[];
+    const frac = Math.min(1, Math.max(0, (y - fa) / Math.max(1, fb - fa)));
+    // Côte à côte : même hauteur à l'écran des deux côtés (les en-têtes n'ont
+    // pas la même taille). L'un au-dessus de l'autre : au tiers de chaque zone.
+    const f = from.getBoundingClientRect();
+    const t = to.getBoundingClientRect();
+    const sideBySide = f.top < t.bottom && t.top < f.bottom;
+    const offset = sideBySide ? f.top + from.clientHeight / 3 - t.top : to.clientHeight / 3;
+    to.scrollTop = ta + frac * (tb - ta) - offset;
+  }
+
+  /** Remet l'autre côté en face du texte en cours (après un changement). */
+  align() {
+    if (this.syncing) return;
+    this.follow("after");
   }
 
   get isOpen() {
@@ -148,8 +219,9 @@ export class CompareView {
   refresh() {
     if (!this.source || !this.viewer) return;
     window.clearTimeout(this.timer);
-    const { removed, added, changes, places, insertions } = compareDocs(this.viewer.state.doc, this.deps.editor.state.doc);
+    const { removed, added, changes, places, insertions, pairs } = compareDocs(this.viewer.state.doc, this.deps.editor.state.doc);
     this.places = places;
+    this.pairs = pairs;
     document.body.classList.toggle("clean-current", this.mode === "original");
     if (this.mode === "original") {
       setDiffHighlights(this.viewer.view, removed, "del", insertions);
@@ -159,6 +231,8 @@ export class CompareView {
       setDiffHighlights(this.deps.editor.view, added, "ins");
     }
     this.deps.showCount(changes, this.missing, docStats(this.viewer.state.doc), docStats(this.deps.editor.state.doc));
+    // La version suit le texte en cours (une fois la page redessinée).
+    requestAnimationFrame(() => this.align());
   }
 
   /** Endroits des différences dans le texte en cours. */
@@ -185,5 +259,15 @@ export class CompareView {
     const dom = editor.view.domAtPos(editor.state.selection.from).node;
     const el = (dom.nodeType === 1 ? dom : dom.parentElement) as HTMLElement | null;
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+}
+
+/** Hauteur d'un endroit du texte dans sa zone de défilement (null : introuvable). */
+function blockTop(view: EditorView, scroller: HTMLElement, pos: number): number | null {
+  if (pos > view.state.doc.content.size) return null;
+  try {
+    return view.coordsAtPos(pos).top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  } catch {
+    return null;
   }
 }

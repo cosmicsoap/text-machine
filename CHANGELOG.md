@@ -2,6 +2,11 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 30 novembre 2026
+
+- **Comparaison côte à côte** : les deux côtés défilent ensemble en restant en face du même passage, même quand un côté est plus long (paragraphes ajoutés, retirés ou allongés). Avant, ils suivaient seulement la même proportion et se décalaient. Case **Défilement lié** dans l'en-tête de la comparaison pour le couper.
+- **Comparaison l'un au-dessus de l'autre** : nouveau choix dans l'en-tête de la comparaison, **Côte à côte** ou **L'un au-dessus de l'autre** (la version d'origine en haut, le texte corrigé en bas). Le choix est gardé pour les prochaines fois.
+
 ## 29 novembre 2026
 
 - **Menus** : « Rechercher des mises à jour… » n'apparaît plus qu'une fois, dans le menu **Aide** (il était aussi dans Fichier).

@@ -2802,6 +2802,24 @@ compareMode.addEventListener("change", () => {
   prefs.set("compareMode", compareMode.value);
   compare?.setMode(compareMode.value as "original" | "both");
 });
+// Disposition : côte à côte, ou la version en haut et le texte corrigé en bas.
+const compareLayout = $<HTMLSelectElement>("#compare-layout");
+compareLayout.value = prefs.get("compareLayout", "side") === "stacked" ? "stacked" : "side";
+document.body.classList.toggle("compare-stacked", compareLayout.value === "stacked");
+compareLayout.addEventListener("change", () => {
+  prefs.set("compareLayout", compareLayout.value);
+  document.body.classList.toggle("compare-stacked", compareLayout.value === "stacked");
+  requestAnimationFrame(() => compare?.align());
+});
+// Défilement lié des deux côtés (coché par défaut).
+const compareLinked = $<HTMLInputElement>("#compare-linked");
+compareLinked.checked = prefs.get("compareLinked", "1") !== "0";
+compare.linked = compareLinked.checked;
+compareLinked.addEventListener("change", () => {
+  prefs.set("compareLinked", compareLinked.checked ? "1" : "0");
+  compare!.linked = compareLinked.checked;
+  if (compareLinked.checked) compare!.align();
+});
 // Couleurs des corrections : en couleur ou non, et lesquelles.
 const DIFF_COLORS = { del: "#a50e0e", ins: "#0d652d" };
 const diffColorsDialog = $<HTMLDialogElement>("#diff-colors-dialog");
@@ -2928,3 +2946,4 @@ initFonts();
 // En développement, l'éditeur est accessible depuis la console (`editor`).
 if (import.meta.env.DEV) (window as unknown as { editor: Editor; tabs: TabTree }).editor = editor;
 if (import.meta.env.DEV) (window as unknown as { tabs: TabTree }).tabs = tabs;
+if (import.meta.env.DEV) (window as unknown as { __compare: CompareView }).__compare = compare;

@@ -123,6 +123,10 @@ Deux affichages :
 - **Corrections sur l'original** (par défaut) : le texte en cours reste propre, et toutes les corrections s'affichent sur l'original, à gauche (retraits barrés, ajouts en couleur, retours à la ligne ajoutés marqués ¶).
 - **Surlignage des deux côtés** : ce qui a été retiré à gauche, ce qui a été ajouté à droite.
 
+Les deux côtés **défilent ensemble** : quand vous faites défiler l'un, l'autre montre le même passage à la même hauteur, même si des paragraphes ont été ajoutés ou retirés. Décochez **Défilement lié** pour les faire défiler séparément.
+
+Selon vos goûts et votre écran, choisissez la disposition dans l'en-tête : **Côte à côte** (la version à gauche, le texte en cours à droite) ou **L'un au-dessus de l'autre** (la version en haut, le texte corrigé en bas). Text Machine s'en souvient.
+
 Le bouton **Couleurs…** choisit les couleurs des corrections, ou les affiche sans couleur. On peut aussi comparer avec un autre fichier.
 
 <!-- text-machine:onglet niveau=2 -->
