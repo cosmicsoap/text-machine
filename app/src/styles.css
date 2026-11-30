@@ -1916,6 +1916,14 @@ del.suggest-del {
   border: 1px solid var(--line);
 }
 
+.compare-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .compare-head button:hover {
   background: var(--hover);
 }
