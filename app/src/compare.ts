@@ -130,9 +130,13 @@ export class CompareView {
     const [fa, ta] = start as number[];
     const [fb, tb] = end as number[];
     const frac = Math.min(1, Math.max(0, (y - fa) / Math.max(1, fb - fa)));
-    // Même hauteur à l'écran des deux côtés (les en-têtes n'ont pas la même taille).
-    const screenY = from.getBoundingClientRect().top + from.clientHeight / 3;
-    to.scrollTop = ta + frac * (tb - ta) - (screenY - to.getBoundingClientRect().top);
+    // Côte à côte : même hauteur à l'écran des deux côtés (les en-têtes n'ont
+    // pas la même taille). L'un au-dessus de l'autre : au tiers de chaque zone.
+    const f = from.getBoundingClientRect();
+    const t = to.getBoundingClientRect();
+    const sideBySide = f.top < t.bottom && t.top < f.bottom;
+    const offset = sideBySide ? f.top + from.clientHeight / 3 - t.top : to.clientHeight / 3;
+    to.scrollTop = ta + frac * (tb - ta) - offset;
   }
 
   /** Remet l'autre côté en face du texte en cours (après un changement). */

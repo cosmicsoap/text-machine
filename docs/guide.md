@@ -125,6 +125,8 @@ Deux affichages :
 
 Les deux côtés **défilent ensemble** : quand vous faites défiler l'un, l'autre montre le même passage à la même hauteur, même si des paragraphes ont été ajoutés ou retirés. Décochez **Défilement lié** pour les faire défiler séparément.
 
+Selon vos goûts et votre écran, choisissez la disposition dans l'en-tête : **Côte à côte** (la version à gauche, le texte en cours à droite) ou **L'un au-dessus de l'autre** (la version en haut, le texte corrigé en bas). Text Machine s'en souvient.
+
 Le bouton **Couleurs…** choisit les couleurs des corrections, ou les affiche sans couleur. On peut aussi comparer avec un autre fichier.
 
 <!-- text-machine:onglet niveau=2 -->

@@ -2802,6 +2802,15 @@ compareMode.addEventListener("change", () => {
   prefs.set("compareMode", compareMode.value);
   compare?.setMode(compareMode.value as "original" | "both");
 });
+// Disposition : côte à côte, ou la version en haut et le texte corrigé en bas.
+const compareLayout = $<HTMLSelectElement>("#compare-layout");
+compareLayout.value = prefs.get("compareLayout", "side") === "stacked" ? "stacked" : "side";
+document.body.classList.toggle("compare-stacked", compareLayout.value === "stacked");
+compareLayout.addEventListener("change", () => {
+  prefs.set("compareLayout", compareLayout.value);
+  document.body.classList.toggle("compare-stacked", compareLayout.value === "stacked");
+  requestAnimationFrame(() => compare?.align());
+});
 // Défilement lié des deux côtés (coché par défaut).
 const compareLinked = $<HTMLInputElement>("#compare-linked");
 compareLinked.checked = prefs.get("compareLinked", "1") !== "0";
