@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 2 décembre 2026
+
+- **Sons de machine à écrire** (en option) : **Outils > Sons de machine à écrire**. Un bruit de frappe à chaque touche, et le retour chariot avec sa sonnette quand on va à la ligne. Volume faible, moyen ou fort ; sonnette désactivable. Les sons sont fabriqués par Text Machine (aucun enregistrement), donc libres de droits.
+
 ## 30 novembre 2026
 
 - **Comparaison côte à côte** : les deux côtés défilent ensemble en restant en face du même passage, même quand un côté est plus long (paragraphes ajoutés, retirés ou allongés). Avant, ils suivaient seulement la même proportion et se décalaient. Case **Défilement lié** dans l'en-tête de la comparaison pour le couper.

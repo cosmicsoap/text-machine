@@ -93,10 +93,12 @@ import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { isLinux, localizeShortcutTitles } from "./platform";
 import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
+import { initSounds, soundsEnabled, setSoundsEnabled, soundsBell, setSoundsBell, soundsVolume, setSoundsVolume, VOLUME_LEVELS } from "./sounds";
 import { initTheme, setTheme, themeChoice, keepPageLight, setKeepPageLight, THEME_LABELS } from "./theme";
 
 // Mode sombre : appliqué tout de suite, avant de dessiner l'éditeur.
 initTheme();
+initSounds();
 
 /** Formats que l'application ouvre et enregistre directement. */
 const OPEN_FILTERS = [
@@ -2012,6 +2014,19 @@ setupMenubar($("#menubar"), [
     items: () => [
       { label: "Nombre de mots…", shortcut: "⇧⌘C", action: openCountDialog },
       { label: "Correcteur orthographique", checked: (editor.view.dom as HTMLElement).spellcheck, action: toggleSpellcheck },
+      {
+        label: "Sons de machine à écrire",
+        submenu: [
+          { label: "Activer les sons", checked: soundsEnabled(), action: () => setSoundsEnabled(!soundsEnabled()) },
+          { label: "Sonnette au retour à la ligne", checked: soundsBell(), action: () => setSoundsBell(!soundsBell()) },
+          SEP,
+          ...VOLUME_LEVELS.map(([value, label]) => ({
+            label: `Volume ${label.toLowerCase()}`,
+            checked: soundsVolume() === value,
+            action: () => setSoundsVolume(value),
+          })),
+        ],
+      },
       SEP,
       { label: "Suggestions", submenu: suggestionsMenu() },
       { label: "Comparer avec l'original", action: compareWithOriginal },
