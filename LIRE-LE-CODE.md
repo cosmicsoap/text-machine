@@ -106,7 +106,7 @@ text-machine/
 │   │   ├── stylesheet.ts     La feuille de styles (Texte normal, Titre 1…)
 │   │   ├── fonts.ts          Les polices
 │   │   ├── comments.ts       Les commentaires dans la marge
-│   │   ├── compare.ts        La comparaison côte à côte des versions
+│   │   ├── compare.ts        La comparaison côte à côte des versions (ou de deux versions)
 │   │   ├── …                 (un fichier par grande fonctionnalité, voir la partie 7)
 │   │   └── styles.css        L'apparence de toute l'interface
 │   └── src-tauri/            LE PONT (Rust) entre l'éditeur et les crates

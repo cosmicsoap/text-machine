@@ -114,6 +114,16 @@ Sélectionnez du texte puis **Insertion > Commentaire** (⌥⌘M) : la discussio
 
 **Fichier > Versions > Enregistrer une version…** fige l'état actuel du document, sous le nom de votre choix. Vous pouvez ensuite corriger tranquillement : la version reste disponible, et se **restaure** si besoin. Les versions sont gardées par Text Machine (pas dans le fichier Word) et suivent le document s'il est renommé avec « Enregistrer sous ».
 
+Pour aller plus vite, **⌥⌘S** (Ctrl+Alt+S sur Windows et Linux) enregistre une version tout de suite, avec la date pour nom. Pratique après chaque passe de correction : « Passe 1 », vous continuez, « Passe 2 »…
+
+## Historique des versions
+
+**Fichier > Versions > Historique des versions** (⌥⇧⌘H) ouvre un panneau à droite, comme dans Google Docs : toutes les versions du document, la plus récente en haut, et le bouton **Enregistrer une version…**. Un clic sur une version la compare au texte en cours.
+
+## Comparer deux versions entre elles
+
+Pendant une comparaison, la version de gauche peut être comparée à une **autre version** au lieu du texte en cours : choisissez-la dans le menu **Comparée à**, au-dessus du côté droit, ou cliquez sur **À droite** dans l'historique. Par exemple « Passe 1 » à gauche et « Passe 2 » à droite montrent ce qu'a changé la deuxième passe. Les deux côtés sont alors en lecture seule ; choisissez **Texte en cours** pour reprendre l'écriture.
+
 ## Comparer côte à côte
 
 **Outils > Comparer avec l'original** (ou **Fichier > Versions > Comparer avec une version**) affiche la version figée à gauche et le texte en cours à droite. Les différences se mettent à jour pendant la frappe. Chaque côté affiche son nombre de mots et de signes, et ↑ ↓ mènent d'une différence à l'autre.
