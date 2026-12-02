@@ -314,6 +314,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Nombre de mots | `main.ts` (« Nombre de mots ») | `TextStats` dans `tm-model` |
 | Plein écran, sans distraction | `focus.ts`, `extensions/focus-paragraph.ts` | — |
 | Mode sombre (thème) | `theme.ts`, fin de `styles.css` | — |
+| Sons de machine à écrire | `sounds.ts`, fichiers dans `public/sons/` (licence dans `LISEZMOI.md`) | — |
 | Menus | `menus.ts` (affichage), `main.ts` (contenu des menus) | — |
 | Barre d'outils trop large | `toolbar-overflow.ts` | — |
 | Mac / Windows (raccourcis) | `platform.ts` | — |

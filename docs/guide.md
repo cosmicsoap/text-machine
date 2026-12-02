@@ -53,6 +53,12 @@ Le correcteur de l'ordinateur souligne les fautes. Il s'active ou se désactive 
 
 **Outils > Nombre de mots…** (⇧⌘C) compte les mots et les signes (avec ou sans espaces), pour la sélection, l'onglet ou tout le document. **Affichage > Afficher le nombre de mots** le garde à l'écran pendant la frappe.
 
+## Sons de machine à écrire
+
+**Outils > Sons de machine à écrire > Activer les sons** : chaque touche fait le bruit d'une machine à écrire, et **Entrée** celui du retour chariot, avec la petite sonnette « ding » (décochez **Sonnette au retour à la ligne** pour l'enlever). Trois volumes au choix : faible, moyen, fort. C'est désactivé au départ. Les raccourcis (⌘B, ⌘S…) restent silencieux.
+
+Ce sont de vrais enregistrements (une Olivetti Lettera 22 pour les frappes), placés dans le domaine public (licence CC0) par leurs auteurs sur Freesound : keithpeter pour les frappes, knufds pour la sonnette et le retour chariot. Ils sont donc libres de droits.
+
 <!-- text-machine:onglet niveau=2 -->
 ## Onglets
 
