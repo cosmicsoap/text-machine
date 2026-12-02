@@ -4,7 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 2 décembre 2026
 
-- **Sons de machine à écrire** (en option) : **Outils > Sons de machine à écrire**. Un bruit de frappe à chaque touche, et le retour chariot avec sa sonnette quand on va à la ligne. Volume faible, moyen ou fort ; sonnette désactivable. Les sons sont fabriqués par Text Machine (aucun enregistrement), donc libres de droits.
+- **Sons de machine à écrire** (en option) : **Outils > Sons de machine à écrire**. Un bruit de frappe à chaque touche, et le retour chariot avec sa sonnette quand on va à la ligne. Volume faible, moyen ou fort ; sonnette désactivable. Ce sont de vrais enregistrements d'une Olivetti Lettera 22, libres de droits (domaine public, CC0).
 
 ## 30 novembre 2026
 

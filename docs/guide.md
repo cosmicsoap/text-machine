@@ -57,7 +57,7 @@ Le correcteur de l'ordinateur souligne les fautes. Il s'active ou se désactive 
 
 **Outils > Sons de machine à écrire > Activer les sons** : chaque touche fait le bruit d'une machine à écrire, et **Entrée** celui du retour chariot, avec la petite sonnette « ding » (décochez **Sonnette au retour à la ligne** pour l'enlever). Trois volumes au choix : faible, moyen, fort. C'est désactivé au départ. Les raccourcis (⌘B, ⌘S…) restent silencieux.
 
-Ces sons ne sont pas des enregistrements : Text Machine les fabrique lui-même à l'ouverture, à partir de bruit et de résonances. Ils sont donc libres de tout droit.
+Ce sont de vrais enregistrements (une Olivetti Lettera 22 pour les frappes), placés dans le domaine public (licence CC0) par leurs auteurs sur Freesound : keithpeter pour les frappes, knufds pour la sonnette et le retour chariot. Ils sont donc libres de droits.
 
 <!-- text-machine:onglet niveau=2 -->
 ## Onglets
