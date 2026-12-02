@@ -2,6 +2,8 @@
 // enregistrée (ou un autre fichier), en lecture seule ; à droite le texte en
 // cours. Les différences sont surlignées pendant la frappe : en rouge barré
 // à gauche ce qui a été retiré, en vert à droite ce qui a été ajouté.
+// À droite, on peut aussi montrer une autre version (« cible ») au lieu du
+// texte en cours : on compare alors deux versions entre elles, en lecture seule.
 
 import { Editor, createDocument, type AnyExtension, type JSONContent } from "@tiptap/core";
 import { DecorationSet, type EditorView } from "@tiptap/pm/view";
@@ -43,6 +45,9 @@ export class CompareView {
    */
   mode: "original" | "both" = "original";
   private viewer: Editor | null = null;
+  /** Version montrée à droite à la place du texte en cours (null : le texte en cours). */
+  target: CompareSource | null = null;
+  private targetViewer: Editor | null = null;
   private timer: number | undefined;
   private syncing = false;
 
@@ -55,6 +60,9 @@ export class CompareView {
       mainPaper: HTMLElement;
       desk: HTMLElement;
       host: HTMLElement;
+      /** Page et éditeur (lecture seule) de la version montrée à droite. */
+      targetPaper: HTMLElement;
+      targetHost: HTMLElement;
       extensions: () => AnyExtension[];
       /** Après l'ouverture ou la fermeture (pour la barre de titre, les menus…). */
       onChange: () => void;
@@ -84,7 +92,7 @@ export class CompareView {
   private follow(side: "before" | "after") {
     if (this.syncing || !this.source || !this.viewer || !this.linked) return;
     const other = side === "after" ? "before" : "after";
-    const views = { before: this.viewer.view, after: this.deps.editor.view };
+    const views = { before: this.viewer.view, after: this.after().view };
     const scrollers = { before: this.scroller, after: this.deps.desk };
     const from = scrollers[side];
     const to = scrollers[other];
@@ -145,6 +153,35 @@ export class CompareView {
     this.follow("after");
   }
 
+  /** L'éditeur de droite : le texte en cours, ou la version choisie. */
+  private after(): Editor {
+    return this.target && this.targetViewer ? this.targetViewer : this.deps.editor;
+  }
+
+  /**
+   * Montre une version à droite (comparaison de deux versions), ou de
+   * nouveau le texte en cours (null).
+   */
+  setTarget(target: CompareSource | null) {
+    if (!this.source) return;
+    if (target && !this.targetViewer) {
+      this.targetViewer = new Editor({
+        element: this.deps.targetHost,
+        extensions: this.deps.extensions(),
+        editable: false,
+        content: EMPTY,
+        editorProps: { attributes: { spellcheck: "false", lang: "fr" } },
+      });
+    }
+    if (this.target && this.targetViewer) setDiffHighlights(this.targetViewer.view, [], "ins");
+    this.target = target;
+    this.deps.targetPaper.hidden = !target;
+    document.body.classList.toggle("compare-target", !!target);
+    if (target) this.deps.editor.commands.blur();
+    this.showTab();
+    this.deps.onChange();
+  }
+
   get isOpen() {
     return this.source !== null;
   }
@@ -170,8 +207,11 @@ export class CompareView {
   close() {
     if (!this.source) return;
     this.source = null;
+    if (this.target && this.targetViewer) setDiffHighlights(this.targetViewer.view, [], "ins");
+    this.target = null;
+    this.deps.targetPaper.hidden = true;
     this.deps.pane.hidden = true;
-    document.body.classList.remove("comparing", "clean-current");
+    document.body.classList.remove("comparing", "clean-current", "compare-target");
     window.clearTimeout(this.timer);
     setDiffHighlights(this.deps.editor.view, [], "ins");
     for (const { node } of this.deps.tabs.flat()) {
@@ -193,6 +233,17 @@ export class CompareView {
     }
     this.viewer.commands.setContent(doc.toJSON(), { emitUpdate: false });
     this.missing = !tab;
+    if (this.target && this.targetViewer) {
+      const other = findTab(this.target.tabs, active.id, active.title);
+      let otherDoc;
+      try {
+        otherDoc = createDocument(other?.document ?? EMPTY, this.targetViewer.schema);
+      } catch {
+        otherDoc = createDocument(EMPTY, this.targetViewer.schema);
+      }
+      this.targetViewer.commands.setContent(otherDoc.toJSON(), { emitUpdate: false });
+      this.missing ||= !other;
+    }
     this.copyPage();
     this.refresh();
   }
@@ -202,11 +253,12 @@ export class CompareView {
   /** Même largeur de page, mêmes marges et même zoom que le texte en cours. */
   copyPage() {
     const from = this.deps.mainPaper.style;
-    const to = this.deps.paper.style;
-    for (const name of ["--page-w", "--page-h", "--m-top", "--m-bottom", "--m-left", "--m-right"]) {
-      to.setProperty(name, from.getPropertyValue(name));
+    for (const to of [this.deps.paper.style, this.deps.targetPaper.style]) {
+      for (const name of ["--page-w", "--page-h", "--m-top", "--m-bottom", "--m-left", "--m-right"]) {
+        to.setProperty(name, from.getPropertyValue(name));
+      }
+      to.setProperty("zoom", from.getPropertyValue("zoom") || "1");
     }
-    to.setProperty("zoom", from.getPropertyValue("zoom") || "1");
   }
 
   /** À chaque modification : on recompare (un peu après la frappe). */
@@ -219,18 +271,21 @@ export class CompareView {
   refresh() {
     if (!this.source || !this.viewer) return;
     window.clearTimeout(this.timer);
-    const { removed, added, changes, places, insertions, pairs } = compareDocs(this.viewer.state.doc, this.deps.editor.state.doc);
+    const after = this.after();
+    const { removed, added, changes, places, insertions, pairs } = compareDocs(this.viewer.state.doc, after.state.doc);
     this.places = places;
     this.pairs = pairs;
     document.body.classList.toggle("clean-current", this.mode === "original");
     if (this.mode === "original") {
       setDiffHighlights(this.viewer.view, removed, "del", insertions);
-      setDiffHighlights(this.deps.editor.view, [], "ins");
+      setDiffHighlights(after.view, [], "ins");
     } else {
       setDiffHighlights(this.viewer.view, removed, "del");
-      setDiffHighlights(this.deps.editor.view, added, "ins");
+      setDiffHighlights(after.view, added, "ins");
     }
-    this.deps.showCount(changes, this.missing, docStats(this.viewer.state.doc), docStats(this.deps.editor.state.doc));
+    // Une version à droite : le texte en cours n'est pas comparé (pas de couleurs).
+    if (after !== this.deps.editor) setDiffHighlights(this.deps.editor.view, [], "ins");
+    this.deps.showCount(changes, this.missing, docStats(this.viewer.state.doc), docStats(after.state.doc));
     // La version suit le texte en cours (une fois la page redessinée).
     requestAnimationFrame(() => this.align());
   }
@@ -247,7 +302,7 @@ export class CompareView {
   go(direction: 1 | -1) {
     if (!this.source) return;
     this.refresh();
-    const editor = this.deps.editor;
+    const editor = this.after();
     const here = editor.state.selection.from;
     const list = this.places;
     if (!list.length) return;
@@ -255,7 +310,10 @@ export class CompareView {
       direction > 0
         ? (list.find((p) => p > here + 1) ?? list[0])
         : ([...list].reverse().find((p) => p < here - 1) ?? list[list.length - 1]);
-    editor.chain().focus().setTextSelection(Math.min(target, editor.state.doc.content.size)).run();
+    const pos = Math.min(target, editor.state.doc.content.size);
+    // Une version (lecture seule) : on y déplace le curseur sans lui donner la main.
+    if (editor === this.deps.editor) editor.chain().focus().setTextSelection(pos).run();
+    else editor.commands.setTextSelection(pos);
     const dom = editor.view.domAtPos(editor.state.selection.from).node;
     const el = (dom.nodeType === 1 ? dom : dom.parentElement) as HTMLElement | null;
     el?.scrollIntoView({ block: "center", behavior: "smooth" });

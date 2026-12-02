@@ -170,7 +170,8 @@
 
       <main class="desk" id="desk">
         <div class="desk-head">
-          <span class="compare-label">En cours de correction</span>
+          <span class="compare-label">Comparée à</span>
+          <select id="compare-target" title="Ce qui est montré de ce côté : le texte en cours, ou une autre version"></select>
           <span class="legend"><span class="legend-del">retiré</span> <span class="legend-ins">ajouté</span></span>
           <span id="stats-after" class="compare-stats"></span>
           <span class="spacer"></span>
@@ -182,7 +183,23 @@
           <div class="sheets" id="sheets" aria-hidden="true"></div>
           <div id="editor"></div>
         </div>
+        <!-- Comparaison de deux versions : la seconde, en lecture seule. -->
+        <div class="paper pageless" id="target-paper" hidden>
+          <div class="sheets" aria-hidden="true"><div class="sheet"></div></div>
+          <div id="target-editor"></div>
+        </div>
       </main>
+
+      <!-- Historique des versions (Fichier > Versions > Historique des versions). -->
+      <aside class="history-panel" id="history-panel" hidden>
+        <div class="panel-title">
+          <h2>Historique des versions</h2>
+          <button class="round" id="history-close" data-icon="close" title="Fermer l'historique (⌥⇧⌘H)"></button>
+        </div>
+        <button type="button" id="history-save" class="primary" title="Figer l'état actuel du document (⌥⌘S : tout de suite, sans nom à choisir)">Enregistrer une version…</button>
+        <p class="history-hint" id="history-hint"></p>
+        <ul class="history-list" id="history-list"></ul>
+      </aside>
     </div>
 
     <!-- Nombre de mots pendant la saisie (Outils > Nombre de mots). -->

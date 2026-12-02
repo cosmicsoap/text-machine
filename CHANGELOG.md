@@ -2,6 +2,12 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 2 décembre 2026
+
+- **Historique des versions**, comme dans Google Docs : **Fichier > Versions > Historique des versions** (⌥⇧⌘H) ouvre à droite la liste de vos versions, la plus récente en haut. Un clic sur une version la compare au texte en cours.
+- **Comparer deux versions entre elles** (par exemple « Passe 1 » et « Passe 2 ») : pendant une comparaison, choisissez une autre version à droite, dans le menu **Comparée à** ou avec le bouton **À droite** de l'historique.
+- **Enregistrer une version en un geste** : ⌥⌘S (Ctrl+Alt+S sur Windows et Linux) fige tout de suite l'état du document, avec la date pour nom.
+
 ## 30 novembre 2026
 
 - **Comparaison côte à côte** : les deux côtés défilent ensemble en restant en face du même passage, même quand un côté est plus long (paragraphes ajoutés, retirés ou allongés). Avant, ils suivaient seulement la même proportion et se décalaient. Case **Défilement lié** dans l'en-tête de la comparaison pour le couper.

@@ -872,7 +872,7 @@ input {
   height: 100%;
 }
 
-.paper.pageless :is(#editor, #compare-editor) .tiptap {
+.paper.pageless :is(#editor, #compare-editor, #target-editor) .tiptap {
   min-height: max(calc(100vh - 220px), 400px);
 }
 
@@ -1318,49 +1318,49 @@ dialog menu button.primary {
   border-top-color: #1a73e8;
 }
 
-:is(#editor, #compare-editor) .tiptap {
+:is(#editor, #compare-editor, #target-editor) .tiptap {
   position: relative;
   min-height: calc(var(--pages, 1) * (var(--page-h) + var(--page-gap)) - var(--page-gap));
   padding: var(--m-top) var(--m-right) var(--m-bottom) var(--m-left);
   outline: none;
 }
 
-:is(#editor, #compare-editor) .tiptap a {
+:is(#editor, #compare-editor, #target-editor) .tiptap a {
   color: #1155cc;
   text-decoration: underline;
 }
 
-:is(#editor, #compare-editor) .tiptap mark {
+:is(#editor, #compare-editor, #target-editor) .tiptap mark {
   background-color: #fff3a3;
   color: inherit;
 }
 
-:is(#editor, #compare-editor) .tiptap ul[data-type="taskList"] {
+:is(#editor, #compare-editor, #target-editor) .tiptap ul[data-type="taskList"] {
   list-style: none;
   padding-left: 0.2em;
 }
 
-:is(#editor, #compare-editor) .tiptap ul[data-type="taskList"] li {
+:is(#editor, #compare-editor, #target-editor) .tiptap ul[data-type="taskList"] li {
   display: flex;
   align-items: flex-start;
   gap: 0.5em;
 }
 
-:is(#editor, #compare-editor) .tiptap ul[data-type="taskList"] li > label {
+:is(#editor, #compare-editor, #target-editor) .tiptap ul[data-type="taskList"] li > label {
   user-select: none;
   padding-top: 0.15em;
 }
 
-:is(#editor, #compare-editor) .tiptap ul[data-type="taskList"] li > div {
+:is(#editor, #compare-editor, #target-editor) .tiptap ul[data-type="taskList"] li > div {
   flex: 1;
 }
 
-:is(#editor, #compare-editor) .tiptap ul[data-type="taskList"] li[data-checked="true"] > div {
+:is(#editor, #compare-editor, #target-editor) .tiptap ul[data-type="taskList"] li[data-checked="true"] > div {
   color: var(--muted);
   text-decoration: line-through;
 }
 
-:is(#editor, #compare-editor) .tiptap blockquote {
+:is(#editor, #compare-editor, #target-editor) .tiptap blockquote {
   margin-left: 0;
   padding-left: 1em;
   border-left: 3px solid var(--line);
@@ -1368,19 +1368,19 @@ dialog menu button.primary {
 }
 
 /* Tableaux */
-:is(#editor, #compare-editor) .tiptap .tableWrapper {
+:is(#editor, #compare-editor, #target-editor) .tiptap .tableWrapper {
   margin: 8pt 0;
   overflow-x: auto;
 }
 
-:is(#editor, #compare-editor) .tiptap table {
+:is(#editor, #compare-editor, #target-editor) .tiptap table {
   border-collapse: collapse;
   table-layout: fixed;
   width: 100%;
   margin: 0;
 }
 
-:is(#editor, #compare-editor) .tiptap :is(td, th) {
+:is(#editor, #compare-editor, #target-editor) .tiptap :is(td, th) {
   position: relative;
   min-width: 1em;
   padding: 4px 6px;
@@ -1388,17 +1388,17 @@ dialog menu button.primary {
   vertical-align: top;
 }
 
-:is(#editor, #compare-editor) .tiptap th {
+:is(#editor, #compare-editor, #target-editor) .tiptap th {
   background: #f1f3f4;
   font-weight: bold;
   text-align: left;
 }
 
-:is(#editor, #compare-editor) .tiptap :is(td, th) p {
+:is(#editor, #compare-editor, #target-editor) .tiptap :is(td, th) p {
   margin: 0;
 }
 
-:is(#editor, #compare-editor) .tiptap .selectedCell::after {
+:is(#editor, #compare-editor, #target-editor) .tiptap .selectedCell::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1406,7 +1406,7 @@ dialog menu button.primary {
   pointer-events: none;
 }
 
-:is(#editor, #compare-editor) .tiptap .column-resize-handle {
+:is(#editor, #compare-editor, #target-editor) .tiptap .column-resize-handle {
   position: absolute;
   top: 0;
   right: -2px;
@@ -1416,18 +1416,18 @@ dialog menu button.primary {
   pointer-events: none;
 }
 
-:is(#editor, #compare-editor) .tiptap.resize-cursor {
+:is(#editor, #compare-editor, #target-editor) .tiptap.resize-cursor {
   cursor: col-resize;
 }
 
 /* Images */
-:is(#editor, #compare-editor) .tiptap img {
+:is(#editor, #compare-editor, #target-editor) .tiptap img {
   max-width: 100%;
   height: auto;
 }
 
-:is(#editor, #compare-editor) .tiptap img.ProseMirror-selectednode,
-:is(#editor, #compare-editor) .tiptap [data-resize-wrapper].ProseMirror-selectednode {
+:is(#editor, #compare-editor, #target-editor) .tiptap img.ProseMirror-selectednode,
+:is(#editor, #compare-editor, #target-editor) .tiptap [data-resize-wrapper].ProseMirror-selectednode {
   outline: 2px solid #1a73e8;
 }
 
@@ -1443,6 +1443,7 @@ dialog menu button.primary {
 
   .app-header,
   .side-panel,
+  .history-panel,
   .panel-show,
   .word-box,
   .find-bar,
@@ -1526,7 +1527,7 @@ body.exporting {
   background: white;
 }
 
-body.exporting :is(.app-header, .side-panel, .panel-show, .word-box, .find-bar, .popup, dialog, .compare-pane, .desk-head, .change-bubble) {
+body.exporting :is(.app-header, .side-panel, .history-panel, .panel-show, .word-box, .find-bar, .popup, dialog, .compare-pane, .desk-head, .change-bubble) {
   display: none !important;
 }
 
@@ -1577,7 +1578,7 @@ body.exporting .ProseMirror-gapcursor {
   content: counter(footnote);
 }
 
-:is(#editor, #compare-editor) .tiptap {
+:is(#editor, #compare-editor, #target-editor) .tiptap {
   counter-reset: footnote;
 }
 
@@ -1892,6 +1893,136 @@ body.comparing.compare-stacked .desk {
   grid-row: 2;
 }
 
+body.comparing.compare-stacked .workspace:has(.history-panel:not([hidden])) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+body.comparing.compare-stacked .history-panel {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
+/* Deux versions comparées : la seconde remplace le texte en cours à droite. */
+body.compare-target #paper,
+#target-paper[hidden] {
+  display: none;
+}
+
+/* --- Historique des versions (panneau de droite) ------------------------------------- */
+
+.history-panel {
+  width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  padding: 12px 12px 24px;
+  border-left: 1px solid var(--line);
+  background: var(--desk);
+}
+
+.history-panel[hidden] {
+  display: none;
+}
+
+.history-panel .panel-title {
+  padding-left: 4px;
+}
+
+#history-save {
+  align-self: flex-start;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--accent);
+  color: white;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.history-hint {
+  margin: 4px 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+}
+
+.history-item:hover {
+  background: var(--hover);
+}
+
+.history-item.left,
+.history-item.right {
+  background: var(--active);
+  color: var(--active-ink);
+}
+
+.history-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.history-date,
+.history-side {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.history-item.left .history-side,
+.history-item.right .history-side {
+  color: inherit;
+}
+
+.history-item > button:not(.history-open) {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.history-item > button:not(.history-open):hover {
+  background: var(--hover);
+}
+
 .compare-head,
 .desk-head {
   display: flex;
@@ -1913,7 +2044,8 @@ body.comparing.compare-stacked .desk {
   color: var(--ink);
 }
 
-.compare-head select {
+.compare-head select,
+.desk-head select {
   max-width: 320px;
   height: 28px;
   border: 1px solid var(--line);
@@ -1959,7 +2091,7 @@ body.comparing.compare-stacked .desk {
   padding: 0 16px 48px;
 }
 
-#compare-editor .tiptap {
+:is(#compare-editor, #target-editor) .tiptap {
   outline: none;
   padding: var(--m-top) var(--m-right) var(--m-bottom) var(--m-left);
   min-height: 400px;
@@ -2133,7 +2265,7 @@ body.suggesting[data-revision="5"] .toolbar select.edit-mode {
 /* Mode « corrections sur l'original » : le texte en cours est montré propre
    (sans le texte barré des suggestions ni leurs couleurs) ; toutes les
    corrections sont sur la version d'origine, à gauche. */
-body.clean-current #editor del.suggest-del,
+body.clean-current :is(#editor, #target-editor) del.suggest-del,
 #compare-editor del.suggest-del {
   display: none;
 }
@@ -2141,7 +2273,7 @@ body.clean-current #editor del.suggest-del,
 /* Les suggestions déjà présentes dans la version d'origine font partie de
    son texte : elle est montrée comme si elles étaient acceptées, et seules
    les différences avec le texte en cours sont en couleur. */
-body.clean-current #editor ins.suggest-ins,
+body.clean-current :is(#editor, #target-editor) ins.suggest-ins,
 #compare-editor ins.suggest-ins {
   color: inherit;
   text-decoration: none;
@@ -2518,7 +2650,7 @@ body.focus-mode {
   background: var(--focus-bg);
 }
 
-body.focus-mode :is(.app-header, .side-panel, .panel-show, .find-bar, .word-box, .change-bubble) {
+body.focus-mode :is(.app-header, .side-panel, .history-panel, .panel-show, .find-bar, .word-box, .change-bubble) {
   display: none !important;
 }
 

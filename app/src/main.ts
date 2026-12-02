@@ -520,7 +520,7 @@ const styleElement = document.head.appendChild(document.createElement("style"));
 
 function setStyles(next: StyleSheet, dirty = true) {
   styles = normalizeStyles(next);
-  styleElement.textContent = stylesToCss(styles) + "\n" + stylesToCss(styles, "#compare-editor .tiptap");
+  styleElement.textContent = stylesToCss(styles) + "\n" + stylesToCss(styles, ":is(#compare-editor, #target-editor) .tiptap");
   // Les notes de bas de page prennent la police du texte normal.
   document.documentElement.style.setProperty("--tm-font", getComputedStyle(editor.view.dom).fontFamily);
   notesView?.invalidate();
@@ -2354,6 +2354,17 @@ window.addEventListener("keydown", (event) => {
     void toggleFullscreen();
     return;
   }
+  // ⌥⌘S : enregistrer une version tout de suite ; ⌥⇧⌘H : historique des versions.
+  if (event.code === "KeyS" && event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    void saveVersionNow();
+    return;
+  }
+  if (event.code === "KeyH" && event.altKey && event.shiftKey) {
+    event.preventDefault();
+    setHistoryVisible(historyPanel.hidden);
+    return;
+  }
   if (key === "s") {
     event.preventDefault();
     if (event.shiftKey) saveFileAs();
@@ -2639,6 +2650,8 @@ interface VersionInfo {
 let versionList: VersionInfo[] = [];
 const comparePane = $<HTMLElement>("#compare-pane");
 const compareSelect = $<HTMLSelectElement>("#compare-select");
+const compareTarget = $<HTMLSelectElement>("#compare-target");
+const historyPanel = $<HTMLElement>("#history-panel");
 
 compare = new CompareView({
   editor,
@@ -2648,9 +2661,12 @@ compare = new CompareView({
   mainPaper: paper,
   desk,
   host: $("#compare-editor"),
+  targetPaper: $("#target-paper"),
+  targetHost: $("#target-editor"),
   extensions: () => documentExtensions(),
   onChange: () => {
     renderCompareSelect();
+    renderHistory();
     setZoom(zoom);
   },
   showCount: (changes, missing, before, after) => {
@@ -2676,10 +2692,16 @@ compare = new CompareView({
 const versionDate = (iso: string) =>
   new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 
+/** Nom d'une version dans les menus, suivi de sa date (sauf si le nom la contient déjà). */
+const versionLabel = (v: VersionInfo) =>
+  v.name.includes(versionDate(v.date)) ? v.name : `${v.name} — ${versionDate(v.date)}`;
+
 async function refreshVersions() {
   // Le guide n'a pas de versions (celles du brouillon ne le concernent pas).
   if (guide) return (versionList = []);
   versionList = await invoke<VersionInfo[]>("list_versions", { path: currentPath }).catch(() => []);
+  renderHistory();
+  renderCompareSelect();
   return versionList;
 }
 
@@ -2712,6 +2734,18 @@ async function compareWithVersion(version: VersionInfo) {
   try {
     const data = await invoke<TabData[]>("read_version", { path: currentPath, id: version.id });
     compare!.open({ label: `${version.name} (${versionDate(version.date)})`, tabs: data, versionId: version.id });
+  } catch (e) {
+    alert(String(e));
+  }
+}
+
+/** Comparer deux versions : `version` à droite, à la place du texte en cours (null : le texte en cours). */
+async function showVersionOnRight(version: VersionInfo | null) {
+  if (!compare?.isOpen) return;
+  if (!version) return compare.setTarget(null);
+  try {
+    const data = await invoke<TabData[]>("read_version", { path: currentPath, id: version.id });
+    compare.setTarget({ label: `${version.name} (${versionDate(version.date)})`, tabs: data, versionId: version.id });
   } catch (e) {
     alert(String(e));
   }
@@ -2767,13 +2801,15 @@ async function deleteVersion(version: VersionInfo) {
   if (!ok) return;
   await invoke("delete_version", { path: currentPath, id: version.id }).catch((e) => alert(String(e)));
   if (compare?.source?.versionId === version.id) compare.close();
+  else if (compare?.target?.versionId === version.id) compare.setTarget(null);
   await refreshVersions();
 }
 
 function renderCompareSelect() {
+  renderTargetSelect();
   const current = compare?.source;
   compareSelect.replaceChildren(
-    ...versionList.map((v) => new Option(`${v.name} — ${versionDate(v.date)}`, v.id)),
+    ...versionList.map((v) => new Option(versionLabel(v), v.id)),
     new Option("Un autre fichier…", "__file"),
   );
   if (current && !current.versionId) {
@@ -2782,6 +2818,100 @@ function renderCompareSelect() {
   } else if (current?.versionId) {
     compareSelect.value = current.versionId;
   }
+}
+
+/** À droite : « Texte en cours » ou une autre version (pour comparer deux versions). */
+function renderTargetSelect() {
+  compareTarget.replaceChildren(
+    new Option("Texte en cours", ""),
+    ...versionList.map((v) => new Option(versionLabel(v), v.id)),
+  );
+  compareTarget.value = compare?.target?.versionId ?? "";
+}
+compareTarget.addEventListener("change", () => {
+  void showVersionOnRight(versionList.find((v) => v.id === compareTarget.value) ?? null);
+});
+
+// --- Historique des versions (panneau de droite, comme dans Google Docs) ------------
+
+function setHistoryVisible(visible: boolean) {
+  historyPanel.hidden = !visible;
+  if (visible) void refreshVersions();
+}
+
+/** La liste des versions, la plus récente en haut, et ce qui est comparé. */
+function renderHistory() {
+  if (historyPanel.hidden) return;
+  const left = compare?.source?.versionId;
+  const right = compare?.target?.versionId;
+  const comparing = !!compare?.isOpen;
+  $("#history-hint").textContent = guide
+    ? "Le guide n'a pas de versions."
+    : versionList.length === 0
+      ? "Aucune version pour l'instant. Après chaque passe de correction, enregistrez une version : vous pourrez ensuite la comparer au texte en cours."
+      : comparing
+        ? "Cliquez sur une version pour la mettre à gauche. « À droite » compare deux versions entre elles."
+        : "Cliquez sur une version pour la comparer au texte en cours.";
+  const item = (name: string, date: string, side: string, classes: string[]) => {
+    const li = document.createElement("li");
+    li.className = ["history-item", ...classes].join(" ");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "history-open";
+    const label = document.createElement("span");
+    label.className = "history-name";
+    label.textContent = name;
+    open.append(label);
+    for (const [cls, text] of [["history-date", date], ["history-side", side]]) {
+      if (!text) continue;
+      const span = document.createElement("span");
+      span.className = cls;
+      span.textContent = text;
+      open.append(span);
+    }
+    li.append(open);
+    return { li, open };
+  };
+  const rows: HTMLElement[] = [];
+  // En haut, comme « Version actuelle » dans Google Docs : le texte en cours.
+  const current = item("Texte en cours", "", comparing && !right ? "À droite" : "", comparing && !right ? ["right"] : []);
+  current.open.title = right ? "Montrer de nouveau le texte en cours à droite" : "Le document tel qu'il est maintenant";
+  current.open.addEventListener("click", () => {
+    if (right) void showVersionOnRight(null);
+  });
+  if (!guide) rows.push(current.li);
+  versionList.forEach((v, i) => {
+    const isLeft = comparing && v.id === left;
+    const isRight = comparing && v.id === right;
+    const original = i === versionList.length - 1 ? "La plus ancienne" : "";
+    const row = item(
+      v.name,
+      // « Version du 2 déc. 2026, 14:49 » porte déjà sa date : on ne la répète pas.
+      [v.name.includes(versionDate(v.date)) ? "" : versionDate(v.date), original].filter(Boolean).join(" · "),
+      isLeft ? "À gauche" : isRight ? "À droite" : "",
+      isLeft ? ["left"] : isRight ? ["right"] : [],
+    );
+    row.open.title = comparing ? "Mettre cette version à gauche" : "Comparer cette version au texte en cours";
+    row.open.addEventListener("click", () => void compareWithVersion(v));
+    if (comparing && !isRight && !isLeft) {
+      const toRight = document.createElement("button");
+      toRight.type = "button";
+      toRight.textContent = "À droite";
+      toRight.title = "Comparer cette version avec celle de gauche, au lieu du texte en cours";
+      toRight.addEventListener("click", () => void showVersionOnRight(v));
+      row.li.append(toRight);
+    }
+    rows.push(row.li);
+  });
+  $("#history-list").replaceChildren(...rows);
+}
+
+$("#history-close").addEventListener("click", () => setHistoryVisible(false));
+$("#history-save").addEventListener("click", () => void saveVersion());
+
+/** ⌥⌘S : figer une version tout de suite, avec un nom automatique. */
+function saveVersionNow() {
+  return saveVersion(`Version du ${versionDate(new Date().toISOString())}`);
 }
 
 compareSelect.addEventListener("change", () => {
@@ -2880,14 +3010,22 @@ $("#compare-restore").addEventListener("click", restoreVersion);
 function versionsMenu(): MenuItem[] {
   const list = versionList;
   return [
+    {
+      label: "Historique des versions",
+      shortcut: "⌥⇧⌘H",
+      checked: !historyPanel.hidden,
+      action: () => setHistoryVisible(historyPanel.hidden),
+    },
+    SEP,
     { label: "Enregistrer une version…", action: () => saveVersion() },
+    { label: "Enregistrer une version maintenant", shortcut: "⌥⌘S", action: () => void saveVersionNow() },
     SEP,
     { label: "Comparer avec l'original", action: compareWithOriginal },
     {
       label: "Comparer avec une version",
       submenu: list.length
         ? list.map((v) => ({
-            label: `${v.name} — ${versionDate(v.date)}`,
+            label: versionLabel(v),
             checked: compare?.source?.versionId === v.id,
             action: () => compareWithVersion(v),
           }))
@@ -2899,7 +3037,7 @@ function versionsMenu(): MenuItem[] {
     {
       label: "Supprimer une version",
       submenu: list.length
-        ? list.map((v) => ({ label: `${v.name} — ${versionDate(v.date)}`, action: () => deleteVersion(v) }))
+        ? list.map((v) => ({ label: versionLabel(v), action: () => deleteVersion(v) }))
         : [{ label: "Aucune version enregistrée", disabled: true }],
     },
   ];
