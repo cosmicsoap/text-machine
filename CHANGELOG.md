@@ -7,6 +7,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 - **Historique des versions**, comme dans Google Docs : **Fichier > Versions > Historique des versions** (⌥⇧⌘H) ouvre à droite la liste de vos versions, la plus récente en haut. Un clic sur une version la compare au texte en cours.
 - **Comparer deux versions entre elles** (par exemple « Passe 1 » et « Passe 2 ») : pendant une comparaison, choisissez une autre version à droite, dans le menu **Comparée à** ou avec le bouton **À droite** de l'historique.
 - **Enregistrer une version en un geste** : ⌥⌘S (Ctrl+Alt+S sur Windows et Linux) fige tout de suite l'état du document, avec la date pour nom.
+- **Nouveau logo** : une touche de clavier avec « TM » écrit en police machine à écrire (Courier Prime). Il remplace l'ancienne icône de l'application (Dock, barre des tâches, fichiers) et le petit logo en haut à gauche de la fenêtre.
 
 ## 30 novembre 2026
 
