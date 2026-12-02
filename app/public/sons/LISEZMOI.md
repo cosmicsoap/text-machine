@@ -10,7 +10,9 @@ utiliser, les modifier et les distribuer librement, même sans citer l'auteur.
 | `touche-1.wav` à `touche-10.wav`, `espace-1.wav` à `espace-3.wav` | « typewriter-olivetti-lettra-22.wav » (une Olivetti Lettera 22), https://freesound.org/s/123344/ | keithpeter | CC0 1.0 |
 | `sonnette.wav`, `retour.wav` | « Typewriter bell & carriage reset », https://freesound.org/s/345955/ | knufds | CC0 1.0 |
 
-Ce qui a été fait : découpage de frappes isolées (environ 0,17 s chacune),
-séparation de la sonnette et du retour chariot, filtre pour retirer le
+Ce qui a été fait : découpage de frappes isolées (environ 0,14 s chacune),
+séparation de la sonnette et du retour chariot (le long glissement du chariot,
+qui sonnait comme un souffle, a été raccourci et adouci), réduction du bruit
+de fond (soustraction spectrale puis « gate »), filtre pour retirer le
 grondement grave, fondus aux bouts, niveaux égalisés. Fichiers en WAV mono,
 44,1 kHz, 16 bits.
