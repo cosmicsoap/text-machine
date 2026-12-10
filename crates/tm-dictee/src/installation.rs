@@ -32,31 +32,33 @@ const MARQUE: &str = "sherpa-onnx 2.0.4 + parakeet-tdt-0.6b-v3-int8";
 /// Un fichier à télécharger.
 pub struct Piece {
     pub nom: &'static str,
+    /// « du moteur », pour « Téléchargement du moteur… ».
+    pub du: &'static str,
     pub adresse: &'static str,
     pub sha256: &'static str,
     pub taille: u64,
 }
 
 macro_rules! piece {
-    ($nom:literal, $chemin:literal, $sha:literal, $taille:literal) => {
-        Piece { nom: $nom, adresse: concat!("https://github.com/k2-fsa/sherpa-onnx/releases/download/", $chemin), sha256: $sha, taille: $taille }
+    ($nom:literal, $du:literal, $chemin:literal, $sha:literal, $taille:literal) => {
+        Piece { nom: $nom, du: $du, adresse: concat!("https://github.com/k2-fsa/sherpa-onnx/releases/download/", $chemin), sha256: $sha, taille: $taille }
     };
 }
 
 /// Le moteur pour cet ordinateur (système et processeur).
 pub fn moteur() -> Option<Piece> {
     if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        Some(piece!("le moteur", "v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-lib.tar.bz2", "9a4eed2cc5315d1de1edd5bba8c826605f1c2e319410c50c900f1b5df172751c", 9616335))
+        Some(piece!("le moteur", "du moteur", "v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-lib.tar.bz2", "9a4eed2cc5315d1de1edd5bba8c826605f1c2e319410c50c900f1b5df172751c", 9616335))
     } else if cfg!(all(target_os = "macos", target_arch = "x86_64")) {
-        Some(piece!("le moteur", "v2.0.4/sherpa-onnx-v2.0.4-osx-x64-shared-lib.tar.bz2", "eeec93f462987619adfa83799fecf81c7a919566909948f2bbfc241fba706397", 11005587))
+        Some(piece!("le moteur", "du moteur", "v2.0.4/sherpa-onnx-v2.0.4-osx-x64-shared-lib.tar.bz2", "eeec93f462987619adfa83799fecf81c7a919566909948f2bbfc241fba706397", 11005587))
     } else if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
-        Some(piece!("le moteur", "v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-lib.tar.bz2", "895a0160132486804490370626028fc97eac9c2fa3fcf6284b838ebbe4d15050", 8720908))
+        Some(piece!("le moteur", "du moteur", "v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-lib.tar.bz2", "895a0160132486804490370626028fc97eac9c2fa3fcf6284b838ebbe4d15050", 8720908))
     } else if cfg!(all(target_os = "windows", target_arch = "aarch64")) {
-        Some(piece!("le moteur", "v2.0.4/sherpa-onnx-v2.0.4-win-arm64-shared-MT-Release-lib.tar.bz2", "e8da283ed187faa322fe2037822e1cb91f37a78d83e31adb1d1961b8ab52a528", 8283983))
+        Some(piece!("le moteur", "du moteur", "v2.0.4/sherpa-onnx-v2.0.4-win-arm64-shared-MT-Release-lib.tar.bz2", "e8da283ed187faa322fe2037822e1cb91f37a78d83e31adb1d1961b8ab52a528", 8283983))
     } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
-        Some(piece!("le moteur", "v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-lib.tar.bz2", "aa6c181dc00285bb56ad0c9d7dcce77e536d44e265f96cb87da29cc8761ab242", 10803890))
+        Some(piece!("le moteur", "du moteur", "v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-lib.tar.bz2", "aa6c181dc00285bb56ad0c9d7dcce77e536d44e265f96cb87da29cc8761ab242", 10803890))
     } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
-        Some(piece!("le moteur", "v2.0.4/sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu-lib.tar.bz2", "1d2aa0aa974438cca101bb7cbf54995bf305ac0f6992d058f2b3fe29b5c2008c", 13572156))
+        Some(piece!("le moteur", "du moteur", "v2.0.4/sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu-lib.tar.bz2", "1d2aa0aa974438cca101bb7cbf54995bf305ac0f6992d058f2b3fe29b5c2008c", 13572156))
     } else {
         None
     }
@@ -66,6 +68,7 @@ pub fn moteur() -> Option<Piece> {
 /// version compacte (« int8 ») préparée par sherpa-onnx.
 pub const MODELE: Piece = piece!(
     "le modèle de reconnaissance",
+    "du modèle de reconnaissance",
     "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
     "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9",
     487211443
@@ -74,6 +77,7 @@ pub const MODELE: Piece = piece!(
 /// Le détecteur de voix Silero (licence MIT).
 pub const DETECTEUR: Piece = piece!(
     "le détecteur de voix",
+    "du détecteur de voix",
     "asr-models/silero_vad.onnx",
     "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
     643854
@@ -181,7 +185,7 @@ pub fn installer(dossier: &Dossier, annule: &AtomicBool, mut progres: impl FnMut
         let mut etape = |piece: &Piece, cible: &Path, deja: &mut u64| -> Result<(), Erreur> {
             let debut = *deja;
             telecharger(&client, piece, cible, annule, |recu| {
-                progres(Progression { etape: format!("Téléchargement de {}…", piece.nom), fait: debut + recu, total })
+                progres(Progression { etape: format!("Téléchargement {}…", piece.du), fait: debut + recu, total })
             })?;
             *deja = debut + piece.taille;
             Ok(())
@@ -288,8 +292,8 @@ fn telecharger(
     let obtenu = hex(&empreinte.finalize());
     if obtenu != piece.sha256 {
         return Err(Erreur::Message(format!(
-            "{} téléchargé ne correspond pas à l'original (empreinte {obtenu}) : réessayez plus tard",
-            piece.nom
+            "le fichier {} téléchargé ne correspond pas à l'original (empreinte {obtenu}) : réessayez plus tard",
+            piece.du.trim_start_matches("du ")
         )));
     }
     Ok(())
