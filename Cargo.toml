@@ -21,6 +21,7 @@ tm-io-native = { path = "crates/tm-io-native" }
 tm-io-markdown = { path = "crates/tm-io-markdown" }
 tm-io-docx = { path = "crates/tm-io-docx" }
 tm-export-pdf = { path = "crates/tm-export-pdf" }
+tm-dictee = { path = "crates/tm-dictee" }
 
 # Version publiée : sans les informations de débogage (le programme est
 # bien plus léger à télécharger ; il marche exactement pareil).
