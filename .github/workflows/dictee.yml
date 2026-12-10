@@ -1,17 +1,34 @@
-name: Dictée (essai)
+# Essai complet de la dictée vocale sur Mac, Windows et Linux : télécharge
+# le vrai module (près de 500 Mo), charge le moteur et transcrit un
+# enregistrement en français. Lancé seulement quand le code de la dictée
+# change (ou à la main, depuis l'onglet « Actions » de GitHub).
+name: Dictée
+
 on:
-  push:
-    branches: [claude/project-thread-yonwyq]
+  pull_request:
+    paths:
+      - "crates/tm-dictee/**"
+      - ".github/workflows/dictee.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: dictee-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  empreintes:
-    runs-on: ubuntu-latest
+  dictee:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    name: Dictée (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     steps:
-      - name: Empreintes
-        run: |
-          B=https://github.com/k2-fsa/sherpa-onnx/releases/download
-          for f in v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-osx-x64-shared-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-win-arm64-shared-MT-Release-lib.tar.bz2 asr-models/silero_vad.onnx asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2; do
-            n=$(basename $f)
-            curl -sSfL -o $n $B/$f || { echo "MANQUE $f"; continue; }
-            echo "$(sha256sum $n | cut -c1-64) $(stat -c %s $n) $f"
-            case $n in *.tar.bz2) tar tjvf $n | head -40;; esac
-          done
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Installer le module puis dicter
+        shell: bash
+        env:
+          TM_DICTEE_DOSSIER: ${{ runner.temp }}/dictee
+        run: cargo test -p tm-dictee --test vraie_dictee -- --nocapture
