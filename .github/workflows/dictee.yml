@@ -1,0 +1,17 @@
+name: Dictée (essai)
+on:
+  push:
+    branches: [claude/project-thread-yonwyq]
+jobs:
+  empreintes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Empreintes
+        run: |
+          B=https://github.com/k2-fsa/sherpa-onnx/releases/download
+          for f in v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-osx-x64-shared-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu-lib.tar.bz2 v2.0.4/sherpa-onnx-v2.0.4-win-arm64-shared-MT-Release-lib.tar.bz2 asr-models/silero_vad.onnx asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2; do
+            n=$(basename $f)
+            curl -sSfL -o $n $B/$f || { echo "MANQUE $f"; continue; }
+            echo "$(sha256sum $n | cut -c1-64) $(stat -c %s $n) $f"
+            case $n in *.tar.bz2) tar tjvf $n | head -40;; esac
+          done
