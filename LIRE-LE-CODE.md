@@ -308,6 +308,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Notes de bas de page | `extensions/footnote.ts`, `notes.ts` | `tm-io-docx/src/notes.rs` |
 | Table des matières | `extensions/toc.ts` | `headings_by_tab` dans `tm-model` |
 | Commentaires | `extensions/comments.ts`, `comments.ts` | `tm-io-docx/src/comments.rs` |
+| Notes de travail (jamais exportées) | `extensions/annotations.ts`, `main.ts` (« Notes de travail ») | `tm-model/src/annotations.rs` (retrait des notes), marque `Annotation` |
 | Mode suggestion | `extensions/suggestions.ts`, `main.ts` (« Mode suggestion ») | marques `Insertion`/`Deletion` |
 | Versions et comparaison | `compare.ts`, `diff.ts`, `extensions/diff-highlight.ts` | `src-tauri/src/versions.rs` |
 | Rechercher / remplacer | `extensions/search.ts` | — |

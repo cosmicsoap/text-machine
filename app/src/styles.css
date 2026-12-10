@@ -2814,3 +2814,32 @@ html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .word-box {
     border-color: #3c4043;
   }
 }
+
+/* --- Notes de travail (extensions/annotations.ts) --------------------------------------
+   Une couleur à part, pour ne jamais les confondre avec le vrai texte. En
+   mode sombre, le filtre de la page garde la même teinte. Cachées quand on
+   le demande (notes-hidden), à l'impression et dans le PDF (notes-out). */
+
+#editor .tiptap .tm-note,
+#compare-editor .tm-note {
+  color: #7b1fa2;
+  background: rgb(156 39 176 / 0.1);
+  text-decoration: underline dashed rgb(156 39 176 / 0.55);
+  text-underline-offset: 3px;
+  border-radius: 2px;
+}
+
+body.focus-mode.focus-dark #editor .tiptap .tm-note {
+  color: #e1a6ef;
+  background: rgb(206 147 216 / 0.14);
+}
+
+body:is(.notes-hidden, .notes-out) #editor .tiptap :is(.tm-note, .tm-note-only) {
+  display: none;
+}
+
+@media print {
+  body:not(.print-notes) #editor .tiptap :is(.tm-note, .tm-note-only) {
+    display: none !important;
+  }
+}

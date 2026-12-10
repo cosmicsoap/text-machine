@@ -954,7 +954,8 @@ impl CharProps {
                     let (fg, bg) = revision_colors(attrs.level, false);
                     change = Some(("del", fg, bg));
                 }
-                Mark::Comment { .. } => {}
+                // Les notes de travail sont retirées avant l'export (pdf.rs).
+                Mark::Comment { .. } | Mark::Annotation => {}
             }
         }
         if let Some(w) = font_weight {

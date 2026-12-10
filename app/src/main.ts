@@ -27,6 +27,7 @@
 //   Barre d'outils                 boutons, police, taille, couleurs, liens, mise en page
 //   Commentaires …                 commentaires dans la marge, mode sans distraction
 //   Notes de bas de page
+//   Notes de travail               notes gardées pour soi, jamais exportées
 //   Petite fenêtre « nom »         demander un texte (nom de version, auteur)
 //   Mode suggestion                proposer des modifications, accepter / refuser
 //   Versions et comparaison        Fichier > Versions, vue côte à côte
@@ -55,6 +56,7 @@ import { Suggestions, changeAt, listChanges } from "./extensions/suggestions";
 import { NotesView } from "./notes";
 import { CommentsView } from "./comments";
 import { CommentFocus } from "./extensions/comments";
+import { listNotes, noteAtCursor } from "./extensions/annotations";
 import { FocusParagraph } from "./extensions/focus-paragraph";
 import { FocusMode, toggleFullscreen, isFullscreen } from "./focus";
 import { CompareView } from "./compare";
@@ -1526,6 +1528,21 @@ async function newFile() {
 
 /** Impression du système ; sur Mac, « PDF > Enregistrer au format PDF ». */
 async function printDocument() {
+  // Les notes de travail ne sont pas imprimées (sauf si on l'a demandé) :
+  // cachées, et les pages refaites sans elles, le temps de l'impression.
+  if (!includeNotes && !document.body.classList.contains("notes-out")) {
+    document.body.classList.add("notes-out");
+    refreshPagination(editor.view);
+    await waitForLayout();
+    window.addEventListener(
+      "afterprint",
+      () => {
+        document.body.classList.remove("notes-out");
+        refreshPagination(editor.view);
+      },
+      { once: true },
+    );
+  }
   if (pageSetup.pageless) {
     // Le temps de l'impression, le document est découpé en pages.
     forcePaged = true;
@@ -1554,7 +1571,7 @@ async function exportAs(kind: keyof typeof EXPORTS) {
   if (!chosen) return;
   const path = withExtension(chosen, filter.extensions[0]);
   try {
-    await invoke("export_document", { path, file: fileData() });
+    await invoke("export_document", { path, file: fileData(), includeNotes });
     setSaveStatus(`Exporté : ${fileName(path)}`);
   } catch (e) {
     alert(String(e));
@@ -1603,7 +1620,7 @@ async function exportPdf(allTabs: boolean) {
   }
   setSaveStatus("Création du PDF…");
   try {
-    await invoke("export_pdf_typst", { path, file });
+    await invoke("export_pdf_typst", { path, file, includeNotes });
     setSaveStatus(`PDF enregistré : ${fileName(path)}`);
   } catch (e) {
     setSaveStatus("");
@@ -1649,12 +1666,14 @@ async function writeScreenPdf(path: string, several: boolean) {
     await withPages(async () => {
       // Mode export : seules les feuilles, collées en haut à gauche (styles.css).
       document.body.classList.add("exporting");
+      // Sans les notes de travail, sauf si on a demandé de les inclure.
+      document.body.classList.toggle("notes-out", !includeNotes);
       refreshPagination(editor.view);
       await waitForLayout();
       try {
         await invoke("export_pdf", { path, page: pageSetup, pages: pageCount || 1 });
       } finally {
-        document.body.classList.remove("exporting");
+        document.body.classList.remove("exporting", "notes-out");
       }
     });
     setSaveStatus(`PDF enregistré : ${fileName(path)}`);
@@ -1902,6 +1921,7 @@ setupMenubar($("#menubar"), [
         action: () => setPanelVisible(sidePanel.hidden),
       },
       { label: "Afficher le nombre de mots", checked: showWordBox, action: () => setShowWordBox(!showWordBox) },
+      { label: "Afficher les notes de travail", checked: showNotes, action: () => setShowNotes(!showNotes) },
       {
         label: "Commentaires résolus",
         checked: !!commentsView?.showResolved,
@@ -1946,6 +1966,7 @@ setupMenubar($("#menubar"), [
       SEP,
       { label: "Commentaire", shortcut: "⌥⌘M", action: () => commentsView?.start() },
       { label: "Note de bas de page", shortcut: "⌥⌘F", action: insertFootnote },
+      { label: "Notes de travail", submenu: notesMenu() },
       { label: "Table des matières", action: () => chain().insertTableOfContents().run() },
       { label: "En-tête", action: () => editMargin("header") },
       { label: "Pied de page", action: () => editMargin("footer") },
@@ -2102,13 +2123,13 @@ const actions: Record<string, () => unknown> = {
   superscript: () => chain().unsetSubscript().toggleSuperscript().run(),
   subscript: () => chain().unsetSuperscript().toggleSubscript().run(),
   link: openLinkDialog,
-  // Les commentaires ne sont pas de la mise en forme : ils restent.
+  // Les commentaires et les notes de travail ne sont pas de la mise en forme : ils restent.
   clearFormat: () =>
     chain()
       .command(({ tr, state }) => {
         const { from, to } = state.selection;
         for (const type of Object.values(state.schema.marks)) {
-          if (type.name !== "comment") tr.removeMark(from, to, type);
+          if (type.name !== "comment" && type.name !== "annotation") tr.removeMark(from, to, type);
         }
         return true;
       })
@@ -2116,6 +2137,7 @@ const actions: Record<string, () => unknown> = {
       .setBlockLineHeight(null)
       .run(),
   comment: () => commentsView?.start(),
+  note: () => toggleNote(),
   alignLeft: () => chain().setTextAlign("left").run(),
   alignCenter: () => chain().setTextAlign("center").run(),
   alignRight: () => chain().setTextAlign("right").run(),
@@ -2312,6 +2334,7 @@ function refreshToolbar() {
       .querySelector(`[data-action="${name}"]`)
       ?.classList.toggle("active", editor.isActive({ textAlign: align }));
   }
+  toolbar.querySelector('[data-action="note"]')?.classList.toggle("active", editor.isActive("annotation"));
   tableTools.hidden = !editor.isActive("table");
   toolbar.querySelector('[data-action="undo"]')?.toggleAttribute("disabled", !editor.can().undo());
   toolbar.querySelector('[data-action="redo"]')?.toggleAttribute("disabled", !editor.can().redo());
@@ -2351,6 +2374,11 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "KeyF" && event.altKey && !event.shiftKey) {
     event.preventDefault();
     insertFootnote();
+    return;
+  }
+  if (event.code === "KeyN" && event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    toggleNote();
     return;
   }
   if (event.code === "KeyM" && event.altKey && !event.shiftKey) {
@@ -2468,6 +2496,68 @@ function insertFootnote() {
   const pos = editor.state.selection.from - 1;
   const index = collectNotes(editor.state.doc).findIndex((n) => n.pos === pos);
   notesView?.focus(index >= 0 ? index : before);
+}
+
+// --- Notes de travail ---------------------------------------------------------------
+// Du texte gardé pour soi dans le document (extensions/annotations.ts). Il
+// reste à l'écran mais ne sort jamais : ni export, ni PDF, ni impression, ni
+// nombre de mots, sauf si « Inclure les notes » est coché.
+
+let showNotes = prefs.get("showNotes", "1") === "1";
+/** Pas gardé d'une fois sur l'autre : par défaut, les notes ne sortent jamais. */
+let includeNotes = false;
+document.body.classList.toggle("notes-hidden", !showNotes);
+
+function setShowNotes(on: boolean) {
+  showNotes = on;
+  prefs.set("showNotes", on ? "1" : "0");
+  document.body.classList.toggle("notes-hidden", !on);
+  refreshPagination(editor.view);
+}
+
+/** Crée une note (sélection, ou ce qui sera tapé), ou rend la note sous le curseur au texte. */
+function toggleNote() {
+  if (!showNotes) setShowNotes(true);
+  chain().toggleAnnotation().run();
+}
+
+function goToNote(from: number, to: number) {
+  if (!showNotes) setShowNotes(true);
+  editor.chain().setTextSelection({ from, to }).scrollIntoView().focus().run();
+}
+
+/** Le texte d'une note, raccourci pour tenir dans un menu. */
+const noteLabel = (text: string) => {
+  const clean = text.replace(/\s+/g, " ").trim();
+  return clean.length > 48 ? `${clean.slice(0, 47)}…` : clean || "(note vide)";
+};
+
+function notesMenu(): MenuItem[] {
+  const notes = listNotes(editor.state.doc);
+  const inNote = !!noteAtCursor(editor.state);
+  const { empty } = editor.state.selection;
+  return [
+    {
+      label: inNote ? "Transformer la note en texte" : empty ? "Nouvelle note" : "Transformer en note",
+      shortcut: "⌥⌘N",
+      action: toggleNote,
+    },
+    { label: "Afficher les notes", checked: showNotes, action: () => setShowNotes(!showNotes) },
+    {
+      label: "Inclure les notes à l'export et à l'impression",
+      checked: includeNotes,
+      action: () => {
+        includeNotes = !includeNotes;
+        document.body.classList.toggle("print-notes", includeNotes);
+        setSaveStatus(includeNotes ? "Les notes de travail seront incluses à l'export et à l'impression" : "");
+      },
+    },
+    SEP,
+    ...(notes.length
+      ? notes.slice(0, 30).map((n) => ({ label: noteLabel(n.text), action: () => goToNote(n.from, n.to) }))
+      : [{ label: "Aucune note dans cet onglet", disabled: true }]),
+    ...(notes.length > 30 ? [{ label: `… et ${notes.length - 30} autres`, disabled: true }] : []),
+  ];
 }
 
 // --- Petite fenêtre « nom » (version, auteur des suggestions) ---------------------

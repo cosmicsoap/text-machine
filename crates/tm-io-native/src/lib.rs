@@ -102,6 +102,28 @@ impl NativeFile {
     pub fn flattened(&self) -> Document {
         flatten_tabs(&self.tabs)
     }
+
+    /// Copie pour un export ou un PDF : les notes de travail sont retirées
+    /// (par défaut) ou, si on le demande, gardées comme du texte ordinaire.
+    pub fn for_output(&self, include_notes: bool) -> NativeFile {
+        fn walk(tabs: &[tm_model::Tab], include: bool) -> Vec<tm_model::Tab> {
+            tabs.iter()
+                .map(|t| tm_model::Tab {
+                    document: if include {
+                        t.document.annotations_as_text()
+                    } else {
+                        t.document.without_annotations()
+                    },
+                    children: walk(&t.children, include),
+                    ..t.clone()
+                })
+                .collect()
+        }
+        NativeFile {
+            tabs: walk(&self.tabs, include_notes),
+            ..self.clone()
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]

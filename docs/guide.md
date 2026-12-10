@@ -142,6 +142,19 @@ Le bouton **Couleurs…** choisit les couleurs des corrections, ou les affiche s
 
 **Insertion > Note de bas de page** (⌥⌘F) ajoute un numéro dans le texte et la note en bas de la page, modifiable sur place.[^1] Ce sont de vraies notes dans Word.
 
+## Notes de travail
+
+Une note de travail est du texte que vous gardez pour vous, au milieu du texte : « vérifier cette date », « à développer », une idée de scène… Elle s'affiche en violet, soulignée en pointillés, pour ne jamais la confondre avec le vrai texte.
+
+- **Créer** : sélectionnez une phrase ou un paragraphe, puis **Insertion > Notes de travail > Transformer en note** (⌥⌘N) ou le bouton en forme de feuillet dans la barre d'outils. Sans sélection, ⌥⌘N commence une note : tapez-la, puis ⌥⌘N de nouveau pour revenir au texte normal.
+- **Rendre au texte** : curseur dans la note, ⌥⌘N (ou **Transformer la note en texte**).
+- **Retrouver** : le menu **Insertion > Notes de travail** liste les notes de l'onglet ; un clic y amène.
+- **Cacher à l'écran** : **Affichage > Afficher les notes de travail**.
+
+Les notes ne sortent **jamais** du document : elles sont retirées des exports (PDF, Word, Markdown, texte), de l'impression, du texte copié vers un autre logiciel, et elles ne comptent pas dans le nombre de mots. Pour les garder une fois, cochez **Insertion > Notes de travail > Inclure les notes à l'export et à l'impression** (la case se décoche quand vous relancez Text Machine).
+
+Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des passages en « texte masqué » (invisibles et non imprimés dans Word) ; en Markdown, elles s'écrivent `{>>comme ceci<<}`. Le format texte brut (.txt) ne les garde pas.
+
 ## Table des matières
 
 **Insertion > Table des matières** liste les Titres 1 à 3 de l'onglet, avec leurs numéros de page. Elle se met à jour toute seule, et un clic sur une ligne y amène. Dans Word, c'est un vrai sommaire.

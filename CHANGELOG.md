@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 10 décembre 2026
+
+- **Notes de travail** : du texte que l'on garde pour soi dans le document (« vérifier cette date », une idée de scène…). Sélectionnez un passage et faites **Insertion > Notes de travail** (⌥⌘N), ou le nouveau bouton de la barre d'outils ; sans sélection, ce que vous tapez devient une note, et ⌥⌘N de nouveau termine la note. Elles s'affichent en violet, souligné en pointillés. Elles ne sortent jamais du document : ni à l'export (PDF, Word, Markdown, texte), ni à l'impression, ni au copier-coller, ni dans le nombre de mots, sauf si vous cochez **Inclure les notes à l'export et à l'impression**. Le même menu les liste pour y aller d'un clic, les cache à l'écran, et rend une note au texte ordinaire (⌥⌘N, curseur dans la note).
+
 ## 2 décembre 2026
 
 - **Sons de machine à écrire** (en option) : **Outils > Sons de machine à écrire**. Un bruit de frappe à chaque touche, et le retour chariot avec sa sonnette quand on va à la ligne. Volume faible, moyen ou fort ; sonnette désactivable. Ce sont de vrais enregistrements d'une Olivetti Lettera 22, libres de droits (domaine public, CC0).

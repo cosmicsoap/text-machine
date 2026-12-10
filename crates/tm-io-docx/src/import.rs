@@ -709,6 +709,10 @@ impl Reader {
         if on("strike") || on("dstrike") {
             marks.push(Mark::Strike);
         }
+        // Texte masqué de Word : une note de travail.
+        if on("vanish") {
+            marks.push(Mark::Annotation);
+        }
         match rp["vertAlign"].as_str() {
             Some("superscript") => marks.push(Mark::Superscript),
             Some("subscript") => marks.push(Mark::Subscript),

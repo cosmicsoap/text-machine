@@ -20,6 +20,7 @@ import { TableOfContents, type TocOptions } from "./extensions/toc";
 import { Deletion, Insertion } from "./extensions/suggestions";
 import { DiffHighlight } from "./extensions/diff-highlight";
 import { CommentMark } from "./extensions/comments";
+import { Annotation, AnnotationTools } from "./extensions/annotations";
 
 export function documentExtensions(options: { pageOf?: TocOptions["pageOf"] } = {}): AnyExtension[] {
   return [
@@ -52,5 +53,7 @@ export function documentExtensions(options: { pageOf?: TocOptions["pageOf"] } = 
     Deletion,
     DiffHighlight,
     CommentMark,
+    Annotation,
+    AnnotationTools,
   ];
 }
