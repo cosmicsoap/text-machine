@@ -59,6 +59,18 @@ Le correcteur de l'ordinateur souligne les fautes. Il s'active ou se désactive 
 
 Ce sont de vrais enregistrements (une Olivetti Lettera 22 pour les frappes), placés dans le domaine public (licence CC0) par leurs auteurs sur Freesound : keithpeter pour les frappes, knufds pour la sonnette et le retour chariot. Ils sont donc libres de droits.
 
+## Dictée vocale
+
+Parlez, Text Machine écrit à l'endroit du curseur. La dictée est gratuite mais **à installer** : **Outils > Dictée vocale > Installer la dictée…** télécharge une seule fois le module (environ 500 Mo : le moteur et le modèle de reconnaissance). Vous pouvez continuer à écrire pendant le téléchargement. Ensuite, tout se passe sur votre ordinateur, **sans Internet** : votre voix n'est jamais envoyée nulle part.
+
+- **Commencer ou arrêter** : le bouton micro de la barre d'outils, **⌥⌘P**, ou **Outils > Dictée vocale**. La première fois, l'ordinateur demande l'autorisation d'utiliser le micro. Un bandeau en bas de la fenêtre montre que la dictée écoute, avec le volume du micro et un bouton **Arrêter**.
+- **Le texte s'écrit après chaque petite pause** (une demi-seconde environ), avec la ponctuation et les majuscules. Parlez normalement, par phrases.
+- **Mots à bien reconnaître** (dans **Réglages de la dictée…**) : vos noms de personnages, de lieux, vos mots inventés, un par ligne. La dictée les choisit plus volontiers.
+- **Remplacements** : une ligne par correction, sous la forme `ce que la dictée écrit → ce que vous voulez`. Par exemple `tasis → Thasys`. Écrivez `\n` à droite pour aller à la ligne (`nouveau paragraphe → \n`).
+- **Désinstaller** : **Réglages de la dictée… > Désinstaller** libère la place sur le disque.
+
+La reconnaissance utilise le modèle Parakeet de NVIDIA (licence CC-BY-4.0), le moteur sherpa-onnx et le détecteur de voix Silero, tous libres (voir **Licences**).
+
 <!-- text-machine:onglet niveau=2 -->
 ## Onglets
 

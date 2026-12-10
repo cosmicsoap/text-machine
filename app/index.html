@@ -36,6 +36,7 @@
         <button data-action="redo" data-icon="redo" title="Rétablir (⇧⌘Z)"></button>
         <button data-action="print" data-icon="print" title="Imprimer (⌘P)"></button>
         <button data-action="spellcheck" data-icon="spellcheck" title="Correcteur orthographique"></button>
+        <button data-action="dictation" data-icon="mic" title="Dictée vocale (⌥⌘P)"></button>
         <select id="zoom" title="Zoom">
           <option value="0.5">50 %</option>
           <option value="0.75">75 %</option>
@@ -421,6 +422,43 @@
         <menu>
           <button value="cancel" type="submit" formnovalidate>Annuler</button>
           <button value="ok" type="submit" class="primary">OK</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <!-- Dictée vocale (voir dictation.ts) : bandeau pendant la dictée… -->
+    <div class="dictation-bar" id="dictation-bar" hidden>
+      <span class="dictation-dot"></span>
+      <span id="dictation-label">Dictée en cours</span>
+      <span class="dictation-meter" title="Volume du micro"><span id="dictation-level"></span></span>
+      <button type="button" id="dictation-stop">Arrêter</button>
+    </div>
+
+    <!-- … et ses réglages : installation du module, vocabulaire personnel. -->
+    <dialog id="dictation-dialog" class="dictation-dialog">
+      <form method="dialog">
+        <h2>Dictée vocale</h2>
+        <p>Parlez, Text Machine écrit. Tout se passe sur votre ordinateur : votre voix n'est jamais envoyée sur Internet.</p>
+        <p id="dictation-status"></p>
+        <progress id="dictation-progress" max="1" value="0" hidden></progress>
+        <p id="dictation-step" class="dictation-step"></p>
+        <div class="dictation-buttons">
+          <button type="button" id="dictation-install-btn" class="primary">Installer la dictée</button>
+          <button type="button" id="dictation-cancel-btn" hidden>Annuler l'installation</button>
+          <button type="button" id="dictation-start-btn" class="primary" hidden>Commencer à dicter</button>
+          <button type="button" id="dictation-remove-btn" hidden>Désinstaller</button>
+        </div>
+        <div id="dictation-vocab" class="dictation-vocab" hidden>
+          <label>Mots à bien reconnaître (noms de personnages, lieux, mots inventés…), un par ligne
+            <textarea id="dictation-words" rows="3" spellcheck="false" placeholder="Thasys"></textarea>
+          </label>
+          <label>Remplacements, un par ligne : ce que la dictée écrit → ce que vous voulez
+            <textarea id="dictation-replace" rows="3" spellcheck="false" placeholder="tasis → Thasys&#10;nouveau paragraphe → \n"></textarea>
+          </label>
+        </div>
+        <p class="dictation-credit">Reconnaissance vocale : modèle Parakeet de NVIDIA (licence CC-BY-4.0) et moteur sherpa-onnx (licence Apache 2.0). Détails dans Aide &gt; Guide &gt; Licences.</p>
+        <menu>
+          <button value="ok" type="submit" class="primary">Fermer</button>
         </menu>
       </form>
     </dialog>

@@ -2843,3 +2843,164 @@ body:is(.notes-hidden, .notes-out) #editor .tiptap :is(.tm-note, .tm-note-only) 
     display: none !important;
   }
 }
+
+/* --- Dictée vocale ------------------------------------------------------------------ */
+
+.dictation-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 24px;
+  background: var(--page);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 4px 8px 3px rgb(60 64 67 / 0.15),
+    0 1px 3px rgb(60 64 67 / 0.3);
+  font-size: 13px;
+}
+
+.dictation-bar[hidden] {
+  display: none;
+}
+
+/* Point rouge qui « respire » pendant l'écoute. */
+.dictation-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d93025;
+  animation: dictation-pulse 1.2s ease-in-out infinite;
+}
+
+.dictation-bar[data-phase="chargement"] .dictation-dot,
+.dictation-bar[data-phase="fin"] .dictation-dot {
+  background: var(--muted);
+}
+
+@keyframes dictation-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.dictation-meter {
+  width: 60px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+#dictation-level {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #1e8e3e;
+  transition: width 0.1s linear;
+}
+
+#dictation-stop {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#dictation-stop:hover {
+  background: var(--hover);
+}
+
+.toolbar button[data-action="dictation"].active {
+  color: #d93025;
+}
+
+.dictation-dialog {
+  width: 520px;
+}
+
+.dictation-dialog p {
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+
+.dictation-dialog progress {
+  width: 100%;
+}
+
+.dictation-step {
+  color: var(--muted);
+  font-size: 12px;
+  min-height: 1em;
+}
+
+.dictation-buttons {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dictation-buttons button {
+  padding: 7px 16px;
+  border: 1px solid #747775;
+  border-radius: 18px;
+  background: var(--page);
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.dictation-buttons button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.dictation-buttons button[hidden] {
+  display: none;
+}
+
+.dictation-vocab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.dictation-vocab[hidden] {
+  display: none;
+}
+
+.dictation-vocab textarea {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: var(--page);
+  color: var(--ink);
+  resize: vertical;
+}
+
+.dictation-credit {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+html[data-theme="dark"] .dictation-buttons button.primary {
+  color: #062e6f;
+}
+
+@media print {
+  .dictation-bar {
+    display: none !important;
+  }
+}

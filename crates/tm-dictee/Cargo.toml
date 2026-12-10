@@ -1,0 +1,23 @@
+[package]
+name = "tm-dictee"
+description = "Dictée vocale de Text Machine : installation du module et transcription, sans Internet une fois installé."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# Charge le moteur (sherpa-onnx) téléchargé à la demande, sans l'inclure
+# dans l'application.
+libloading = "0.8"
+# Téléchargement (même bibliothèque que les mises à jour de Tauri).
+# Téléchargement, avec les mêmes réglages que les mises à jour de Tauri
+# (chiffrement « ring », proxy du système).
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+# Empreinte SHA-256 : vérifie que les fichiers téléchargés sont les bons.
+sha2 = "0.10"
+# Décompression des archives .tar.bz2.
+tar = "0.4"
+bzip2 = "0.6"

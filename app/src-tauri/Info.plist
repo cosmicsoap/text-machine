@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Ajouts au fichier Info.plist de l'application Mac (Tauri les fusionne).
+     Le Mac affiche ce texte quand Text Machine demande le micro. -->
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Text Machine utilise le micro pour la dictée vocale. Le son reste sur votre ordinateur : il n'est jamais envoyé sur Internet.</string>
+</dict>
+</plist>

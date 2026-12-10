@@ -19,6 +19,7 @@
 //!
 //! Les `mod …;` ci-dessous incluent les autres fichiers de ce dossier.
 
+mod dictee;
 mod fonts;
 mod formats;
 mod guide;
@@ -245,6 +246,7 @@ pub fn run() {
     }));
     builder
         .manage(OpenedFiles(Mutex::new(at_launch)))
+        .manage(dictee::Dictee::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -273,7 +275,15 @@ pub fn run() {
             versions::save_version,
             versions::delete_version,
             versions::copy_versions,
-            versions::clear_versions
+            versions::clear_versions,
+            dictee::dictee_etat,
+            dictee::dictee_installer,
+            dictee::dictee_annuler_installation,
+            dictee::dictee_desinstaller,
+            dictee::dictee_vocabulaire,
+            dictee::dictee_enregistrer_vocabulaire,
+            dictee::dictee_demarrer,
+            dictee::dictee_arreter
         ])
         .build(tauri::generate_context!())
         .expect("erreur au lancement de Text Machine")

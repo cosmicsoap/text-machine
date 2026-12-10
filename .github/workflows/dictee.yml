@@ -1,0 +1,34 @@
+# Essai complet de la dictée vocale sur Mac, Windows et Linux : télécharge
+# le vrai module (près de 500 Mo), charge le moteur et transcrit un
+# enregistrement en français. Lancé seulement quand le code de la dictée
+# change (ou à la main, depuis l'onglet « Actions » de GitHub).
+name: Dictée
+
+on:
+  pull_request:
+    paths:
+      - "crates/tm-dictee/**"
+      - ".github/workflows/dictee.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: dictee-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dictee:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    name: Dictée (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Installer le module puis dicter
+        shell: bash
+        env:
+          TM_DICTEE_DOSSIER: ${{ runner.temp }}/dictee
+        run: cargo test -p tm-dictee --test vraie_dictee -- --nocapture
