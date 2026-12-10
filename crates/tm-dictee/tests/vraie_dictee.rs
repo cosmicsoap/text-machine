@@ -78,6 +78,7 @@ fn installer_puis_dicter() {
     // 3. Avec mots favoris et remplacements (recherche élargie).
     let premier = texte.split_whitespace().find(|w| w.chars().all(char::is_alphabetic) && w.len() > 3).unwrap().to_string();
     let vocabulaire = Vocabulaire {
+        commandes: true,
         mots: vec!["Kervadec".into(), "Text Machine".into()],
         remplacements: vec![Remplacement { de: premier.clone(), vers: "REMPLACÉ".into() }],
     };

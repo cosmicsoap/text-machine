@@ -11,6 +11,7 @@
 
 mod ffi;
 mod filtre;
+pub mod commandes;
 pub mod installation;
 pub mod moteur;
 pub mod son;

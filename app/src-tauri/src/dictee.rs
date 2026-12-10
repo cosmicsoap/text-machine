@@ -138,6 +138,12 @@ pub fn dictee_desinstaller(app: AppHandle, etat: tauri::State<Dictee>) -> Result
     installation::desinstaller(&dossier(&app)?).map_err(|e| e.to_string())
 }
 
+/// Les commandes vocales, pour les montrer dans les réglages.
+#[tauri::command]
+pub fn dictee_commandes() -> Vec<(String, String)> {
+    tm_dictee::commandes::liste()
+}
+
 #[tauri::command]
 pub fn dictee_vocabulaire(app: AppHandle) -> Vocabulaire {
     vocabulaire(&app)

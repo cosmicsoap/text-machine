@@ -449,6 +449,11 @@
           <button type="button" id="dictation-remove-btn" hidden>Désinstaller</button>
         </div>
         <div id="dictation-vocab" class="dictation-vocab" hidden>
+          <label class="inline"><input type="checkbox" id="dictation-commands" /> Commandes vocales : dites « à la ligne », « virgule »…</label>
+          <details class="dictation-commands-list">
+            <summary>Liste des commandes</summary>
+            <table id="dictation-commands-table"></table>
+          </details>
           <label>Mots à bien reconnaître (noms de personnages, lieux, mots inventés…), un par ligne
             <textarea id="dictation-words" rows="3" spellcheck="false" placeholder="Kervadec"></textarea>
           </label>

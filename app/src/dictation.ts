@@ -33,6 +33,7 @@ interface Progress {
 }
 
 interface Vocabulary {
+  commandes: boolean;
   mots: string[];
   remplacements: { de: string; vers: string }[];
 }
@@ -52,6 +53,8 @@ export class Dictation {
   private dialog = $<HTMLDialogElement>("#dictation-dialog");
   private bar = $<HTMLElement>("#dictation-bar");
   private vocabularyLoaded = "";
+  /** La dernière phrase écrite finissait par une virgule (ou ; : «) dite à voix haute. */
+  private softEnd = false;
 
   constructor(
     private getEditor: () => Editor,
@@ -150,10 +153,18 @@ export class Dictation {
     const { from } = state.selection;
     const before = from > 1 ? state.doc.textBetween(from - 1, from, "\n", "\n") : "";
     let t = text;
-    if (before && !/[\s(«“"'’[-]$/.test(before)) t = " " + t;
+    // Commande « virgule » au début : elle remplace le point mis par le
+    // modèle à la fin de la phrase précédente.
+    let replaceBefore = false;
+    if (/^[,;:.!?…]/.test(t.replace(/^\u00a0/, "")) && /[.,;:!?]/.test(before)) replaceBefore = true;
+    // Après une virgule dite à voix haute, pas de majuscule.
+    if (this.softEnd && /^\p{Lu}\p{Ll}/u.test(t)) t = t[0].toLowerCase() + t.slice(1);
+    this.softEnd = /[,;:]\s*$/.test(t);
+    if (before && !replaceBefore && !/^[\u00a0,.)…\n]/.test(t) && !/[\s(«“"'’[-]$/.test(before)) t = " " + t;
     // Un remplacement peut contenir un retour à la ligne : nouveau paragraphe.
     const parts = t.split("\n");
     let chain = editor.chain().focus();
+    if (replaceBefore) chain = chain.deleteRange({ from: from - 1, to: from });
     parts.forEach((part, i) => {
       if (i > 0) chain = chain.splitBlock();
       const clean = i > 0 ? part.replace(/^\s+/, "") : part;
@@ -240,12 +251,14 @@ export class Dictation {
   // --- Vocabulaire personnel ------------------------------------------------------
 
   private async loadVocabulary() {
-    let v: Vocabulary = { mots: [], remplacements: [] };
+    let v: Vocabulary = { commandes: true, mots: [], remplacements: [] };
     try {
       v = await invoke<Vocabulary>("dictee_vocabulaire");
     } catch {
       /* fichier absent : vocabulaire vide */
     }
+    $<HTMLInputElement>("#dictation-commands").checked = v.commandes !== false;
+    void this.loadCommands();
     $<HTMLTextAreaElement>("#dictation-words").value = v.mots.join("\n");
     $<HTMLTextAreaElement>("#dictation-replace").value = v.remplacements.map((r) => `${r.de} → ${r.vers.replace(/\n/g, "\\n")}`).join("\n");
     this.vocabularyLoaded = JSON.stringify(this.readVocabulary());
@@ -262,7 +275,26 @@ export class Dictation {
       .filter((p) => p.length === 2 && p[0].trim())
       // « \n » dans le texte voulu : un retour à la ligne.
       .map(([de, vers]) => ({ de: de.trim(), vers: vers.trim().replace(/\\n/g, "\n") }));
-    return { mots, remplacements };
+    return { commandes: $<HTMLInputElement>("#dictation-commands").checked, mots, remplacements };
+  }
+
+  private async loadCommands() {
+    const table = $("#dictation-commands-table");
+    if (table.childElementCount) return;
+    try {
+      const list = await invoke<[string, string][]>("dictee_commandes");
+      for (const [said, effect] of list) {
+        const row = document.createElement("tr");
+        const a = document.createElement("td");
+        a.textContent = `« ${said} »`;
+        const b = document.createElement("td");
+        b.textContent = effect;
+        row.append(a, b);
+        table.append(row);
+      }
+    } catch {
+      /* pas grave : la liste reste vide */
+    }
   }
 
   private async saveVocabulary() {

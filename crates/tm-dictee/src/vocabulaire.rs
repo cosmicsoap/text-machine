@@ -8,14 +8,27 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Vocabulaire {
+    /// Commandes vocales (« à la ligne », « virgule »…), activées par défaut.
+    #[serde(default = "oui")]
+    pub commandes: bool,
     /// Un mot ou une expression par élément.
     #[serde(default)]
     pub mots: Vec<String>,
     /// Paires (texte reconnu, texte voulu).
     #[serde(default)]
     pub remplacements: Vec<Remplacement>,
+}
+
+fn oui() -> bool {
+    true
+}
+
+impl Default for Vocabulaire {
+    fn default() -> Self {
+        Vocabulaire { commandes: true, mots: Vec::new(), remplacements: Vec::new() }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

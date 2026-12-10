@@ -52,6 +52,7 @@ pub struct Moteur {
     api: Arc<Api>,
     reconnaissance: *const Opaque,
     remplacements: Vec<vocabulaire::Remplacement>,
+    commandes: bool,
 }
 
 // Le moteur n'est utilisé que par un fil à la fois (celui de la dictée).
@@ -110,7 +111,7 @@ impl Moteur {
         if reconnaissance.is_null() {
             return Err("le modèle de reconnaissance n'a pas pu être chargé (réinstallez la dictée)".into());
         }
-        Ok(Moteur { api, reconnaissance, remplacements: vocabulaire.remplacements.clone() })
+        Ok(Moteur { api, reconnaissance, remplacements: vocabulaire.remplacements.clone(), commandes: vocabulaire.commandes })
     }
 
     /// Version du moteur (pour vérifier qu'il est bien chargé).
@@ -155,7 +156,8 @@ impl Moteur {
         if crate::filtre::parasite(texte) {
             return String::new();
         }
-        vocabulaire::remplacer(texte, &self.remplacements)
+        let texte = if self.commandes { crate::commandes::appliquer(texte) } else { texte.to_string() };
+        vocabulaire::remplacer(&texte, &self.remplacements)
     }
 
     /// Un convertisseur du son du micro vers 16 kHz. Celui du moteur filtre
