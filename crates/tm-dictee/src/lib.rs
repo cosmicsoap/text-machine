@@ -10,6 +10,8 @@
 //! Le micro lui-même est géré par l'application (`app/src-tauri/src/dictee.rs`).
 
 mod ffi;
+mod filtre;
+pub mod commandes;
 pub mod installation;
 pub mod moteur;
 pub mod son;

@@ -449,11 +449,16 @@
           <button type="button" id="dictation-remove-btn" hidden>Désinstaller</button>
         </div>
         <div id="dictation-vocab" class="dictation-vocab" hidden>
+          <label class="inline"><input type="checkbox" id="dictation-commands" /> Commandes vocales : dites « à la ligne », « virgule »…</label>
+          <details class="dictation-commands-list">
+            <summary>Liste des commandes</summary>
+            <table id="dictation-commands-table"></table>
+          </details>
           <label>Mots à bien reconnaître (noms de personnages, lieux, mots inventés…), un par ligne
-            <textarea id="dictation-words" rows="3" spellcheck="false" placeholder="Thasys"></textarea>
+            <textarea id="dictation-words" rows="3" spellcheck="false" placeholder="Kervadec"></textarea>
           </label>
           <label>Remplacements, un par ligne : ce que la dictée écrit → ce que vous voulez
-            <textarea id="dictation-replace" rows="3" spellcheck="false" placeholder="tasis → Thasys&#10;nouveau paragraphe → \n"></textarea>
+            <textarea id="dictation-replace" rows="3" spellcheck="false" placeholder="kervadek → Kervadec&#10;nouveau paragraphe → \n"></textarea>
           </label>
         </div>
         <p class="dictation-credit">Reconnaissance vocale : modèle Parakeet de NVIDIA (licence CC-BY-4.0) et moteur sherpa-onnx (licence Apache 2.0). Détails dans Aide &gt; Guide &gt; Licences.</p>

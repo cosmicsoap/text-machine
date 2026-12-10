@@ -281,6 +281,7 @@ pub fn run() {
             dictee::dictee_annuler_installation,
             dictee::dictee_desinstaller,
             dictee::dictee_vocabulaire,
+            dictee::dictee_commandes,
             dictee::dictee_enregistrer_vocabulaire,
             dictee::dictee_demarrer,
             dictee::dictee_arreter

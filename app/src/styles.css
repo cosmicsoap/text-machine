@@ -3004,3 +3004,18 @@ html[data-theme="dark"] .dictation-buttons button.primary {
     display: none !important;
   }
 }
+
+.dictation-commands-list summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.dictation-commands-list table {
+  margin-top: 6px;
+  font-size: 13px;
+  border-collapse: collapse;
+}
+
+.dictation-commands-list td {
+  padding: 2px 16px 2px 0;
+}

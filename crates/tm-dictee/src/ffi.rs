@@ -244,6 +244,12 @@ pub struct SpeechSegment {
     pub n: i32,
 }
 
+#[repr(C)]
+pub struct ResampleOut {
+    pub samples: *const f32,
+    pub n: i32,
+}
+
 /// Objets du moteur : on ne les manipule que par leur adresse.
 pub enum Opaque {}
 
@@ -272,6 +278,11 @@ pub struct Api {
     pub VoiceActivityDetectorFlush: unsafe extern "C" fn(*const Opaque),
 
     pub GetVersionStr: unsafe extern "C" fn() -> *const c_char,
+
+    pub CreateLinearResampler: unsafe extern "C" fn(i32, i32, c_float, i32) -> *const Opaque,
+    pub DestroyLinearResampler: unsafe extern "C" fn(*const Opaque),
+    pub LinearResamplerResample: unsafe extern "C" fn(*const Opaque, *const f32, i32, i32) -> *const ResampleOut,
+    pub LinearResamplerResampleFree: unsafe extern "C" fn(*const ResampleOut),
 
     _bibliotheques: Vec<Library>,
 }
@@ -338,6 +349,10 @@ impl Api {
             VoiceActivityDetectorReset: f!("VoiceActivityDetectorReset"),
             VoiceActivityDetectorFlush: f!("VoiceActivityDetectorFlush"),
             GetVersionStr: f!("GetVersionStr"),
+            CreateLinearResampler: f!("CreateLinearResampler"),
+            DestroyLinearResampler: f!("DestroyLinearResampler"),
+            LinearResamplerResample: f!("LinearResamplerResample"),
+            LinearResamplerResampleFree: f!("LinearResamplerResampleFree"),
             _bibliotheques: libs,
         })
     }

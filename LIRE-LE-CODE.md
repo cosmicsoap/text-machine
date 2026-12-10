@@ -319,7 +319,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Plein écran, sans distraction | `focus.ts`, `extensions/focus-paragraph.ts` | — |
 | Mode sombre (thème) | `theme.ts`, fin de `styles.css` | — |
 | Sons de machine à écrire | `sounds.ts`, fichiers dans `public/sons/` (licence dans `LISEZMOI.md`) | — |
-| Dictée vocale (module à installer) | `dictation.ts` (réglages, bandeau, écriture du texte) | `tm-dictee` (`installation.rs` : téléchargement ; `moteur.rs` : voix → texte ; `ffi.rs` : passerelle vers sherpa-onnx), `src-tauri/src/dictee.rs` (micro) |
+| Dictée vocale (module à installer) | `dictation.ts` (réglages, bandeau, écriture du texte) | `tm-dictee` (`installation.rs` : téléchargement ; `moteur.rs` : voix → texte ; `commandes.rs` : « à la ligne », « virgule »… ; `filtre.rs` : écarte le charabia ; `ffi.rs` : passerelle vers sherpa-onnx), `src-tauri/src/dictee.rs` (micro) |
 | Menus | `menus.ts` (affichage), `main.ts` (contenu des menus) | — |
 | Barre d'outils trop large | `toolbar-overflow.ts` | — |
 | Mac / Windows (raccourcis) | `platform.ts` | — |

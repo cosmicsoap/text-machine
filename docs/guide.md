@@ -65,8 +65,9 @@ Parlez, Text Machine écrit à l'endroit du curseur. La dictée est gratuite mai
 
 - **Commencer ou arrêter** : le bouton micro de la barre d'outils, **⌥⌘P**, ou **Outils > Dictée vocale**. La première fois, l'ordinateur demande l'autorisation d'utiliser le micro. Un bandeau en bas de la fenêtre montre que la dictée écoute, avec le volume du micro et un bouton **Arrêter**.
 - **Le texte s'écrit après chaque petite pause** (une demi-seconde environ), avec la ponctuation et les majuscules. Parlez normalement, par phrases.
+- **Commandes vocales** : dites « à la ligne » ou « nouveau paragraphe » pour changer de paragraphe, et « virgule », « point final », « point à la ligne », « point d'interrogation », « point d'exclamation », « deux-points », « point-virgule », « points de suspension », « ouvrez les guillemets », « fermez les guillemets », « ouvrez la parenthèse », « fermez la parenthèse » pour la ponctuation. « Point » tout seul n'est pas une commande (pensez à « point de vue ») : dites « point final ». La liste complète est dans **Réglages de la dictée…**, avec une case pour couper les commandes.
 - **Mots à bien reconnaître** (dans **Réglages de la dictée…**) : vos noms de personnages, de lieux, vos mots inventés, un par ligne. La dictée les choisit plus volontiers.
-- **Remplacements** : une ligne par correction, sous la forme `ce que la dictée écrit → ce que vous voulez`. Par exemple `tasis → Thasys`. Écrivez `\n` à droite pour aller à la ligne (`nouveau paragraphe → \n`).
+- **Remplacements** : une ligne par correction, sous la forme `ce que la dictée écrit → ce que vous voulez`. Par exemple `kervadek → Kervadec`. Écrivez `\n` à droite pour aller à la ligne (`nouveau paragraphe → \n`).
 - **Désinstaller** : **Réglages de la dictée… > Désinstaller** libère la place sur le disque.
 
 La reconnaissance utilise le modèle Parakeet de NVIDIA (licence CC-BY-4.0), le moteur sherpa-onnx et le détecteur de voix Silero, tous libres (voir **Licences**).

@@ -3,19 +3,32 @@
 //! - Les **mots à reconnaître** (noms de personnages, lieux inventés…) sont
 //!   donnés au moteur comme « mots favoris » (hotwords) : il les choisit
 //!   plus volontiers quand il hésite.
-//! - Les **remplacements** corrigent le texte reconnu après coup : « tasis »
-//!   devient « Thasys », par exemple.
+//! - Les **remplacements** corrigent le texte reconnu après coup : « kervadek »
+//!   devient « Kervadec », par exemple.
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Vocabulaire {
+    /// Commandes vocales (« à la ligne », « virgule »…), activées par défaut.
+    #[serde(default = "oui")]
+    pub commandes: bool,
     /// Un mot ou une expression par élément.
     #[serde(default)]
     pub mots: Vec<String>,
     /// Paires (texte reconnu, texte voulu).
     #[serde(default)]
     pub remplacements: Vec<Remplacement>,
+}
+
+fn oui() -> bool {
+    true
+}
+
+impl Default for Vocabulaire {
+    fn default() -> Self {
+        Vocabulaire { commandes: true, mots: Vec::new(), remplacements: Vec::new() }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -101,15 +114,15 @@ mod tests {
 
     #[test]
     fn decoupe_en_jetons_du_modele() {
-        let tokens = "<unk> 0\n▁Th 1\nas 2\nys 3\n▁T 4\nh 5\n▁la 6\n▁ville 7\n";
-        let mots = vec!["Thasys".to_string(), "la ville".into(), "Zorg".into()];
-        assert_eq!(mots_favoris(&mots, tokens), "▁Th as ys\n▁la ▁ville");
+        let tokens = "<unk> 0\n▁Ker 1\nva 2\ndec 3\n▁T 4\nh 5\n▁la 6\n▁ville 7\n";
+        let mots = vec!["Kervadec".to_string(), "la ville".into(), "Zorg".into()];
+        assert_eq!(mots_favoris(&mots, tokens), "▁Ker va dec\n▁la ▁ville");
     }
 
     #[test]
     fn remplace_les_mots_entiers() {
-        let r = vec![Remplacement { de: "tasis".into(), vers: "Thasys".into() }];
-        assert_eq!(remplacer("Tasis et tasiste, puis tasis.", &r), "Thasys et tasiste, puis Thasys.");
+        let r = vec![Remplacement { de: "kervadek".into(), vers: "Kervadec".into() }];
+        assert_eq!(remplacer("Kervadek et kervadeks, puis kervadek.", &r), "Kervadec et kervadeks, puis Kervadec.");
         let r = vec![Remplacement { de: "à la ligne".into(), vers: "\n".into() }];
         assert_eq!(remplacer("Fin à la ligne Début", &r), "Fin \n Début");
     }
