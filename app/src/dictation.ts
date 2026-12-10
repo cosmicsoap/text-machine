@@ -1,0 +1,279 @@
+// Dictée vocale (Outils > Dictée vocale, bouton micro, ⌥⌘P).
+//
+// Le travail se fait côté Rust (app/src-tauri/src/dictee.rs et le crate
+// tm-dictee) : ici, on ne fait que
+// - la fenêtre des réglages : installer ou désinstaller le module (moteur +
+//   modèle, environ 500 Mo à télécharger), vocabulaire personnel ;
+// - le bandeau « Dictée en cours », avec le volume du micro et « Arrêter » ;
+// - l'écriture du texte reconnu à l'endroit du curseur.
+//
+// Le module n'est pas dans l'application : tant qu'on ne l'installe pas,
+// la dictée ne prend aucune place.
+
+import type { Editor } from "@tiptap/core";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { shortcutLabel } from "./platform";
+
+export const DICTATION_SHORTCUT = "⌥⌘P";
+
+interface State {
+  disponible: boolean;
+  installe: boolean;
+  taille: number;
+  a_telecharger: number;
+  installation_en_cours: boolean;
+  ecoute: boolean;
+}
+
+interface Progress {
+  etape: string;
+  fait: number;
+  total: number;
+}
+
+interface Vocabulary {
+  mots: string[];
+  remplacements: { de: string; vers: string }[];
+}
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+/** « 512 Mo », « 1,2 Go ». */
+function size(bytes: number) {
+  if (bytes >= 1e9) return `${(bytes / 1e9).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Go`;
+  return `${Math.max(1, Math.round(bytes / 1e6))} Mo`;
+}
+
+export class Dictation {
+  /** « arret », « chargement », « ecoute » ou « fin » (dernière phrase en cours). */
+  private phase = "arret";
+  private state: State | null = null;
+  private dialog = $<HTMLDialogElement>("#dictation-dialog");
+  private bar = $<HTMLElement>("#dictation-bar");
+  private vocabularyLoaded = "";
+
+  constructor(
+    private getEditor: () => Editor,
+    private onChange: () => void,
+    /** Message discret (à côté du nom du fichier). */
+    private notify: (text: string) => void,
+    /** Message d'erreur (fenêtre). */
+    private fail: (text: string) => void,
+  ) {
+    void listen<string>("dictee-texte", (e) => this.write(e.payload));
+    void listen<{ etat: string }>("dictee-etat", (e) => this.setPhase(e.payload.etat));
+    void listen<number>("dictee-niveau", (e) => {
+      $("#dictation-level").style.width = `${Math.round(Math.min(1, e.payload * 3) * 100)}%`;
+    });
+    void listen<string>("dictee-erreur", (e) => this.fail(`Dictée : ${e.payload}`));
+    void listen<Progress>("dictee-progression", (e) => this.showProgress(e.payload));
+
+    $("#dictation-stop").addEventListener("click", () => this.stop());
+    $("#dictation-bar").addEventListener("mousedown", (e) => e.preventDefault());
+    $("#dictation-install-btn").addEventListener("click", () => void this.install());
+    $("#dictation-cancel-btn").addEventListener("click", () => void invoke("dictee_annuler_installation"));
+    $("#dictation-remove-btn").addEventListener("click", () => void this.uninstall());
+    $("#dictation-start-btn").addEventListener("click", () => {
+      this.dialog.close();
+      void this.start();
+    });
+    this.dialog.addEventListener("close", () => void this.saveVocabulary());
+    void this.refresh();
+  }
+
+  get listening() {
+    return this.phase !== "arret";
+  }
+
+  get installed() {
+    return !!this.state?.installe;
+  }
+
+  /** Bouton, menu ou raccourci : commence ou arrête. */
+  async toggle() {
+    if (this.listening) this.stop();
+    else await this.start();
+  }
+
+  async start() {
+    await this.refresh();
+    if (!this.state?.installe) {
+      await this.openSettings();
+      return;
+    }
+    this.setPhase("chargement");
+    try {
+      await invoke("dictee_demarrer");
+    } catch (e) {
+      this.setPhase("arret");
+      this.fail(`Dictée : ${e}`);
+    }
+  }
+
+  stop() {
+    if (this.phase === "arret") return;
+    this.setPhase("fin");
+    void invoke("dictee_arreter");
+  }
+
+  async openSettings() {
+    await this.refresh();
+    await this.loadVocabulary();
+    if (!this.dialog.open) this.dialog.showModal();
+  }
+
+  // --- Bandeau « Dictée en cours » --------------------------------------------
+
+  private setPhase(phase: string) {
+    this.phase = phase;
+    const on = phase !== "arret";
+    this.bar.hidden = !on;
+    this.bar.dataset.phase = phase;
+    $("#dictation-label").textContent =
+      phase === "chargement"
+        ? "Préparation de la dictée…"
+        : phase === "fin"
+          ? "Fin de la dictée…"
+          : "Dictée en cours : parlez, le texte s'écrit après chaque pause";
+    $("#dictation-stop").title = `Arrêter la dictée (${shortcutLabel(DICTATION_SHORTCUT)})`;
+    if (!on) $("#dictation-level").style.width = "0";
+    this.onChange();
+  }
+
+  // --- Écriture du texte reconnu ------------------------------------------------
+
+  /** Écrit une phrase à l'endroit du curseur, avec une espace devant si besoin. */
+  private write(text: string) {
+    const editor = this.getEditor();
+    const { state } = editor;
+    const { from } = state.selection;
+    const before = from > 1 ? state.doc.textBetween(from - 1, from, "\n", "\n") : "";
+    let t = text;
+    if (before && !/[\s(«“"'’[-]$/.test(before)) t = " " + t;
+    // Un remplacement peut contenir un retour à la ligne : nouveau paragraphe.
+    const parts = t.split("\n");
+    let chain = editor.chain().focus();
+    parts.forEach((part, i) => {
+      if (i > 0) chain = chain.splitBlock();
+      const clean = i > 0 ? part.replace(/^\s+/, "") : part;
+      if (clean) chain = chain.insertContent({ type: "text", text: clean });
+    });
+    chain.scrollIntoView().run();
+  }
+
+  // --- Fenêtre des réglages -------------------------------------------------------
+
+  private async refresh() {
+    try {
+      this.state = await invoke<State>("dictee_etat");
+    } catch {
+      this.state = null;
+    }
+    this.renderSettings();
+  }
+
+  private renderSettings(progress?: Progress) {
+    const s = this.state;
+    const installing = !!progress || !!s?.installation_en_cours;
+    const status = $("#dictation-status");
+    const bar = $<HTMLProgressElement>("#dictation-progress");
+    const step = $("#dictation-step");
+    const installBtn = $<HTMLButtonElement>("#dictation-install-btn");
+    const cancelBtn = $<HTMLButtonElement>("#dictation-cancel-btn");
+    const removeBtn = $<HTMLButtonElement>("#dictation-remove-btn");
+    const startBtn = $<HTMLButtonElement>("#dictation-start-btn");
+    bar.hidden = !installing;
+    cancelBtn.hidden = !installing;
+    installBtn.hidden = installing || !s?.disponible || !!s?.installe;
+    removeBtn.hidden = installing || !s?.installe;
+    startBtn.hidden = installing || !s?.installe;
+    $("#dictation-vocab").hidden = !s?.installe || installing;
+    if (!s) {
+      status.textContent = "La dictée n'est pas disponible.";
+    } else if (!s.disponible) {
+      status.textContent = "La dictée n'est pas disponible sur ce type d'ordinateur.";
+    } else if (installing) {
+      status.textContent = "Installation de la dictée… Vous pouvez continuer à écrire pendant ce temps.";
+    } else if (s.installe) {
+      status.textContent = `La dictée est installée (${size(s.taille)} sur le disque). Raccourci : ${shortcutLabel(DICTATION_SHORTCUT)}.`;
+    } else {
+      status.textContent = `La dictée n'est pas encore installée. Il faut télécharger une fois environ ${size(s.a_telecharger)} (moteur et modèle de reconnaissance) ; ensuite, elle marche sans Internet.`;
+    }
+    if (progress) {
+      bar.max = progress.total || 1;
+      bar.value = progress.fait;
+      const pct = progress.total ? Math.floor((progress.fait / progress.total) * 100) : 0;
+      step.textContent = `${progress.etape} ${pct} % (${size(progress.fait)} sur ${size(progress.total)})`;
+    } else if (!installing) {
+      step.textContent = "";
+    }
+  }
+
+  private showProgress(p: Progress) {
+    this.renderSettings(p);
+  }
+
+  private async install() {
+    if (this.state) this.state.installation_en_cours = true;
+    this.renderSettings({ etape: "Connexion…", fait: 0, total: this.state?.a_telecharger ?? 0 });
+    try {
+      await invoke("dictee_installer");
+      this.notify("La dictée est installée : cliquez sur le micro ou appuyez sur " + shortcutLabel(DICTATION_SHORTCUT));
+    } catch (e) {
+      if (String(e) !== "annulé") this.fail(`Dictée : ${e}`);
+    }
+    await this.refresh();
+    if (this.state?.installe) await this.loadVocabulary();
+  }
+
+  private async uninstall() {
+    try {
+      await invoke("dictee_desinstaller");
+      this.notify("La dictée a été désinstallée.");
+    } catch (e) {
+      this.fail(`Dictée : ${e}`);
+    }
+    await this.refresh();
+  }
+
+  // --- Vocabulaire personnel ------------------------------------------------------
+
+  private async loadVocabulary() {
+    let v: Vocabulary = { mots: [], remplacements: [] };
+    try {
+      v = await invoke<Vocabulary>("dictee_vocabulaire");
+    } catch {
+      /* fichier absent : vocabulaire vide */
+    }
+    $<HTMLTextAreaElement>("#dictation-words").value = v.mots.join("\n");
+    $<HTMLTextAreaElement>("#dictation-replace").value = v.remplacements.map((r) => `${r.de} → ${r.vers.replace(/\n/g, "\\n")}`).join("\n");
+    this.vocabularyLoaded = JSON.stringify(this.readVocabulary());
+  }
+
+  private readVocabulary(): Vocabulary {
+    const mots = $<HTMLTextAreaElement>("#dictation-words")
+      .value.split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const remplacements = $<HTMLTextAreaElement>("#dictation-replace")
+      .value.split("\n")
+      .map((l) => l.split(/\s*(?:→|->|=>)\s*/))
+      .filter((p) => p.length === 2 && p[0].trim())
+      // « \n » dans le texte voulu : un retour à la ligne.
+      .map(([de, vers]) => ({ de: de.trim(), vers: vers.trim().replace(/\\n/g, "\n") }));
+    return { mots, remplacements };
+  }
+
+  private async saveVocabulary() {
+    if (!this.state?.installe) return;
+    const v = this.readVocabulary();
+    if (JSON.stringify(v) === this.vocabularyLoaded) return;
+    try {
+      await invoke("dictee_enregistrer_vocabulaire", { vocabulaire: v });
+      this.vocabularyLoaded = JSON.stringify(v);
+    } catch (e) {
+      this.fail(`Dictée : ${e}`);
+    }
+  }
+}

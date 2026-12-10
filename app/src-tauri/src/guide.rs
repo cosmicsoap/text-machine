@@ -47,10 +47,12 @@ fn licences() -> String {
         "<!-- text-machine:onglet niveau=2 -->\n## Licences\n\n\
          Text Machine inclut ces logiciels et polices libres :\n\n",
     );
-    for (name, summary, _) in tm_export_pdf::LICENCES {
+    // Typst et sa police, puis la dictée vocale (module téléchargé à part).
+    let toutes = tm_export_pdf::LICENCES.iter().chain(tm_dictee::LICENCES);
+    for (name, summary, _) in toutes.clone() {
         md.push_str(&format!("- **{name}** : {summary}\n"));
     }
-    for (name, _, text) in tm_export_pdf::LICENCES {
+    for (name, _, text) in toutes {
         md.push_str(&format!("\n## {name}\n\n~~~~\n{}\n~~~~\n", text.trim_end()));
     }
     md
@@ -77,6 +79,8 @@ mod tests {
         assert!(presentation.children.len() >= 8, "{:?}", presentation.children.len());
         assert!(presentation.children.iter().any(|t| t.title == "Relecture"));
         assert!(presentation.children.iter().any(|t| t.title == "Licences"));
+        let licences = serde_json::to_string(&presentation.children.iter().find(|t| t.title == "Licences").unwrap().document).unwrap();
+        assert!(licences.contains("NVIDIA") && licences.contains("CC-BY-4.0"), "{licences}");
         let news = serde_json::to_string(&file.tabs[1].document).unwrap();
         assert!(news.contains("1.2.3"), "{news}");
         assert!(news.contains("novembre 2026"), "{news}");

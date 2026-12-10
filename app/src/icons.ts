@@ -47,6 +47,7 @@ export const ICONS: Record<string, string> = {
   comment: svg('<path d="M4.5 5.5h15v10.5H10l-4 3.5v-3.5H4.5z"/>'),
   note: svg('<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5"/><path d="M8.5 9h7M8.5 12.5h4"/>'),
   commentAdd: svg('<path d="M4.5 5.5h15v10.5H10l-4 3.5v-3.5H4.5z"/><path d="M12 8.2v5.1M9.45 10.75h5.1"/>'),
+  mic: svg('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>'),
   check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   fullscreen: svg('<path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/>'),
   focus: svg('<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8.5 9h7M8.5 12h7M8.5 15h4.5"/>'),

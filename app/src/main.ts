@@ -95,6 +95,7 @@ import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { isLinux, localizeShortcutTitles } from "./platform";
 import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
+import { Dictation, DICTATION_SHORTCUT } from "./dictation";
 import { initSounds, soundsEnabled, setSoundsEnabled, soundsBell, setSoundsBell, soundsVolume, setSoundsVolume, VOLUME_LEVELS } from "./sounds";
 import { initTheme, setTheme, themeChoice, keepPageLight, setKeepPageLight, THEME_LABELS } from "./theme";
 
@@ -183,6 +184,7 @@ let authorName = prefs.get("author", "Moi");
 /** Niveau de révision des nouvelles suggestions (couleurs, comme Scrivener). */
 let revisionLevel = Number(prefs.get("revisionLevel", "1")) || 1;
 let notesView: NotesView | null = null;
+let dictation: Dictation | null = null;
 let marginsView: MarginsView | null = null;
 let compare: CompareView | null = null;
 let commentsView: CommentsView | null = null;
@@ -2048,6 +2050,19 @@ setupMenubar($("#menubar"), [
           })),
         ],
       },
+      {
+        label: "Dictée vocale",
+        submenu: [
+          dictation?.installed
+            ? {
+                label: dictation.listening ? "Arrêter la dictée" : "Commencer la dictée",
+                shortcut: DICTATION_SHORTCUT,
+                action: () => dictation?.toggle(),
+              }
+            : { label: "Installer la dictée…", action: () => dictation?.openSettings() },
+          { label: "Réglages de la dictée…", action: () => dictation?.openSettings() },
+        ],
+      },
       SEP,
       { label: "Suggestions", submenu: suggestionsMenu() },
       { label: "Comparer avec l'original", action: compareWithOriginal },
@@ -2116,6 +2131,7 @@ const actions: Record<string, () => unknown> = {
   undo: () => chain().undo().run(),
   redo: () => chain().redo().run(),
   print: printDocument,
+  dictation: () => dictation?.toggle(),
   bold: () => chain().toggleBold().run(),
   italic: () => chain().toggleItalic().run(),
   underline: () => chain().toggleUnderline().run(),
@@ -2335,6 +2351,7 @@ function refreshToolbar() {
       ?.classList.toggle("active", editor.isActive({ textAlign: align }));
   }
   toolbar.querySelector('[data-action="note"]')?.classList.toggle("active", editor.isActive("annotation"));
+  toolbar.querySelector('[data-action="dictation"]')?.classList.toggle("active", !!dictation?.listening);
   tableTools.hidden = !editor.isActive("table");
   toolbar.querySelector('[data-action="undo"]')?.toggleAttribute("disabled", !editor.can().undo());
   toolbar.querySelector('[data-action="redo"]')?.toggleAttribute("disabled", !editor.can().redo());
@@ -2379,6 +2396,12 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "KeyN" && event.altKey && !event.shiftKey) {
     event.preventDefault();
     toggleNote();
+    return;
+  }
+  // ⌥⌘P : commencer ou arrêter la dictée vocale.
+  if (event.code === "KeyP" && event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    void dictation?.toggle();
     return;
   }
   if (event.code === "KeyM" && event.altKey && !event.shiftKey) {
@@ -2488,6 +2511,14 @@ focusMode = new FocusMode({
 // --- Notes de bas de page ---------------------------------------------------------
 
 notesView = new NotesView(editor, paper, isPageless);
+
+// Dictée vocale (module à installer, voir dictation.ts).
+dictation = new Dictation(
+  () => editor,
+  () => refreshToolbar(),
+  (text) => setSaveStatus(text),
+  (text) => alert(text),
+);
 
 function insertFootnote() {
   const before = collectNotes(editor.state.doc).length;
