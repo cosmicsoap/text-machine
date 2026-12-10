@@ -721,6 +721,10 @@ impl Writer {
                 | Mark::Insertion { .. }
                 | Mark::Deletion { .. }
                 | Mark::Comment { .. } => run,
+                // Note de travail : du « texte masqué » de Word, qui ne
+                // s'affiche ni ne s'imprime par défaut, et redevient une
+                // note à l'ouverture dans Text Machine.
+                Mark::Annotation => run.vanish(),
                 Mark::Superscript => {
                     run.run_property = run.run_property.vert_align(VertAlignType::SuperScript);
                     run
@@ -1329,6 +1333,31 @@ mod import_tests {
             if text == "un ajout" && matches!(&marks[..], [Mark::Insertion { attrs }] if attrs.author == "Alice"))), "{content:?}");
         assert!(content.iter().any(|i| matches!(i, Inline::Text { text, marks }
             if text == "un retrait" && matches!(&marks[..], [Mark::Deletion { attrs }] if attrs.author == "Bob" && attrs.level == Some(3)))), "{content:?}");
+    }
+
+    #[test]
+    fn notes_de_travail_en_texte_masque() {
+        let doc = Document::new(vec![Block::Paragraph {
+            attrs: BlockStyle::default(),
+            content: vec![
+                Inline::text("Texte "),
+                Inline::Text {
+                    text: "ma note".into(),
+                    marks: vec![Mark::Annotation, Mark::Italic],
+                },
+            ],
+        }]);
+        let bytes = export(&doc, &PageSetup::default(), &StyleSheet::default()).unwrap();
+        let xml = tests::document_xml(&bytes);
+        assert_eq!(xml.matches("<w:vanish").count(), 1, "{xml}");
+        let (back, _, _) = import(&bytes).unwrap();
+        let Block::Paragraph { content, .. } = &back.content[0] else {
+            panic!("{back:?}");
+        };
+        assert!(content.iter().any(|i| matches!(i, Inline::Text { text, marks }
+            if text == "ma note" && marks.contains(&Mark::Annotation) && marks.contains(&Mark::Italic))), "{content:?}");
+        assert!(content.iter().any(|i| matches!(i, Inline::Text { text, marks }
+            if text == "Texte " && !marks.contains(&Mark::Annotation))), "{content:?}");
     }
 
     fn commented(text: &str, attrs: &tm_model::CommentAttrs) -> Inline {

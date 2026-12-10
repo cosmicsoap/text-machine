@@ -105,9 +105,10 @@ fn print_document(webview: tauri::Webview) -> Result<(), String> {
 }
 
 /// Exporte une copie (Word, Markdown, texte…) sans changer le fichier ouvert.
+/// Les notes de travail n'y sont pas, sauf si `include_notes` est vrai.
 #[tauri::command]
-fn export_document(path: String, file: NativeFile) -> Result<(), String> {
-    formats::write(&path, &file)
+fn export_document(path: String, file: NativeFile, include_notes: Option<bool>) -> Result<(), String> {
+    formats::write(&path, &file.for_output(include_notes.unwrap_or(false)))
 }
 
 /// « Enregistrer comme styles par défaut » : les nouveaux documents les
@@ -122,7 +123,14 @@ fn save_default_styles(app: AppHandle, styles: Option<StyleSheet>) -> Result<(),
 /// Export PDF avec Typst : les pages sont composées par le cœur Rust, à
 /// partir du document (et non de l'écran). Le même sur Mac, Windows et Linux.
 #[tauri::command]
-async fn export_pdf_typst(app: AppHandle, path: String, file: NativeFile) -> Result<(), String> {
+async fn export_pdf_typst(
+    app: AppHandle,
+    path: String,
+    file: NativeFile,
+    include_notes: Option<bool>,
+) -> Result<(), String> {
+    // Sans les notes de travail, sauf si on a demandé de les inclure.
+    let file = file.for_output(include_notes.unwrap_or(false));
     // Le dossier des polices importées dans Text Machine (s'il existe).
     let imported = fonts::fonts_dir(&app).ok();
     // Composer les pages prend un moment : on ne bloque pas la fenêtre.

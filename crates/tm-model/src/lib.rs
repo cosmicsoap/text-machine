@@ -24,6 +24,8 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod annotations;
+
 /// Un document complet : une suite de blocs.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(tag = "type", rename = "doc")]
@@ -346,6 +348,10 @@ pub enum Mark {
         #[serde(default)]
         attrs: CommentAttrs,
     },
+    /// Note de travail : texte laissé pour soi dans le document, visible
+    /// dans l'éditeur mais retiré des exports, de l'impression et du
+    /// nombre de mots (voir [`annotations`]).
+    Annotation,
 }
 
 /// Une discussion dans la marge : le commentaire, ses réponses, et s'il est
@@ -452,6 +458,8 @@ impl Block {
             | Block::CodeBlock { content, .. } => {
                 for inline in content {
                     match inline {
+                        // Les notes de travail ne font pas partie du texte.
+                        Inline::Text { marks, .. } if annotations::is_note(marks) => {}
                         Inline::Text { text, .. } => out.push_str(text),
                         Inline::HardBreak => out.push('\n'),
                         Inline::Footnote { .. } => {}

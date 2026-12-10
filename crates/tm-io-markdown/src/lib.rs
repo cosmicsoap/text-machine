@@ -328,10 +328,16 @@ fn inlines_to_markdown(inlines: &[Inline]) -> String {
 
 fn text_to_markdown(text: &str, marks: &[Mark]) -> String {
     let s = styled_markdown(text, marks);
-    if marks.iter().any(|m| matches!(m, Mark::Insertion { .. })) {
+    let s = if marks.iter().any(|m| matches!(m, Mark::Insertion { .. })) {
         format!("{{++{s}++}}")
     } else if marks.iter().any(|m| matches!(m, Mark::Deletion { .. })) {
         format!("{{--{s}--}}")
+    } else {
+        s
+    };
+    // Note de travail : le commentaire de CriticMarkup.
+    if tm_model::annotations::is_note(marks) {
+        format!("{{>>{s}<<}}")
     } else {
         s
     }
@@ -411,7 +417,9 @@ pub fn import(markdown: &str) -> Document {
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_FOOTNOTES;
-    for event in Parser::new_ext(markdown, options) {
+    // Les morceaux de texte qui se suivent sont réunis : un marqueur comme
+    // `<<}` peut sinon être coupé en deux.
+    for event in pulldown_cmark::TextMergeStream::new(Parser::new_ext(markdown, options)) {
         b.event(event);
     }
     b.finish()
@@ -463,6 +471,8 @@ struct Builder {
     tab: Option<u8>,
     /// Suggestion en cours (`{++…++}` ou `{--…--}`).
     change: Option<Mark>,
+    /// Dans une note de travail (`{>>…<<}`, le commentaire de CriticMarkup).
+    annotation: bool,
     /// Définition de note en cours de lecture : son nom et son texte.
     note: Option<(String, String)>,
     /// Texte des notes, par nom (`[^nom]: texte`).
@@ -651,10 +661,11 @@ impl Builder {
         if extra.is_some() {
             return self.push_marked(text, extra);
         }
-        // Repère les marques de suggestion `{++`, `++}`, `{--` et `--}`.
+        // Repère les marques de suggestion `{++`, `++}`, `{--` et `--}`, et
+        // celles des notes de travail `{>>` et `<<}`.
         let mut rest = text;
         loop {
-            let found = ["{++", "++}", "{--", "--}"]
+            let found = ["{++", "++}", "{--", "--}", "{>>", "<<}"]
                 .iter()
                 .filter_map(|m| rest.find(m).map(|i| (i, *m)))
                 .min_by_key(|(i, _)| *i);
@@ -664,11 +675,13 @@ impl Builder {
             };
             self.push_marked(&rest[..i], None);
             let attrs = ChangeAttrs::default();
-            self.change = match marker {
-                "{++" => Some(Mark::Insertion { attrs }),
-                "{--" => Some(Mark::Deletion { attrs }),
-                _ => None,
-            };
+            match marker {
+                "{>>" => self.annotation = true,
+                "<<}" => self.annotation = false,
+                "{++" => self.change = Some(Mark::Insertion { attrs }),
+                "{--" => self.change = Some(Mark::Deletion { attrs }),
+                _ => self.change = None,
+            }
             rest = &rest[i + marker.len()..];
         }
     }
@@ -680,6 +693,9 @@ impl Builder {
         let mut marks = self.marks.clone();
         marks.extend(extra);
         marks.extend(self.change.clone());
+        if self.annotation {
+            marks.push(Mark::Annotation);
+        }
         self.push_inline(Inline::Text {
             text: text.to_string(),
             marks,
@@ -1037,6 +1053,24 @@ let x = 1;
             "{md}"
         );
         assert_eq!(split_tabs(import(&md)), tabs);
+    }
+
+    #[test]
+    fn notes_de_travail_aller_retour() {
+        let doc = Document::new(vec![Block::Paragraph {
+            attrs: BlockStyle::default(),
+            content: vec![
+                Inline::text("Il pleut. "),
+                Inline::Text {
+                    text: "vérifier la date".into(),
+                    marks: vec![Mark::Annotation],
+                },
+                Inline::text(" Fin."),
+            ],
+        }]);
+        let md = export(&doc);
+        assert!(md.contains("Il pleut. {>>vérifier la date<<} Fin."), "{md}");
+        assert_eq!(import(&md), doc);
     }
 
     #[test]
