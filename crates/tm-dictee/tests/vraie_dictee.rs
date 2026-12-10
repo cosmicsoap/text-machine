@@ -54,13 +54,31 @@ fn installer_puis_dicter() {
     eprintln!("par phrases : {morceaux:?}");
     // Du silence seul ne donne rien.
     assert!(d.ecouter(&vec![0.0; 48_000]).is_empty() && d.terminer().is_empty());
+    // Un clic bref non plus.
+    let mut clic = vec![0.0f32; 16_000];
+    clic.extend((0..1_600).map(|i| if i % 2 == 0 { 0.5 } else { -0.5 }));
+    clic.extend(vec![0.0f32; 32_000]);
+    let mut bruit = d.ecouter(&clic);
+    bruit.extend(d.terminer());
+    let textes: Vec<String> = bruit.iter().map(|p| m.transcrire(p)).filter(|t| !t.is_empty()).collect();
+    eprintln!("clic : {textes:?}");
+    assert!(textes.is_empty(), "{textes:?}");
+
+    // 2 bis. Comme le micro : 48 kHz, ramené à 16 kHz par le moteur.
+    let micro = tm_dictee::son::Reechantillonneur::new(16_000 / 3).convertir(&voix); // ×3
+    let mut conv = m.convertisseur(48_000);
+    let retour: Vec<f32> = micro.chunks(4_800).flat_map(|c| conv.convertir(c)).collect();
+    eprintln!("48 kHz : {} → {} échantillons", micro.len(), retour.len());
+    let texte48 = m.transcrire(&retour);
+    eprintln!("texte (48 kHz) : {texte48}");
+    assert!(texte48.split_whitespace().count() >= 5, "{texte48}");
     drop(d);
     drop(m);
 
     // 3. Avec mots favoris et remplacements (recherche élargie).
     let premier = texte.split_whitespace().find(|w| w.chars().all(char::is_alphabetic) && w.len() > 3).unwrap().to_string();
     let vocabulaire = Vocabulaire {
-        mots: vec!["Thasys".into(), "Text Machine".into()],
+        mots: vec!["Kervadec".into(), "Text Machine".into()],
         remplacements: vec![Remplacement { de: premier.clone(), vers: "REMPLACÉ".into() }],
     };
     let m = Moteur::charger(&dossier, &vocabulaire).expect("moteur avec vocabulaire");

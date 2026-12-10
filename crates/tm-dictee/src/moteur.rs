@@ -22,6 +22,20 @@ pub const FREQUENCE: i32 = 16_000;
 /// Taille des paquets donnés au détecteur de voix (exigée par Silero).
 const FENETRE: usize = 512;
 
+/// Son gardé avant et après chaque phrase repérée (0,25 s) : le détecteur
+/// coupe parfois le début ou la fin d'un mot, ce qui fait mal entendre le
+/// modèle.
+const MARGE: usize = 4_000;
+
+/// Son gardé en mémoire pour retrouver ces marges (30 s).
+const HISTORIQUE: usize = 30 * 16_000;
+
+/// Une phrase plus courte (0,4 s) ou plus faible que cela n'est pas
+/// transcrite : c'est du bruit (clic, souffle), et le modèle y « entend »
+/// souvent des mots inventés.
+const DUREE_MIN: usize = 6_400;
+const VOLUME_MIN: f32 = 0.006;
+
 fn c(texte: &str) -> CString {
     CString::new(texte).unwrap_or_default()
 }
@@ -110,6 +124,12 @@ impl Moteur {
             return String::new();
         }
         let api = &self.api;
+        // Un peu de silence autour de la voix aide le modèle à bien finir
+        // la dernière syllabe.
+        let mut entoure = vec![0.0f32; 3_200];
+        entoure.extend_from_slice(voix);
+        entoure.extend(std::iter::repeat_n(0.0, 6_400));
+        let voix = &entoure[..];
         let texte = unsafe {
             let flux = (api.CreateOfflineStream)(self.reconnaissance);
             if flux.is_null() {
@@ -131,7 +151,23 @@ impl Moteur {
             (api.DestroyOfflineStream)(flux);
             texte
         };
-        vocabulaire::remplacer(texte.trim(), &self.remplacements)
+        let texte = texte.trim();
+        if crate::filtre::parasite(texte) {
+            return String::new();
+        }
+        vocabulaire::remplacer(texte, &self.remplacements)
+    }
+
+    /// Un convertisseur du son du micro vers 16 kHz. Celui du moteur filtre
+    /// proprement les aigus (meilleure reconnaissance) ; à défaut, on prend
+    /// le nôtre, plus simple.
+    pub fn convertisseur(&self, frequence: u32) -> Convertisseur {
+        let r = if frequence as i32 == FREQUENCE {
+            std::ptr::null()
+        } else {
+            unsafe { (self.api.CreateLinearResampler)(frequence as i32, FREQUENCE, 0.0, 0) }
+        };
+        Convertisseur { api: self.api.clone(), r, simple: crate::son::Reechantillonneur::new(frequence), frequence }
     }
 
     /// Un détecteur de voix, rattaché au même moteur.
@@ -142,9 +178,10 @@ impl Moteur {
         config.silero_vad = ffi::SileroVadModelConfig {
             model: modele.as_ptr(),
             threshold: 0.5,
-            // Une pause de 0,6 s termine une phrase : le texte s'écrit alors.
-            min_silence_duration: 0.6,
-            min_speech_duration: 0.25,
+            // Une pause de 0,8 s termine une phrase : le texte s'écrit alors.
+            // Des phrases plus longues donnent plus de contexte au modèle.
+            min_silence_duration: 0.8,
+            min_speech_duration: 0.3,
             window_size: FENETRE as i32,
             // Au-delà de 20 s sans pause, on coupe quand même.
             max_speech_duration: 20.0,
@@ -156,7 +193,7 @@ impl Moteur {
         if vad.is_null() {
             return Err("le détecteur de voix n'a pas pu être chargé (réinstallez la dictée)".into());
         }
-        Ok(Detecteur { api: self.api.clone(), vad, attente: Vec::new() })
+        Ok(Detecteur { api: self.api.clone(), vad, attente: Vec::new(), historique: Vec::new(), debut: 0, nourri: 0 })
     }
 }
 
@@ -166,11 +203,59 @@ impl Drop for Moteur {
     }
 }
 
+pub struct Convertisseur {
+    api: Arc<Api>,
+    r: *const Opaque,
+    simple: crate::son::Reechantillonneur,
+    frequence: u32,
+}
+
+unsafe impl Send for Convertisseur {}
+
+impl Convertisseur {
+    pub fn convertir(&mut self, son: &[f32]) -> Vec<f32> {
+        if self.frequence as i32 == FREQUENCE || son.is_empty() {
+            return son.to_vec();
+        }
+        if self.r.is_null() {
+            return self.simple.convertir(son);
+        }
+        unsafe {
+            let sortie = (self.api.LinearResamplerResample)(self.r, son.as_ptr(), son.len() as i32, 0);
+            if sortie.is_null() {
+                return Vec::new();
+            }
+            let o = &*sortie;
+            let v = if o.samples.is_null() || o.n <= 0 {
+                Vec::new()
+            } else {
+                std::slice::from_raw_parts(o.samples, o.n as usize).to_vec()
+            };
+            (self.api.LinearResamplerResampleFree)(sortie);
+            v
+        }
+    }
+}
+
+impl Drop for Convertisseur {
+    fn drop(&mut self) {
+        if !self.r.is_null() {
+            unsafe { (self.api.DestroyLinearResampler)(self.r) }
+        }
+    }
+}
+
 pub struct Detecteur {
     api: Arc<Api>,
     vad: *const Opaque,
     /// Son reçu qui ne remplit pas encore un paquet entier.
     attente: Vec<f32>,
+    /// Les dernières secondes données au détecteur…
+    historique: Vec<f32>,
+    /// … dont le premier échantillon porte ce numéro.
+    debut: i64,
+    /// Nombre d'échantillons donnés au détecteur depuis le départ.
+    nourri: i64,
 }
 
 unsafe impl Send for Detecteur {}
@@ -184,8 +269,30 @@ impl Detecteur {
             let p = &self.attente[i * FENETRE..(i + 1) * FENETRE];
             unsafe { (self.api.VoiceActivityDetectorAcceptWaveform)(self.vad, p.as_ptr(), FENETRE as i32) };
         }
-        self.attente.drain(..paquets * FENETRE);
+        let donne: Vec<f32> = self.attente.drain(..paquets * FENETRE).collect();
+        self.retenir(&donne);
         self.phrases()
+    }
+
+    fn retenir(&mut self, son: &[f32]) {
+        self.historique.extend_from_slice(son);
+        self.nourri += son.len() as i64;
+        if self.historique.len() > HISTORIQUE {
+            let trop = self.historique.len() - HISTORIQUE;
+            self.historique.drain(..trop);
+            self.debut += trop as i64;
+        }
+    }
+
+    /// La phrase qui commence à l'échantillon `debut` (n échantillons),
+    /// avec ses marges si elles sont encore en mémoire.
+    fn avec_marges(&self, debut: i64, n: usize, seule: &[f32]) -> Vec<f32> {
+        let a = (debut - MARGE as i64).max(self.debut);
+        let b = (debut + n as i64 + MARGE as i64).min(self.nourri);
+        if debut < self.debut || b <= a {
+            return seule.to_vec();
+        }
+        self.historique[(a - self.debut) as usize..(b - self.debut) as usize].to_vec()
     }
 
     /// Fin de la dictée : la phrase en cours est rendue, même sans pause.
@@ -194,10 +301,14 @@ impl Detecteur {
             let mut p = std::mem::take(&mut self.attente);
             p.resize(FENETRE, 0.0);
             unsafe { (self.api.VoiceActivityDetectorAcceptWaveform)(self.vad, p.as_ptr(), FENETRE as i32) };
+            self.retenir(&p);
         }
         unsafe { (self.api.VoiceActivityDetectorFlush)(self.vad) };
         let phrases = self.phrases();
         unsafe { (self.api.VoiceActivityDetectorReset)(self.vad) };
+        self.historique.clear();
+        self.debut = 0;
+        self.nourri = 0;
         phrases
     }
 
@@ -210,7 +321,10 @@ impl Detecteur {
                 if !s.is_null() {
                     let seg = &*s;
                     if !seg.samples.is_null() && seg.n > 0 {
-                        phrases.push(std::slice::from_raw_parts(seg.samples, seg.n as usize).to_vec());
+                        let seule = std::slice::from_raw_parts(seg.samples, seg.n as usize);
+                        if voix_nette(seule) {
+                            phrases.push(self.avec_marges(seg.start, seule.len(), seule));
+                        }
                     }
                     (api.DestroySpeechSegment)(s);
                 }
@@ -219,6 +333,15 @@ impl Detecteur {
         }
         phrases
     }
+}
+
+/// Assez longue et assez forte pour être de la parole ?
+fn voix_nette(son: &[f32]) -> bool {
+    if son.len() < DUREE_MIN {
+        return false;
+    }
+    let energie = son.iter().map(|x| x * x).sum::<f32>() / son.len() as f32;
+    energie.sqrt() >= VOLUME_MIN
 }
 
 impl Drop for Detecteur {

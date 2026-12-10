@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
-use tm_dictee::{installation, son::Reechantillonneur, Dossier, Moteur, Vocabulaire};
+use tm_dictee::{installation, Dossier, Moteur, Vocabulaire};
 
 /// Ce que l'application garde en mémoire pour la dictée.
 #[derive(Default)]
@@ -264,7 +264,7 @@ fn dicter(
     flux.play().map_err(|e| erreur_micro("le micro n'a pas pu démarrer", e))?;
     let _ = app.emit("dictee-etat", EtatDictee { etat: "ecoute" });
 
-    let mut convertisseur = Reechantillonneur::new(frequence);
+    let mut convertisseur = moteur.convertisseur(frequence);
     let ecrire = |phrases: Vec<Vec<f32>>| {
         for phrase in phrases {
             let texte = moteur.transcrire(&phrase);
