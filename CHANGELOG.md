@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 11 décembre 2026
 
+- **Installeur Windows** : il montre maintenant le logo de Text Machine (la touche « TM ») au lieu de l'icône générique du logiciel qui fabrique l'installeur (un disque avec une flèche bleue), et le logo apparaît aussi sur les pages de l'installation.
 - **Dictée** : le texte dicté prend la police et la mise en forme du texte où se trouve le curseur, comme si vous le tapiez (avant, il s'écrivait toujours en Georgia).
 - **Dictée sur Mac** : le moteur de la dictée se charge de nouveau (le Mac refusait de l'ouvrir car il est téléchargé à part), et le micro est bien autorisé.
 
