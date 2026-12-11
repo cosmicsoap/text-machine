@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 11 décembre 2026
 
+- **Dictée** : le texte dicté prend la police et la mise en forme du texte où se trouve le curseur, comme si vous le tapiez (avant, il s'écrivait toujours en Georgia).
 - **Dictée sur Mac** : le moteur de la dictée se charge de nouveau (le Mac refusait de l'ouvrir car il est téléchargé à part), et le micro est bien autorisé.
 
 ## 10 décembre 2026
