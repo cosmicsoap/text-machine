@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 11 décembre 2026
+
+- **Dictée sur Mac** : le moteur de la dictée se charge de nouveau (le Mac refusait de l'ouvrir car il est téléchargé à part), et le micro est bien autorisé.
+
 ## 10 décembre 2026
 
 - **Commandes vocales** pendant la dictée : dites « à la ligne » ou « nouveau paragraphe » pour changer de paragraphe, « point à la ligne », « virgule », « point final », « point d'interrogation », « point d'exclamation », « deux-points », « point-virgule », « points de suspension », « ouvrez / fermez les guillemets », « ouvrez / fermez la parenthèse ». Les espaces et les majuscules sont mis comme il faut. La liste est dans **Outils > Dictée vocale > Réglages de la dictée…**, avec une case pour couper les commandes.
