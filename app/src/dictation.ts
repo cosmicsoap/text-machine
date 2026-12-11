@@ -168,7 +168,13 @@ export class Dictation {
     parts.forEach((part, i) => {
       if (i > 0) chain = chain.splitBlock();
       const clean = i > 0 ? part.replace(/^\s+/, "") : part;
-      if (clean) chain = chain.insertContent({ type: "text", text: clean });
+      // Comme une frappe au clavier : le texte prend la mise en forme du
+      // curseur (police, taille, gras…), et pas celle par défaut.
+      if (clean)
+        chain = chain.command(({ tr }) => {
+          tr.insertText(clean);
+          return true;
+        });
     });
     chain.scrollIntoView().run();
   }
