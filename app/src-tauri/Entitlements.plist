@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Autorisations de l'application Mac (« entitlements »). L'application est
+     protégée par le « hardened runtime » de macOS, qui interdit par défaut :
+     - de charger une bibliothèque signée par quelqu'un d'autre : or le moteur
+       de la dictée (sherpa-onnx, onnxruntime) est téléchargé à part ;
+     - d'utiliser le micro : nécessaire pour la dictée.
+     Ces deux clés les autorisent. -->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+</dict>
+</plist>

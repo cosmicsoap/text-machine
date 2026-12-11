@@ -69,6 +69,16 @@ jobs:
           fi
           npx tauri build --target universal-apple-darwin --bundles app,dmg --config "$config"
 
+      # La dictée a besoin de ces autorisations (voir Entitlements.plist) :
+      # sans elles, le Mac refuse de charger le moteur téléchargé.
+      - name: Vérifier les autorisations de l'application
+        run: |
+          app=$(find target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -name '*.app' | head -n 1)
+          codesign -d --entitlements - --xml "$app" > autorisations.xml
+          cat autorisations.xml
+          grep -q "disable-library-validation" autorisations.xml
+          grep -q "device.audio-input" autorisations.xml
+
       - name: Renommer le .dmg
         run: |
           dmg=$(find target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' | head -n 1)
