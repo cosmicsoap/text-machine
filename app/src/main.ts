@@ -1466,6 +1466,20 @@ function savedLabel(path: string) {
 }
 
 /**
+ * Les styles d'un fichier ouvert. Un fichier Markdown ou texte n'a pas de
+ * styles : il prend les styles par défaut de l'utilisateur (avant, toujours
+ * Georgia). Un fichier Word sans police pour le texte normal prend la
+ * police des styles par défaut.
+ */
+function stylesForFile(file: NativeFile, path: string | null): StyleSheet {
+  const fallback = defaultStyles ?? DEFAULT_STYLES;
+  if (path && /\.(md|markdown|txt|text)$/i.test(path)) return structuredClone(fallback);
+  if (!file.styles) return structuredClone(fallback);
+  if (file.styles.normal?.fontFamily) return file.styles;
+  return { ...file.styles, normal: { ...file.styles.normal, fontFamily: fallback.normal.fontFamily } };
+}
+
+/**
  * Affiche un document reçu du cœur Rust (fichier ouvert, brouillon, guide) :
  * ses onglets, ses styles et son format de page remplacent ceux d'avant.
  */
@@ -1473,7 +1487,7 @@ function loadFile(file: NativeFile, path: string | null) {
   compare?.close();
   loading = true;
   tabs.load(file.tabs);
-  setStyles(file.styles ?? DEFAULT_STYLES, false);
+  setStyles(stylesForFile(file, path), false);
   setPageSetup(file.page, false);
   loading = false;
   dirty = false;

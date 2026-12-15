@@ -39,17 +39,67 @@ pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
     reader.blocks(&json["document"]["children"], &mut out);
     let content = tm_model::postits::group_postits(group_lists(out));
     let page = reader.page_setup(&json["document"]["sectionProperty"]);
-    let styles = read_styles(&json["styles"], &reader.headings);
+    let styles = read_styles(&json["styles"], &reader.headings, &reader.theme);
     Ok((Document::new(content), page, styles))
+}
+
+/// Polices du thème Word : Word écrit souvent « police du thème » au lieu
+/// d'un nom (`asciiTheme="minorHAnsi"`), le vrai nom étant dans le thème
+/// (Calibri, Aptos…). Sans ça, le texte prenait Georgia à l'ouverture.
+#[derive(Default)]
+struct ThemeFonts {
+    /// Police des titres (« major »).
+    major: Option<String>,
+    /// Police du texte (« minor »).
+    minor: Option<String>,
+}
+
+impl ThemeFonts {
+    fn read(json: &Value) -> Self {
+        let scheme = &json["themes"][0]["fontSchema"];
+        let latin = |group: &str| {
+            scheme[group]["latin"]
+                .as_str()
+                .map(str::trim)
+                .filter(|f| !f.is_empty())
+                .map(str::to_string)
+        };
+        Self {
+            major: latin("majorFont"),
+            minor: latin("minorFont"),
+        }
+    }
+
+    /// La police d'un `w:rFonts` lu par docx-rs : son nom, ou celle du thème.
+    fn font(&self, fonts: &Value) -> Option<String> {
+        let named = fonts["ascii"].as_str().or(fonts["hiAnsi"].as_str());
+        if let Some(name) = named.map(str::trim).filter(|f| !f.is_empty()) {
+            return Some(name.to_string());
+        }
+        let theme = fonts["asciiTheme"]
+            .as_str()
+            .or(fonts["hiAnsiTheme"].as_str())?;
+        if theme.starts_with("major") {
+            self.major.clone()
+        } else if theme.starts_with("minor") {
+            self.minor.clone()
+        } else {
+            None
+        }
+    }
 }
 
 /// Les styles « Normal », « Title » et « heading 1 à 3 » du fichier,
 /// convertis en feuille de styles. Ce que le fichier ne précise pas garde
-/// la valeur par défaut de Text Machine.
-fn read_styles(styles: &Value, headings: &HashMap<String, u8>) -> StyleSheet {
+/// la valeur par défaut de Text Machine, sauf la police du texte normal :
+/// sans police dans le fichier, elle reste vide, et l'éditeur met celle des
+/// styles par défaut choisis par l'utilisateur (pas Georgia d'office).
+fn read_styles(styles: &Value, headings: &HashMap<String, u8>, theme: &ThemeFonts) -> StyleSheet {
     let mut sheet = StyleSheet::default();
+    sheet.normal.font_family = None;
     let defaults = &styles["docDefaults"];
     apply_word_style(
+        theme,
         &mut sheet.normal,
         &defaults["runPropertyDefault"]["runProperty"],
         &defaults["paragraphPropertyDefault"]["paragraphProperty"],
@@ -67,7 +117,7 @@ fn read_styles(styles: &Value, headings: &HashMap<String, u8>) -> StyleSheet {
             });
         if let Some((custom_id, kind)) = custom.filter(|(rest, _)| !rest.is_empty()) {
             let mut st = ParagraphStyle::default();
-            apply_word_style(&mut st, run, para);
+            apply_word_style(theme, &mut st, run, para);
             let name = style["name"].as_str().unwrap_or(custom_id).to_string();
             sheet.custom.push(CustomStyle {
                 id: custom_id.to_string(),
@@ -76,11 +126,11 @@ fn read_styles(styles: &Value, headings: &HashMap<String, u8>) -> StyleSheet {
                 style: st,
             });
         } else if id == "Normal" {
-            apply_word_style(&mut sheet.normal, run, para);
+            apply_word_style(theme, &mut sheet.normal, run, para);
         } else if let Some(&level) = headings.get(id) {
             // Plusieurs styles peuvent donner le même niveau : le premier gagne.
             if !std::mem::replace(&mut seen[level as usize], true) {
-                apply_word_style(sheet.heading_mut(level), run, para);
+                apply_word_style(theme, sheet.heading_mut(level), run, para);
             }
         }
     }
@@ -99,9 +149,9 @@ pub(crate) fn split_weight(font: &str) -> (String, Option<u16>) {
     (font.to_string(), None)
 }
 
-fn apply_word_style(style: &mut ParagraphStyle, run: &Value, para: &Value) {
-    if let Some(font) = run["fonts"]["ascii"].as_str() {
-        let (family, weight) = split_weight(font);
+fn apply_word_style(theme: &ThemeFonts, style: &mut ParagraphStyle, run: &Value, para: &Value) {
+    if let Some(font) = theme.font(&run["fonts"]) {
+        let (family, weight) = split_weight(&font);
         style.font_family = Some(family);
         if weight.is_some() {
             style.font_weight = weight;
@@ -195,6 +245,7 @@ struct Reader {
     links: HashMap<String, String>,
     default_size: Option<u64>,
     default_font: Option<String>,
+    theme: ThemeFonts,
     /// Texte des notes de bas de page, par identifiant Word.
     notes: HashMap<String, String>,
     note_count: Cell<usize>,
@@ -283,6 +334,7 @@ impl Reader {
         }
 
         let defaults = &json["styles"]["docDefaults"]["runPropertyDefault"]["runProperty"];
+        let theme = ThemeFonts::read(json);
         Self {
             headings,
             tab_styles,
@@ -290,7 +342,8 @@ impl Reader {
             images,
             links,
             default_size: defaults["sz"].as_u64(),
-            default_font: defaults["fonts"]["ascii"].as_str().map(str::to_string),
+            default_font: theme.font(&defaults["fonts"]),
+            theme,
             notes: HashMap::new(),
             note_count: Cell::new(0),
             comments: HashMap::new(),
@@ -765,12 +818,9 @@ impl Reader {
         }
 
         let mut style = TextStyleAttrs::default();
-        if let Some(font) = rp["fonts"]["ascii"]
-            .as_str()
-            .or(rp["fonts"]["hiAnsi"].as_str())
-        {
-            if Some(font) != self.default_font.as_deref() {
-                let (family, weight) = split_weight(font);
+        if let Some(font) = self.theme.font(&rp["fonts"]) {
+            if Some(&font) != self.default_font.as_ref() {
+                let (family, weight) = split_weight(&font);
                 style.font_family = Some(family);
                 style.font_weight = weight.map(|w| w.to_string());
             }
@@ -1300,4 +1350,69 @@ fn named_highlight(name: &str) -> Option<String> {
 fn format_number(v: f64) -> String {
     let s = format!("{v:.2}");
     s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+
+    /// Un petit fichier Word comme ceux de Word : la police n'est pas nommée,
+    /// elle renvoie au thème (Aptos pour le texte, Aptos Display pour les titres).
+    fn word_with_theme(normal_font: &str) -> Vec<u8> {
+        let files = [
+            (
+                "[Content_Types].xml",
+                r#"<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>"#.to_string(),
+            ),
+            (
+                "_rels/.rels",
+                r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#.to_string(),
+            ),
+            (
+                "word/_rels/document.xml.rels",
+                r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/></Relationships>"#.to_string(),
+            ),
+            (
+                "word/document.xml",
+                r#"<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Titre</w:t></w:r></w:p><w:p><w:r><w:t>Bonjour</w:t></w:r></w:p></w:body></w:document>"#.to_string(),
+            ),
+            (
+                "word/styles.xml",
+                format!(
+                    r#"<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr>{normal_font}<w:sz w:val="24"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:asciiTheme="majorHAnsi" w:hAnsiTheme="majorHAnsi"/><w:sz w:val="40"/></w:rPr></w:style></w:styles>"#
+                ),
+            ),
+            (
+                "word/theme/theme1.xml",
+                r#"<?xml version="1.0" encoding="UTF-8"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office"><a:themeElements><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Aptos Display"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Aptos"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme></a:themeElements></a:theme>"#.to_string(),
+            ),
+        ];
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (name, body) in files {
+            zip.start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(body.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn police_du_theme_word() {
+        let bytes =
+            word_with_theme(r#"<w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi"/>"#);
+        let (doc, _, styles) = super::import(&bytes).unwrap();
+        assert_eq!(styles.normal.font_family.as_deref(), Some("Aptos"));
+        assert_eq!(
+            styles.heading1.font_family.as_deref(),
+            Some("Aptos Display")
+        );
+        // Le texte ne reçoit pas de police en plus : il suit le style.
+        assert!(!doc.to_json().unwrap().contains("fontFamily"));
+    }
+
+    #[test]
+    fn sans_police_pas_de_georgia() {
+        let (_, _, styles) = super::import(&word_with_theme("")).unwrap();
+        assert_eq!(styles.normal.font_family, None);
+    }
 }
