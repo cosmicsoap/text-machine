@@ -105,17 +105,24 @@ export class TabTree {
    * onglet garde son propre historique : la modification s'y annule (⌘Z).
    * Rend le nombre d'onglets modifiés.
    */
-  updateHidden(change: (state: EditorState) => Transaction | null): number {
+  updateHidden(change: (state: EditorState, node: TabNode) => Transaction | null): number {
     let count = 0;
     for (const { node } of this.flat()) {
       if (node.id === this.activeId) continue;
       const state = node.state ?? this.createState(node.json);
-      const tr = change(state);
+      const tr = change(state, node);
       if (!tr) continue;
       node.state = state.apply(tr);
       count++;
     }
     return count;
+  }
+
+  /** L'état d'un onglet, pour le lire (créé et gardé s'il n'a jamais été ouvert). */
+  stateOf(node: TabNode): EditorState {
+    if (node.id === this.activeId) return this.editor.state;
+    node.state ??= this.createState(node.json);
+    return node.state;
   }
 
   /** Tous les onglets dans l'ordre du panneau, avec leur niveau (0 = onglet). */

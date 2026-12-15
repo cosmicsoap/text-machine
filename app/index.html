@@ -116,10 +116,12 @@
       <button data-find="prev" title="Précédent (⇧Entrée)">↑</button>
       <button data-find="next" title="Suivant (Entrée)">↓</button>
       <label class="inline"><input type="checkbox" id="find-case" /> Respecter la casse</label>
+      <label class="inline" hidden><input type="checkbox" id="find-all" /> Tous les onglets</label>
       <input id="replace-input" placeholder="Remplacer par" />
       <button data-find="replace">Remplacer</button>
       <button data-find="replaceAll">Tout remplacer</button>
       <button data-find="close" data-icon="close" title="Fermer (Échap)"></button>
+      <div class="find-results" id="find-results" hidden></div>
     </div>
 
     <!-- Bandeau du guide intégré (Aide > Guide de Text Machine). -->

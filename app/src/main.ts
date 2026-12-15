@@ -106,6 +106,7 @@ import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
 import { Dictation, DICTATION_SHORTCUT } from "./dictation";
 import { Grammar, grammarExtension } from "./grammar";
+import { FindAll } from "./find-all";
 import { initSounds, soundsEnabled, setSoundsEnabled, soundsBell, setSoundsBell, soundsVolume, setSoundsVolume, VOLUME_LEVELS } from "./sounds";
 import { Links, normalizeTyped, anchorHref, relativePath, linkKind, baseName } from "./links";
 import { LinkCheck, CHIP_COLORS, chipColor, chipInk } from "./extensions/link";
@@ -1070,13 +1071,31 @@ function openFind() {
 function closeFind() {
   if (findBar.hidden) return;
   findBar.hidden = true;
+  findAll.hide();
   editor.chain().setSearch("").focus().run();
 }
 
 function runSearch() {
   editor.commands.setSearch(findInput.value, findCase.checked);
   refreshFindCount();
+  findAll.run();
 }
+
+// Case « Tous les onglets » : la liste des résultats de tous les onglets (find-all.ts).
+const findAll = new FindAll(
+  editor,
+  tabs,
+  () => ({ query: findInput.value, replacement: replaceInput.value, caseSensitive: findCase.checked }),
+  (count, tabCount) => {
+    if (count) markDirty();
+    refreshFindCount();
+    setSaveStatus(
+      count
+        ? `${count} remplacement${count > 1 ? "s" : ""} dans ${tabCount} onglet${tabCount > 1 ? "s" : ""} (⌘Z dans un onglet l'y annule)`
+        : "Rien à remplacer",
+    );
+  },
+);
 
 function refreshFindCount() {
   const s = getSearchState(editor.state);
@@ -1089,6 +1108,8 @@ function refreshFindCount() {
 
 findInput.addEventListener("input", runSearch);
 findCase.addEventListener("change", runSearch);
+$<HTMLInputElement>("#find-all").addEventListener("change", runSearch);
+replaceInput.addEventListener("input", () => findAll.run());
 findBar.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeFind();
   else if (event.key === "Enter" && event.target === findInput) {
@@ -1103,9 +1124,12 @@ findBar.addEventListener("click", (event) => {
   if (action === "next") editor.commands.nextMatch();
   else if (action === "prev") editor.commands.previousMatch();
   else if (action === "replace") editor.commands.replaceCurrent(replaceInput.value);
+  else if (action === "replaceAll" && findAll.on) return findAll.replaceChosen();
   else if (action === "replaceAll") editor.commands.replaceAll(replaceInput.value);
   else if (action === "close") return closeFind();
   refreshFindCount();
+  // Après un remplacement dans l'onglet, la liste de tous les onglets change.
+  if (action === "replace" || action === "replaceAll") findAll.run();
 });
 
 // --- Pages, affichage sans pagination, zoom -------------------------------------

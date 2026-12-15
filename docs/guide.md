@@ -65,6 +65,8 @@ Dans le PDF et dans Word, les liens vers un onglet ou un titre restent cliquable
 
 **Édition > Rechercher et remplacer** (⌘F) : les résultats sont surlignés, ↑ et ↓ passent de l'un à l'autre, avec ou sans respect des majuscules.
 
+Dans un document à plusieurs onglets, cochez **Tous les onglets** : une liste montre les résultats de chaque onglet, avec un peu de texte autour. Un clic sur un résultat ouvre son onglet à cet endroit. Si **Remplacer par** est rempli, chaque ligne montre le changement (l'ancien texte barré en rouge, le nouveau en vert) : décochez ceux à laisser tels quels, puis **Remplacer tout** (ou **Remplacer les cochés**). Chaque onglet garde son historique : ⌘Z dans un onglet y annule le remplacement.
+
 ## Correcteur orthographique
 
 Le correcteur de l'ordinateur souligne les fautes d'orthographe. Il s'active ou se désactive dans **Outils > Correcteur du système** (ou avec le bouton ABC de la barre d'outils).
