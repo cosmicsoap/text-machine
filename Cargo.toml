@@ -22,6 +22,7 @@ tm-io-markdown = { path = "crates/tm-io-markdown" }
 tm-io-docx = { path = "crates/tm-io-docx" }
 tm-export-pdf = { path = "crates/tm-export-pdf" }
 tm-dictee = { path = "crates/tm-dictee" }
+tm-correcteur = { path = "crates/tm-correcteur" }
 
 # Version publiée : sans les informations de débogage (le programme est
 # bien plus léger à télécharger ; il marche exactement pareil).

@@ -1,0 +1,33 @@
+# Essai complet du correcteur Grammalecte : télécharge la vraie extension
+# (7 Mo, depuis le site des extensions de Mozilla), l'installe, puis fait
+# tourner le correcteur sur une phrase pleine de fautes. Lancé seulement
+# quand le code du correcteur change (ou à la main, onglet « Actions »).
+name: Correcteur
+
+on:
+  pull_request:
+    paths:
+      - "crates/tm-correcteur/**"
+      - ".github/workflows/correcteur.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: correcteur-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  correcteur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer Grammalecte
+        env:
+          TM_CORRECTEUR_DOSSIER: ${{ runner.temp }}/correcteur
+        run: cargo test -p tm-correcteur --test vrai_correcteur -- --ignored --nocapture
+      - name: Corriger une phrase
+        run: node crates/tm-correcteur/tests/essai.js "${{ runner.temp }}/correcteur/correcteur.js"

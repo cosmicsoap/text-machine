@@ -1,0 +1,18 @@
+[package]
+name = "tm-correcteur"
+description = "Correcteur français Grammalecte (module téléchargé à la demande) pour Text Machine."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# Téléchargement, avec les mêmes réglages que la dictée et les mises à jour
+# de Tauri (chiffrement « ring », proxy du système).
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+# Empreinte SHA-256 : vérifie que le fichier téléchargé est le bon.
+sha2 = "0.10"
+# Le module est une archive .xpi (un .zip), comme les fichiers Word.
+zip = { version = "2", default-features = false, features = ["deflate"] }

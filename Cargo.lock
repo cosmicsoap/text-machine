@@ -5931,6 +5931,7 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tm-correcteur",
  "tm-dictee",
  "tm-export-pdf",
  "tm-io-docx",
@@ -6074,6 +6075,18 @@ name = "tinyvec"
 version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+
+[[package]]
+name = "tm-correcteur"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "zip 2.6.1",
+]
 
 [[package]]
 name = "tm-dictee"
