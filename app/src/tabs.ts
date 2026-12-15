@@ -6,7 +6,7 @@
 // état (le document, la sélection, l'historique) par celui de l'onglet.
 
 import { createDocument, type Editor, type JSONContent } from "@tiptap/core";
-import { EditorState } from "@tiptap/pm/state";
+import { EditorState, type Transaction } from "@tiptap/pm/state";
 import { POSTIT_TAB_DOC, isBoardDoc } from "./extensions/postits";
 
 /** Ce qui est enregistré (même forme que `Tab` dans tm-model). */
@@ -91,6 +91,25 @@ export class TabTree {
   documentOf(node: TabNode): JSONContent {
     if (node.id === this.activeId) return this.editor.state.doc.toJSON();
     return node.state ? node.state.doc.toJSON() : node.json;
+  }
+
+  /**
+   * Modifie les onglets qui ne sont pas affichés (l'onglet affiché passe par
+   * l'éditeur). `change` rend la transaction à appliquer, ou `null`. Chaque
+   * onglet garde son propre historique : la modification s'y annule (⌘Z).
+   * Rend le nombre d'onglets modifiés.
+   */
+  updateHidden(change: (state: EditorState) => Transaction | null): number {
+    let count = 0;
+    for (const { node } of this.flat()) {
+      if (node.id === this.activeId) continue;
+      const state = node.state ?? this.createState(node.json);
+      const tr = change(state);
+      if (!tr) continue;
+      node.state = state.apply(tr);
+      count++;
+    }
+    return count;
   }
 
   /** Tous les onglets dans l'ordre du panneau, avec leur niveau (0 = onglet). */
