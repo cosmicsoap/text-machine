@@ -204,19 +204,22 @@ export class Grammar {
         worker.onmessage = (e) => this.received(e.data);
         worker.onerror = (e) => console.error("Grammalecte :", e.message);
         this.worker = worker;
-        await new Promise<void>((resolve) => {
+        await new Promise<void>((resolve, reject) => {
           const first = (e: MessageEvent) => {
-            if (e.data?.type !== "ready") return;
-            worker.removeEventListener("message", first);
-            resolve();
+            if (e.data?.type === "ready") resolve();
+            else if (e.data?.type === "error") reject(new Error(e.data.message));
           };
-          worker.addEventListener("message", first);
+          worker.addEventListener("message", first, { once: true });
+          // Programme abîmé (installation incomplète…) : on n'attend pas pour rien.
+          worker.addEventListener("error", (e) => reject(new Error(e.message)), { once: true });
           worker.postMessage({ type: "init", options: this.options() });
         });
         this.ready = true;
         this.schedule();
       } catch (e) {
         console.error("Grammalecte :", e);
+        this.worker?.terminate();
+        this.worker = null;
         this.starting = null;
       }
     })();
