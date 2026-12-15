@@ -3620,3 +3620,19 @@ body.link-modifier #editor .tiptap a[href] {
 .goals-dialog menu .left {
   margin-right: auto;
 }
+
+/* « Front matter » d'un fichier Markdown (propriétés YAML en haut d'une page
+   de wiki) : un bloc de code marqué comme tel. */
+#editor .tiptap pre:has(> code.language-front-matter) {
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+}
+
+#editor .tiptap pre:has(> code.language-front-matter)::before {
+  content: "Propriétés (front matter)";
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--ui-font, system-ui, sans-serif);
+  font-size: 11px;
+  color: var(--muted);
+}

@@ -331,7 +331,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Barre d'outils trop large | `toolbar-overflow.ts` | — |
 | Mac / Windows (raccourcis) | `platform.ts` | — |
 | Enregistrement, brouillon, récents | `main.ts` (« Fichiers ») | `src-tauri/src/session.rs`, `formats.rs` |
-| Markdown | — | `tm-io-markdown` |
+| Markdown | — | `tm-io-markdown` (`import_with_source` / `export_with_source` : les blocs inchangés gardent leur texte d'origine, retenu par `SOURCES` dans `src-tauri/src/formats.rs`) |
 | Export PDF | `main.ts` (`exportPdf`, et `writeScreenPdf` pour « tel qu'à l'écran ») | `tm-export-pdf` (`source.rs` : document → Typst), `src-tauri/src/pdf.rs` |
 | Guide intégré | `main.ts` (« Guide intégré ») | `src-tauri/src/guide.rs`, `docs/guide.md`, `CHANGELOG.md` |
 | Mises à jour automatiques | `updates.ts` | `tauri.conf.json`, `.github/workflows/applications.yml` |

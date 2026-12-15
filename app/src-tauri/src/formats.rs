@@ -8,16 +8,30 @@
 //! - `.md` / `.markdown` : Markdown, lu et écrit (sans couleurs ni polices).
 //!   Les images sont enregistrées à côté, dans un dossier
 //!   « <nom>_images », comme le font les autres éditeurs Markdown.
+//!   Les blocs qui n'ont pas changé depuis l'ouverture sont réécrits mot pour
+//!   mot (voir `SOURCES`) : un wiki Markdown reste tel quel.
 //! - `.txt` : texte brut.
 //! - `.tmd` : ancien format de Text Machine, encore lu et écrit (il sert
 //!   aussi au brouillon, car il garde tout sans aucune perte).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use base64::Engine;
 
 use tm_io_native::NativeFile;
 use tm_model::{PageSetup, StyleSheet};
+
+/// Texte d'origine de chaque fichier Markdown ouvert (par chemin) : à
+/// l'enregistrement, les blocs inchangés reprennent leur texte exact.
+static SOURCES: Mutex<BTreeMap<String, tm_io_markdown::Source>> = Mutex::new(BTreeMap::new());
+
+fn remember_source(path: &str, source: tm_io_markdown::Source) {
+    if let Ok(mut sources) = SOURCES.lock() {
+        sources.insert(path.to_string(), source);
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -56,7 +70,8 @@ pub fn read(path: &str) -> Result<NativeFile, String> {
             let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
             let text = String::from_utf8_lossy(&bytes);
             let document = if Format::of(path) == Format::Markdown {
-                let mut doc = tm_io_markdown::import(&text);
+                let (mut doc, source) = tm_io_markdown::import_with_source(&text);
+                remember_source(path, source);
                 load_images(path, &mut doc);
                 doc
             } else {
@@ -82,7 +97,15 @@ pub fn write(path: &str, file: &NativeFile) -> Result<(), String> {
         Format::Markdown => {
             let mut doc = file.flattened();
             save_images(path, &mut doc)?;
-            tm_io_markdown::export(&doc).into_bytes()
+            let source = SOURCES
+                .lock()
+                .ok()
+                .and_then(|s| s.get(path).cloned())
+                .unwrap_or_default();
+            let text = tm_io_markdown::export_with_source(&doc, &source);
+            // Ce qui vient d'être écrit devient le nouveau texte d'origine.
+            remember_source(path, tm_io_markdown::import_with_source(&text).1);
+            text.into_bytes()
         }
         Format::Text => tm_io_markdown::export_plain_text(&file.flattened()).into_bytes(),
         Format::Native => return tm_io_native::save(path, file).map_err(|e| e.to_string()),
@@ -231,6 +254,24 @@ mod tests {
             std::fs::remove_file(&path).ok();
             assert_eq!(back.tabs, file.tabs, "format {ext}");
         }
+    }
+
+    #[test]
+    fn markdown_reecrit_a_l_identique() {
+        let original = "---\ntitre: Essai\n---\n\n# Page\n\n* un\n* deux\n\n| A | B |\n|:--|--:|\n| 1 | 2 |\n\n> [!note] Titre\n> suite\n";
+        let dir = std::env::temp_dir().join(format!("tm-wiki-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("page.md").to_string_lossy().into_owned();
+        std::fs::write(&path, original).unwrap();
+        let mut file = read(&path).unwrap();
+        write(&path, &file).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+        // Un paragraphe ajouté : le reste ne bouge pas.
+        file.tabs[0].document.content.push(Block::paragraph("Fin"));
+        write(&path, &file).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+        assert_eq!(text, format!("{original}\nFin\n"));
     }
 
     #[test]

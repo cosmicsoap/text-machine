@@ -255,7 +255,7 @@ Text Machine enregistre tout seul, quelques instants après chaque modification.
 ## Formats
 
 - **Word (.docx)** : le format conseillé, qui garde presque tout (styles, onglets, notes, suggestions, en-têtes).
-- **Markdown (.md)** : du texte simple, lisible partout ; les couleurs, polices et styles ne sont pas gardés. Les images sont rangées dans un dossier à côté.
+- **Markdown (.md)** : du texte simple, lisible partout ; les couleurs, polices et styles ne sont pas gardés. Les images sont rangées dans un dossier à côté. Text Machine respecte les fichiers Markdown écrits ailleurs (un wiki, Obsidian…) : à l'enregistrement, les passages que vous n'avez pas touchés sont réécrits exactement comme avant (puces `*`, alignement des tableaux, « callouts » `> [!note]`, lignes vides…). Les propriétés en haut du fichier (le « front matter », entre deux `---`) s'affichent dans un cadre « Propriétés » que vous pouvez modifier.
 - **Texte brut (.txt)** : le texte seul.
 
 **Fichier > Exporter** crée une copie (PDF, Word, Markdown, texte) sans changer le fichier ouvert. **Fichier > Imprimer…** (⌘P) passe par l'impression de l'ordinateur.
