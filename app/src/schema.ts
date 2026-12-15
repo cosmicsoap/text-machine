@@ -12,6 +12,7 @@ import Superscript from "@tiptap/extension-superscript";
 import { TaskList, TaskItem } from "@tiptap/extension-list";
 import { TableKit } from "@tiptap/extension-table";
 import Image from "@tiptap/extension-image";
+import { TmLink } from "./extensions/link";
 import { PageBreak } from "./extensions/pagination";
 import { ParagraphFormat } from "./extensions/paragraph-format";
 import { CharStyle, CustomParagraphStyle, FontWeight } from "./extensions/custom-styles";
@@ -26,9 +27,10 @@ export function documentExtensions(options: { pageOf?: TocOptions["pageOf"] } = 
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4] },
-      // Un clic sur un lien ne doit pas quitter l'éditeur.
-      link: { openOnClick: false, autolink: true, defaultProtocol: "https" },
+      // Remplacé par TmLink (étiquettes, liens vers des fichiers).
+      link: false,
     }),
+    TmLink,
     // Police, taille, couleur du texte (lineHeight se règle par paragraphe).
     TextStyleKit.configure({ lineHeight: false }),
     Highlight.configure({ multicolor: true }),

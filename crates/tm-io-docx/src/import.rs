@@ -586,15 +586,29 @@ impl Reader {
                 let href = data["rid"]
                     .as_str()
                     .and_then(|rid| self.links.get(rid).cloned())
-                    .or_else(|| data["link"].as_str().map(|a| format!("#{a}")));
+                    .or_else(|| {
+                        data["anchor"]
+                            .as_str()
+                            .or(data["link"].as_str())
+                            // Signets cachés de Word (« _Toc… » de la table
+                            // des matières) : pas des liens pour nous.
+                            .filter(|a| !a.starts_with('_'))
+                            .map(|a| format!("#{a}"))
+                    });
                 let mut marks = marks.to_vec();
+                let linked = href.is_some();
                 if let Some(href) = href {
                     marks.push(Mark::Link {
-                        attrs: LinkAttrs { href },
+                        attrs: LinkAttrs { href, chip: None },
                     });
                 }
+                let start = inlines.len();
                 for c in data["children"].as_array().into_iter().flatten() {
                     self.paragraph_child(c, &marks, inlines, pieces);
+                }
+                if linked {
+                    let start = start.min(inlines.len());
+                    chip_from_shading(&mut inlines[start..]);
                 }
             }
             Some("commentRangeStart") => {
@@ -1189,6 +1203,38 @@ fn build_list(run: &mut Vec<(usize, bool, Block)>, pos: &mut usize, level: usize
 }
 
 /// `C0392B` → `#c0392b` ; `auto` → rien.
+/// Lien sur fond coloré (écrit ainsi par Text Machine) : une étiquette.
+/// Le fond devient la couleur de l'étiquette au lieu d'un surlignage.
+fn chip_from_shading(inlines: &mut [Inline]) {
+    let fill = |marks: &[Mark]| {
+        marks.iter().find_map(|m| match m {
+            Mark::Highlight { attrs } => attrs.color.clone(),
+            _ => None,
+        })
+    };
+    let mut color: Option<String> = None;
+    for inline in inlines.iter() {
+        if let Inline::Text { marks, .. } = inline {
+            match (fill(marks), &color) {
+                (None, _) => return,
+                (Some(c), Some(prev)) if &c != prev => return,
+                (Some(c), _) => color = Some(c),
+            }
+        }
+    }
+    let Some(color) = color else { return };
+    for inline in inlines.iter_mut() {
+        if let Inline::Text { marks, .. } = inline {
+            marks.retain(|m| !matches!(m, Mark::Highlight { .. }));
+            for m in marks.iter_mut() {
+                if let Mark::Link { attrs } = m {
+                    attrs.chip = Some(color.clone());
+                }
+            }
+        }
+    }
+}
+
 fn css_color(value: &str) -> Option<String> {
     (value.len() == 6 && value.chars().all(|c| c.is_ascii_hexdigit()))
         .then(|| format!("#{}", value.to_lowercase()))

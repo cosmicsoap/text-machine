@@ -25,6 +25,8 @@ use tm_model::{
 
 const TOC_START: &str = "<!-- text-machine:sommaire -->";
 const TOC_END: &str = "<!-- /text-machine:sommaire -->";
+/// Titre d'un lien affiché comme une étiquette : `[texte](cible "étiquette #aecbfa")`.
+const CHIP_TITLE: &str = "étiquette ";
 
 thread_local! {
     /// Pendant un export : le texte des notes, dans l'ordre des appels.
@@ -373,8 +375,11 @@ fn styled_markdown(text: &str, marks: &[Mark]) -> String {
         s = format!("**{s}**");
     }
     if let Some(Mark::Link { attrs }) = marks.iter().find(|m| matches!(m, Mark::Link { .. })) {
+        let chip = tm_model::links::chip_color(attrs.chip.as_deref())
+            .map(|c| format!(" \"{CHIP_TITLE}{c}\""))
+            .unwrap_or_default();
         s = format!(
-            "[{s}]({})",
+            "[{s}]({}{chip})",
             attrs.href.replace(' ', "%20").replace(')', "%29")
         );
     }
@@ -774,9 +779,15 @@ impl Builder {
                 Tag::Emphasis => self.marks.push(Mark::Italic),
                 Tag::Strong => self.marks.push(Mark::Bold),
                 Tag::Strikethrough => self.marks.push(Mark::Strike),
-                Tag::Link { dest_url, .. } => self.marks.push(Mark::Link {
+                Tag::Link {
+                    dest_url, title, ..
+                } => self.marks.push(Mark::Link {
                     attrs: LinkAttrs {
                         href: dest_url.to_string(),
+                        // Étiquette : sa couleur est rangée dans le titre du lien.
+                        chip: title
+                            .strip_prefix(CHIP_TITLE)
+                            .and_then(|c| tm_model::links::chip_color(Some(c))),
                     },
                 }),
                 Tag::Image { dest_url, .. } => {
@@ -954,6 +965,29 @@ let x = 1;
         let doc = import(SAMPLE);
         let md = export(&doc);
         assert_eq!(md, SAMPLE);
+    }
+
+    #[test]
+    fn liens_internes_et_etiquettes() {
+        let md = "Voir [Chapitre 2](#chapitre-2), [notes](../notes/mes%20notes.md) et [à faire](#a-faire \"étiquette #aecbfa\").\n";
+        let doc = import(md);
+        let links: Vec<&LinkAttrs> = match &doc.content[0] {
+            Block::Paragraph { content, .. } => content
+                .iter()
+                .filter_map(|i| match i {
+                    Inline::Text { marks, .. } => marks.iter().find_map(|m| match m {
+                        Mark::Link { attrs } => Some(attrs),
+                        _ => None,
+                    }),
+                    _ => None,
+                })
+                .collect(),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(links[0].href, "#chapitre-2");
+        assert_eq!(links[1].href, "../notes/mes%20notes.md");
+        assert_eq!(links[2].chip.as_deref(), Some("#aecbfa"));
+        assert_eq!(export(&doc), md);
     }
 
     #[test]

@@ -97,6 +97,8 @@ import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
 import { Dictation, DICTATION_SHORTCUT } from "./dictation";
 import { initSounds, soundsEnabled, setSoundsEnabled, soundsBell, setSoundsBell, soundsVolume, setSoundsVolume, VOLUME_LEVELS } from "./sounds";
+import { Links, normalizeTyped, anchorHref, relativePath, linkKind, baseName } from "./links";
+import { LinkCheck, CHIP_COLORS, chipColor, chipInk } from "./extensions/link";
 import { initTheme, setTheme, themeChoice, keepPageLight, setKeepPageLight, THEME_LABELS } from "./theme";
 
 // Mode sombre : appliqué tout de suite, avant de dessiner l'éditeur.
@@ -189,6 +191,7 @@ let marginsView: MarginsView | null = null;
 let compare: CompareView | null = null;
 let commentsView: CommentsView | null = null;
 let focusMode: FocusMode | null = null;
+let links: Links | null = null;
 
 /** Numéro de page d'une position (tables des matières), null sans pages. */
 function pageOf(ed: Editor, pos: number): number | null {
@@ -214,6 +217,7 @@ const editor = new Editor({
     ...documentExtensions({ pageOf }),
     Suggestions.configure({ isOn: () => suggesting, author: () => authorName, level: () => revisionLevel }),
     CommentFocus,
+    LinkCheck.configure({ isBroken: (href) => links?.isBroken(href) ?? false }),
     FocusParagraph.configure({ isOn: () => !!focusMode?.on && focusMode.paragraph }),
     Search,
     Pagination.configure({
@@ -253,10 +257,18 @@ const editor = new Editor({
   onTransaction: () => {
     refreshToolbar();
     refreshChangeBubble();
+    links?.refreshBubble();
     focusMode?.update();
   },
-  onBlur: () => window.setTimeout(refreshChangeBubble, 0),
-  onFocus: () => refreshChangeBubble(),
+  onBlur: () =>
+    window.setTimeout(() => {
+      refreshChangeBubble();
+      links?.refreshBubble();
+    }, 0),
+  onFocus: () => {
+    refreshChangeBubble();
+    links?.refreshBubble();
+  },
 });
 
 /**
@@ -278,12 +290,25 @@ const tabs = new TabTree(
     $("#desk").scrollTop = 0;
     compare?.showTab();
     commentsView?.schedule();
+    links?.recheck();
   },
   () => {
     markDirty();
     renderPanel();
+    // Un onglet renommé : les liens vers lui changent peut-être d'état.
+    links?.recheck();
   },
 );
+
+// Liens : bulle sous le lien, ⌘ + clic, bouton « Retour » (links.ts).
+links = new Links({
+  editor,
+  tabs,
+  currentPath: () => currentPath,
+  openDocument: (path) => openPath(path),
+  editLink: () => openLinkDialog(),
+  isBusy: () => busy,
+});
 // --- Panneau de gauche : onglets et plan ------------------------------------------
 
 const sidePanel = $<HTMLElement>("#side-panel");
@@ -1421,6 +1446,7 @@ function loadFile(file: NativeFile, path: string | null) {
   setSaveStatus(path ? savedLabel(path) : "");
   updateCounts();
   renderPanel();
+  links?.documentChanged();
 }
 
 async function openPath(path: string) {
@@ -2302,9 +2328,123 @@ highlightColor.addEventListener("change", () =>
   chain().setHighlight({ color: highlightColor.value }).run(),
 );
 
-// Liens : une petite fenêtre pour saisir l'adresse.
+// Liens : une petite fenêtre pour saisir l'adresse, ou choisir un onglet,
+// un titre, un autre document ; et, si l'on veut, l'afficher comme une
+// étiquette colorée. Ce que fait un clic sur un lien est dans links.ts.
+const linkTarget = $<HTMLSelectElement>("#link-target");
+const linkHint = $<HTMLElement>("#link-hint");
+const linkChip = $<HTMLInputElement>("#link-chip");
+const linkColors = $<HTMLElement>("#link-colors");
+let linkChipColor = chipColor(prefs.get("chipColor", "")) ?? CHIP_COLORS[6][0];
+/** Texte du lien si rien n'est sélectionné : nom de l'onglet, du titre, du fichier. */
+let linkLabel = "";
+
+function renderChipColors() {
+  linkColors.replaceChildren();
+  for (const [color, name] of CHIP_COLORS) {
+    const swatch = document.createElement("button");
+    swatch.type = "button";
+    swatch.className = "chip-swatch";
+    swatch.title = name;
+    swatch.dataset.color = color;
+    swatch.setAttribute("role", "radio");
+    swatch.style.setProperty("--chip", color);
+    swatch.style.setProperty("--chip-ink", chipInk(color));
+    swatch.textContent = "a";
+    swatch.addEventListener("click", () => setLinkChipColor(color));
+    linkColors.append(swatch);
+  }
+  const custom = document.createElement("input");
+  custom.type = "color";
+  custom.className = "chip-custom";
+  custom.title = "Autre couleur";
+  custom.value = linkChipColor;
+  custom.addEventListener("input", () => setLinkChipColor(custom.value));
+  linkColors.append(custom);
+  markLinkChip();
+}
+
+function setLinkChipColor(color: string) {
+  linkChipColor = chipColor(color) ?? linkChipColor;
+  linkChip.checked = true;
+  markLinkChip();
+}
+
+function markLinkChip() {
+  for (const swatch of linkColors.querySelectorAll<HTMLElement>(".chip-swatch")) {
+    swatch.setAttribute("aria-checked", String(swatch.dataset.color === linkChipColor));
+  }
+  linkColors.classList.toggle("off", !linkChip.checked);
+  const custom = linkColors.querySelector<HTMLInputElement>(".chip-custom");
+  if (custom && custom.value !== linkChipColor) custom.value = linkChipColor;
+}
+linkChip.addEventListener("change", markLinkChip);
+
+/** Liste « Aller à un onglet ou un titre… » : onglets et titres du document. */
+function renderLinkTargets() {
+  linkTarget.replaceChildren(new Option("Aller à un onglet ou un titre…", ""));
+  const several = tabs.count() > 1;
+  for (const t of links?.targets() ?? []) {
+    if (!t.title || (t.kind === "tab" && !several)) continue;
+    const pad = "\u00a0\u00a0\u00a0".repeat(t.kind === "tab" ? t.level : (several ? t.level : t.level - 1));
+    const label = t.kind === "tab" ? `${pad}▸ Onglet « ${t.title} »` : `${pad}${t.title}`;
+    const option = new Option(label, anchorHref(t.title));
+    option.dataset.title = t.title;
+    linkTarget.append(option);
+  }
+  linkTarget.disabled = linkTarget.options.length === 1;
+}
+
+/** Sous l'adresse : où mène le lien, en mots. */
+function refreshLinkHint() {
+  const href = normalizeTyped(linkUrl.value);
+  if (!href) {
+    linkHint.textContent = "Une adresse web, un onglet ou un titre de ce document, ou un autre document.";
+    linkHint.classList.remove("warning");
+    return;
+  }
+  const info = links!.describe(href);
+  const kind = linkKind(href);
+  const what = kind === "web" ? "Page web" : kind === "anchor" ? "Dans ce document" : "Document";
+  linkHint.textContent = info.broken ? `${what} : ${info.text} (introuvable)` : `${what} : ${info.text}`;
+  linkHint.classList.toggle("warning", info.broken);
+  if (kind === "file" && !currentPath && !/^([a-z]:[\\/]|[\\/])/i.test(href)) {
+    linkHint.textContent += " — enregistrez d'abord ce document pour que le lien fonctionne.";
+    linkHint.classList.add("warning");
+  }
+}
+
+linkUrl.addEventListener("input", () => {
+  linkLabel = "";
+  linkTarget.value = "";
+  refreshLinkHint();
+});
+linkTarget.addEventListener("change", () => {
+  const option = linkTarget.selectedOptions[0];
+  if (!option?.value) return;
+  linkUrl.value = option.value;
+  linkLabel = option.dataset.title ?? "";
+  refreshLinkHint();
+});
+$("#link-file").addEventListener("click", async () => {
+  const folder = currentPath ? currentPath.replace(/[\\/][^\\/]*$/, "") : saveFolder();
+  const path = await open({ multiple: false, defaultPath: folder || undefined, title: "Lien vers un document" });
+  if (typeof path !== "string") return;
+  linkUrl.value = relativePath(path, currentPath);
+  linkLabel = baseName(path).replace(/\.[^.]+$/, "");
+  linkTarget.value = "";
+  refreshLinkHint();
+});
+
 function openLinkDialog() {
-  linkUrl.value = editor.getAttributes("link").href ?? "";
+  const attrs = editor.getAttributes("link");
+  linkUrl.value = attrs.href ?? "";
+  linkLabel = "";
+  linkChip.checked = !!chipColor(attrs.chip);
+  if (linkChip.checked) linkChipColor = chipColor(attrs.chip)!;
+  renderChipColors();
+  renderLinkTargets();
+  refreshLinkHint();
   linkDialog.returnValue = "";
   linkDialog.showModal();
   linkUrl.select();
@@ -2316,20 +2456,23 @@ linkDialog.addEventListener("close", () => setTimeout(applyLinkDialog));
 
 function applyLinkDialog() {
   const choice = linkDialog.returnValue;
-  let href = linkUrl.value.trim();
-  // « exemple.fr » devient « https://exemple.fr » ; mailto:, tel:… restent tels quels.
-  if (href && !/^[a-z][a-z0-9+.-]*:/i.test(href)) href = `https://${href}`;
+  // « exemple.fr » devient « https://exemple.fr » ; un nom de fichier reste tel quel.
+  const href = normalizeTyped(linkUrl.value);
+  const chip = linkChip.checked ? chipColor(linkChipColor) : null;
+  if (chip) prefs.set("chipColor", chip);
   if (choice === "remove") {
     chain().extendMarkRange("link").unsetLink().run();
   } else if (choice === "ok" && href) {
+    const attrs = { href, chip } as { href: string };
     const { empty } = editor.state.selection;
     if (empty && !editor.isActive("link")) {
+      const text = linkLabel || href.replace(/^mailto:/i, "");
       chain()
-        .insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] })
+        .insertContent({ type: "text", text, marks: [{ type: "link", attrs }] })
         .unsetMark("link")
         .run();
     } else {
-      chain().extendMarkRange("link").setLink({ href }).run();
+      chain().extendMarkRange("link").setLink(attrs).run();
     }
   } else {
     editor.commands.focus();
@@ -2735,7 +2878,14 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("#change-bubbl
     else chain().rejectChange(from, to).run();
   });
 }
-desk.addEventListener("scroll", () => refreshChangeBubble(), { passive: true });
+desk.addEventListener(
+  "scroll",
+  () => {
+    refreshChangeBubble();
+    links?.refreshBubble();
+  },
+  { passive: true },
+);
 window.addEventListener("resize", () => {
   if (compare?.isOpen) setZoom(zoom);
   fitPanel();

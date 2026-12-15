@@ -14,13 +14,14 @@ pub use import::{import, open, Imported};
 
 use base64::Engine;
 use docx_rs::{
-    AbstractNumbering, AlignmentType, BreakType, Delete, Docx, Footer, Footnote, Header, Hyperlink,
-    HyperlinkType, IndentLevel, Insert, Level, LevelJc, LevelText, LineSpacing, LineSpacingType,
-    NumberFormat, Numbering, NumberingId, PageMargin, PageNum, PageOrientationType, Paragraph,
-    ParagraphBorder, ParagraphBorderPosition, ParagraphBorders, Pic, Run, RunFonts, Shading,
-    SpecialIndentType, Start, Style, StyleType, Table, TableCell, TableOfContents,
-    TableOfContentsItem, TableRow, VertAlignType,
+    AbstractNumbering, AlignmentType, BookmarkStart, BreakType, Delete, Docx, Footer, Footnote,
+    Header, Hyperlink, HyperlinkType, IndentLevel, Insert, Level, LevelJc, LevelText, LineSpacing,
+    LineSpacingType, NumberFormat, Numbering, NumberingId, PageMargin, PageNum,
+    PageOrientationType, Paragraph, ParagraphBorder, ParagraphBorderPosition, ParagraphBorders,
+    ParagraphChild, Pic, Run, RunFonts, Shading, SpecialIndentType, Start, Style, StyleType, Table,
+    TableCell, TableOfContents, TableOfContentsItem, TableRow, VertAlignType,
 };
+use tm_model::links;
 use tm_model::{
     Block, BlockStyle, Document, Inline, Mark, PageSetup, ParagraphStyle, StyleKind, StyleSheet,
 };
@@ -125,6 +126,8 @@ struct Writer {
     has_notes: bool,
     /// Commentaires dans la marge : début et fin de chaque plage.
     comments: comments::CommentWriter,
+    /// Signets déjà posés (un seul par nom : le premier titre l'emporte).
+    bookmarks: std::collections::HashSet<String>,
 }
 
 /// Espacement Word (vingtièmes de point) d'un style.
@@ -382,6 +385,7 @@ impl Writer {
             section: 0,
             has_notes: false,
             comments: comments::CommentWriter::default(),
+            bookmarks: Default::default(),
         }
     }
 
@@ -418,6 +422,7 @@ impl Writer {
                     ..ctx.clone()
                 };
                 let p = self.paragraph(&attrs.style, content, &inner).style(style);
+                let p = self.bookmark(p, &plain_text(content));
                 self.docx = std::mem::take(&mut self.docx).add_paragraph(p);
             }
             Block::TabTitle { attrs } => {
@@ -430,6 +435,7 @@ impl Writer {
                     .style(&style)
                     .page_break_before(!self.first)
                     .add_run(Run::new().add_text(&attrs.title));
+                let p = self.bookmark(p, &attrs.title);
                 self.docx = std::mem::take(&mut self.docx).add_paragraph(p);
             }
             Block::Blockquote { content } => {
@@ -572,6 +578,23 @@ impl Writer {
         }
     }
 
+    /// Pose sur un titre (ou un titre d'onglet) le signet que visent les
+    /// liens `#…` (voir `tm_model::links`).
+    fn bookmark(&mut self, p: Paragraph, title: &str) -> Paragraph {
+        let name = links::bookmark_name(title);
+        if name.len() <= links::BOOKMARK_PREFIX.len() || !self.bookmarks.insert(name.clone()) {
+            return p;
+        }
+        // Les numéros des commentaires et des signets sont indépendants.
+        let id = 9000 + self.bookmarks.len();
+        let mut p = p;
+        p.children.insert(
+            0,
+            ParagraphChild::BookmarkStart(BookmarkStart::new(id, name)),
+        );
+        p.add_bookmark_end(id)
+    }
+
     fn paragraph(&mut self, style: &BlockStyle, content: &[Inline], ctx: &Ctx) -> Paragraph {
         let mut p = Paragraph::new();
         if let Some((id, level)) = ctx.list {
@@ -659,6 +682,13 @@ impl Writer {
             Mark::Link { attrs } => Some(attrs.href.clone()),
             _ => None,
         }) {
+            // Lien vers un titre ou un onglet : vers son signet Word.
+            Some(href) if href.starts_with('#') => match links::bookmark_of_href(&href) {
+                Some(name) => {
+                    p.add_hyperlink(Hyperlink::new(name, HyperlinkType::Anchor).add_run(run))
+                }
+                None => p.add_run(run),
+            },
             Some(href) => {
                 p.add_hyperlink(Hyperlink::new(href, HyperlinkType::External).add_run(run))
             }
@@ -716,7 +746,13 @@ impl Writer {
                 Mark::Underline => run.underline("single"),
                 Mark::Strike => run.strike(),
                 Mark::Code => run.fonts(fonts("Courier New")),
-                Mark::Link { .. } => run.color("1155CC").underline("single"),
+                Mark::Link { attrs } => match links::chip_color(attrs.chip.as_deref()) {
+                    // Étiquette : fond coloré, sans soulignement.
+                    Some(bg) => run
+                        .color(links::chip_ink(&bg).trim_start_matches('#'))
+                        .shading(Shading::new().fill(bg.trim_start_matches('#').to_uppercase())),
+                    None => run.color("1155CC").underline("single"),
+                },
                 Mark::CharStyle { .. }
                 | Mark::Insertion { .. }
                 | Mark::Deletion { .. }
@@ -921,6 +957,19 @@ fn points(size: &str) -> Option<f64> {
     }
 }
 
+/// Le texte d'un titre, sans mise en forme.
+fn plain_text(content: &[Inline]) -> String {
+    content
+        .iter()
+        .filter_map(|i| match i {
+            Inline::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1037,6 +1086,62 @@ mod import_tests {
         });
         doc.content.push(Block::HorizontalRule);
         doc
+    }
+
+    #[test]
+    fn liens_vers_un_titre_et_etiquettes() {
+        let link = |text: &str, href: &str, chip: Option<&str>| Inline::Text {
+            text: text.into(),
+            marks: vec![Mark::Link {
+                attrs: tm_model::LinkAttrs {
+                    href: href.into(),
+                    chip: chip.map(str::to_string),
+                },
+            }],
+        };
+        let doc = Document {
+            content: vec![
+                Block::Paragraph {
+                    attrs: Default::default(),
+                    content: vec![
+                        link("vers le départ", "#le-départ", None),
+                        link("à faire", "notes.md", Some("#aecbfa")),
+                    ],
+                },
+                Block::Heading {
+                    attrs: tm_model::HeadingAttrs {
+                        level: 2,
+                        style: Default::default(),
+                    },
+                    content: vec![Inline::Text {
+                        text: "Le départ".into(),
+                        marks: vec![],
+                    }],
+                },
+            ],
+        };
+        let bytes = export(&doc, &PageSetup::default(), &StyleSheet::default()).unwrap();
+        let xml = tests::document_xml(&bytes);
+        assert!(xml.contains(r#"w:anchor="tm_ledepart""#), "{xml}");
+        assert!(xml.contains(r#"w:name="tm_ledepart""#), "{xml}");
+        let (back, _, _) = import(&bytes).unwrap();
+        let Block::Paragraph { content, .. } = &back.content[0] else {
+            panic!("{back:?}")
+        };
+        let attrs: Vec<&tm_model::LinkAttrs> = content
+            .iter()
+            .filter_map(|i| match i {
+                Inline::Text { marks, .. } => marks.iter().find_map(|m| match m {
+                    Mark::Link { attrs } => Some(attrs),
+                    _ => None,
+                }),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(attrs[0].href, "#tm_ledepart");
+        assert!(links::anchor_matches(&attrs[0].href, "Le départ"));
+        assert_eq!(attrs[1].href, "notes.md");
+        assert_eq!(attrs[1].chip.as_deref(), Some("#aecbfa"));
     }
 
     #[test]
@@ -1356,8 +1461,13 @@ mod import_tests {
         };
         assert!(content.iter().any(|i| matches!(i, Inline::Text { text, marks }
             if text == "ma note" && marks.contains(&Mark::Annotation) && marks.contains(&Mark::Italic))), "{content:?}");
-        assert!(content.iter().any(|i| matches!(i, Inline::Text { text, marks }
-            if text == "Texte " && !marks.contains(&Mark::Annotation))), "{content:?}");
+        assert!(
+            content
+                .iter()
+                .any(|i| matches!(i, Inline::Text { text, marks }
+            if text == "Texte " && !marks.contains(&Mark::Annotation))),
+            "{content:?}"
+        );
     }
 
     fn commented(text: &str, attrs: &tm_model::CommentAttrs) -> Inline {

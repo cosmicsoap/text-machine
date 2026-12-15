@@ -44,7 +44,10 @@ fn le_texte_ne_peut_pas_casser_la_source() {
     let nasty = r#"#set page(width: 1pt) ] [ } { \ " <a> @b $x$ *g* _i_ `c` // /* = - + 1. ~ "#;
     let marks = vec![
         Mark::Link {
-            attrs: tm_model::LinkAttrs { href: nasty.into() },
+            attrs: tm_model::LinkAttrs {
+                href: nasty.into(),
+                chip: None,
+            },
         },
         Mark::TextStyle {
             attrs: tm_model::TextStyleAttrs {
@@ -108,5 +111,49 @@ fn document_vide() {
     );
     assert!(pdf.starts_with(b"%PDF-"));
     let pdf = pdf_of(&[], &PageSetup::default(), &StyleSheet::default());
+    assert!(pdf.starts_with(b"%PDF-"));
+}
+
+#[test]
+fn liens_vers_un_onglet_un_titre_et_etiquettes() {
+    let link = |text: &str, href: &str, chip: Option<&str>| Inline::Text {
+        text: text.into(),
+        marks: vec![Mark::Link {
+            attrs: tm_model::LinkAttrs {
+                href: href.into(),
+                chip: chip.map(str::to_string),
+            },
+        }],
+    };
+    let first = Document::new(vec![Block::Paragraph {
+        attrs: Default::default(),
+        content: vec![
+            link("au départ", "#le-départ", None),
+            link("onglet", "#annexes", None),
+            link("perdu", "#nulle-part", None),
+            link("à faire", "https://exemple.fr", Some("#aecbfa")),
+        ],
+    }]);
+    let second = Document::new(vec![Block::heading(2, "Le départ")]);
+    let tab = |title: &str, document: Document| Tab {
+        id: String::new(),
+        title: title.into(),
+        document,
+        children: vec![],
+    };
+    let tabs = vec![tab("Roman", first), tab("Annexes", second)];
+    let page = PageSetup::default();
+    let styles = StyleSheet::default();
+    let src = source::build(&tabs, &page, &styles, "Essai");
+    assert!(src.main.contains("#link(<tm-h-0>)"), "{}", src.main);
+    assert!(src.main.contains("#link(<tm-t-1>)"), "{}", src.main);
+    assert!(src.main.contains("<tm-t-1>]"), "{}", src.main);
+    assert!(!src.main.contains("nulle"), "{}", src.main);
+    assert!(
+        src.main.contains("#box(fill: rgb(\"#aecbfa\")"),
+        "{}",
+        src.main
+    );
+    let pdf = pdf_of(&tabs, &page, &styles);
     assert!(pdf.starts_with(b"%PDF-"));
 }

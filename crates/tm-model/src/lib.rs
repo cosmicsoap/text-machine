@@ -25,6 +25,7 @@
 use serde::{Deserialize, Serialize};
 
 pub mod annotations;
+pub mod links;
 
 /// Un document complet : une suite de blocs.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -394,6 +395,10 @@ pub struct CharStyleAttrs {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LinkAttrs {
     pub href: String,
+    /// Lien affiché comme une étiquette (façon Gmail) : sa couleur de fond,
+    /// `#rrggbb`. Voir [`links::chip_ink`] pour la couleur du texte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chip: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]

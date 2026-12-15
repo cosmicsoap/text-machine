@@ -18,6 +18,7 @@
 use std::fmt::Write as _;
 
 use base64::Engine as _;
+use tm_model::links;
 use tm_model::{
     Block, BlockStyle, CellAttrs, Inline, Mark, PageSetup, ParagraphStyle, StyleKind, StyleSheet,
     Tab, MAX_TAB_LEVEL,
@@ -67,6 +68,18 @@ pub fn build(tabs: &[Tab], page: &PageSetup, styles: &StyleSheet, title: &str) -
     let mut flat = Vec::new();
     flatten(tabs, 0, &mut flat);
     let several = flat.len() > 1;
+    // Cibles des liens `#…` : titres d'onglet (s'ils sont imprimés) et
+    // titres, dans l'ordre du document, avec leur étiquette Typst.
+    let mut count = 0;
+    for (i, (_, tab)) in flat.iter().enumerate() {
+        if several {
+            w.anchors.push((tab.title.clone(), format!("tm-t-{i}")));
+        }
+        for (_, text) in collect_headings(&tab.document.content) {
+            w.anchors.push((text, format!("tm-h-{count}")));
+            count += 1;
+        }
+    }
     for (i, (depth, tab)) in flat.iter().enumerate() {
         if i > 0 {
             w.out.push_str("#pagebreak(weak: true)\n");
@@ -75,7 +88,7 @@ pub fn build(tabs: &[Tab], page: &PageSetup, styles: &StyleSheet, title: &str) -
         w.toc = collect_headings(&tab.document.content);
         w.toc_offset = w.heading_count;
         if several {
-            w.tab_title(*depth, &tab.title);
+            w.tab_title(*depth, &tab.title, Some(format!("tm-t-{i}")));
         }
         let ctx = Ctx::root(styles);
         for block in &tab.document.content {
@@ -174,6 +187,8 @@ struct Writer<'a> {
     toc_offset: usize,
     /// Nombre de titres déjà écrits : chacun a l'étiquette `<tm-h-N>`.
     heading_count: usize,
+    /// Titres et onglets que visent les liens `#…` : (texte, étiquette).
+    anchors: Vec<(String, String)>,
 }
 
 impl<'a> Writer<'a> {
@@ -185,6 +200,7 @@ impl<'a> Writer<'a> {
             toc: Vec::new(),
             toc_offset: 0,
             heading_count: 0,
+            anchors: Vec::new(),
         }
     }
 
@@ -307,7 +323,7 @@ impl<'a> Writer<'a> {
 
     /// Titre d'un onglet (export de tous les onglets) : comme un titre de
     /// niveau 1 (onglet), 2 (sous-onglet) ou 3, en gras.
-    fn tab_title(&mut self, depth: u8, title: &str) {
+    fn tab_title(&mut self, depth: u8, title: &str, label: Option<String>) {
         let level = depth + 1;
         let style = self.styles.heading(level).clone();
         let ctx = Ctx::root(self.styles);
@@ -322,7 +338,7 @@ impl<'a> Writer<'a> {
             &ctx,
             Some(level),
             true,
-            None,
+            label,
         );
     }
 
@@ -342,7 +358,7 @@ impl<'a> Writer<'a> {
             }
             Block::Heading { attrs, content } => {
                 let style = self.styles.heading(attrs.level).clone();
-                let label = self.heading_count;
+                let label = format!("tm-h-{}", self.heading_count);
                 self.heading_count += 1;
                 self.paragraph(
                     &style,
@@ -412,7 +428,7 @@ impl<'a> Writer<'a> {
                 }
             }
             Block::TabTitle { attrs } => {
-                self.tab_title(attrs.level.saturating_sub(1), &attrs.title)
+                self.tab_title(attrs.level.saturating_sub(1), &attrs.title, None)
             }
             Block::Image { attrs } => self.image(&attrs.src, attrs.width),
             Block::TableOfContents => self.table_of_contents(),
@@ -430,7 +446,7 @@ impl<'a> Writer<'a> {
         ctx: &Ctx,
         heading: Option<u8>,
         explicit: bool,
-        label: Option<usize>,
+        label: Option<String>,
     ) {
         let (above, below) = if ctx.in_cell {
             (0.0, 0.0)
@@ -509,8 +525,8 @@ impl<'a> Writer<'a> {
         self.inlines(content, base.transform.as_deref());
         if heading.is_some() {
             self.out.push(']');
-            if let Some(n) = label {
-                let _ = write!(self.out, " <tm-h-{n}>");
+            if let Some(label) = label {
+                let _ = write!(self.out, " <{label}>");
             }
         }
         self.out.push_str("]\n");
@@ -530,7 +546,8 @@ impl<'a> Writer<'a> {
         for (i, inline) in content.iter().enumerate() {
             match inline {
                 Inline::Text { text, marks } => {
-                    let props = CharProps::from_marks(self.styles, marks);
+                    let mut props = CharProps::from_marks(self.styles, marks);
+                    props.link = props.link.take().and_then(|href| self.link_target(&href));
                     let tr = props.transform.as_deref().or(transform);
                     let shown = apply_transform(text, tr, &mut word_start);
                     self.out
@@ -554,6 +571,18 @@ impl<'a> Writer<'a> {
                 }
             }
         }
+    }
+
+    /// Où mène un lien, en Typst : une adresse, ou l'étiquette du titre visé
+    /// par un lien `#…` (aucun lien si ce titre n'existe pas).
+    fn link_target(&self, href: &str) -> Option<String> {
+        if !href.starts_with('#') {
+            return Some(string(href));
+        }
+        self.anchors
+            .iter()
+            .find(|(title, _)| links::anchor_matches(href, title))
+            .map(|(_, label)| format!("<{label}>"))
     }
 
     /// Liste à puces (`start` vide) ou numérotée.
@@ -816,7 +845,10 @@ struct CharProps {
     highlight: Option<String>,
     smallcaps: bool,
     script: Option<&'static str>,
+    /// Adresse brute (`from_marks`), puis cible Typst (`link_target`).
     link: Option<String>,
+    /// Lien en étiquette : couleur de fond.
+    chip: Option<String>,
     transform: Option<String>,
 }
 
@@ -895,8 +927,16 @@ impl CharProps {
                 }
                 Mark::Link { attrs } => {
                     p.link = Some(attrs.href.clone());
-                    link_fill = Some(LINK.to_string());
-                    p.underline = Some(None);
+                    match links::chip_color(attrs.chip.as_deref()) {
+                        Some(bg) => {
+                            link_fill = Some(links::chip_ink(&bg).to_string());
+                            p.chip = Some(bg);
+                        }
+                        None => {
+                            link_fill = Some(LINK.to_string());
+                            p.underline = Some(None);
+                        }
+                    }
                 }
                 Mark::TextStyle { attrs } => {
                     if let Some(f) = attrs
@@ -1019,8 +1059,15 @@ impl CharProps {
     /// et arguments.
     fn wrappers(&self) -> Vec<(&'static str, String)> {
         let mut w = Vec::new();
-        if let Some(href) = &self.link {
-            w.push(("link", string(href)));
+        if let Some(target) = &self.link {
+            w.push(("link", target.clone()));
+        }
+        if let Some(bg) = self.chip.as_deref().and_then(css_color) {
+            // Étiquette : fond arrondi, comme à l'écran.
+            w.push((
+                "box",
+                format!("fill: {bg}, inset: (x: 0.3em), outset: (y: 0.2em), radius: 0.25em"),
+            ));
         }
         if let Some(bg) = self.highlight.as_deref().and_then(css_color) {
             w.push(("highlight", format!("fill: {bg}")));
