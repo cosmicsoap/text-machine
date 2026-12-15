@@ -202,6 +202,7 @@ mod tests {
         let mut file = NativeFile::new(Document::new(vec![Block::paragraph("a")]));
         let mut sub = Tab::new("Sous-onglet", Document::new(vec![Block::paragraph("b")]));
         sub.id = "x".into();
+        sub.goal = Some(1500);
         file.tabs[0].children.push(sub);
         file.styles.heading1.bold = true;
         let back = from_str(&to_string(&file).unwrap()).unwrap();

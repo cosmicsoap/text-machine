@@ -15,6 +15,8 @@ export interface TabData {
   title: string;
   document: JSONContent;
   children?: TabData[];
+  /** Objectif de mots de l'onglet (absent = pas d'objectif). */
+  goal?: number;
 }
 
 export interface TabNode {
@@ -27,6 +29,8 @@ export interface TabNode {
   json: JSONContent;
   /** Sous-onglets affichés dans le panneau. */
   expanded: boolean;
+  /** Objectif de mots (0 = pas d'objectif). */
+  goal: number;
 }
 
 export const MAX_TAB_LEVEL = 3;
@@ -54,6 +58,7 @@ export class TabTree {
       state: null,
       json: data.document ?? EMPTY_DOC,
       expanded: true,
+      goal: data.goal && data.goal > 0 ? Math.round(data.goal) : 0,
     };
   }
 
@@ -84,6 +89,7 @@ export class TabTree {
         title: n.title,
         document: this.documentOf(n),
         children: walk(n.children),
+        ...(n.goal > 0 ? { goal: n.goal } : {}),
       }));
     return walk(this.roots);
   }
@@ -211,6 +217,14 @@ export class TabTree {
     return node.state ? isBoardDoc(node.state.doc) : isBoardDoc(node.json);
   }
 
+  /** Change l'objectif de mots d'un onglet (0 = aucun). */
+  setGoal(id: string, goal: number) {
+    const found = this.find(id);
+    if (!found) return;
+    found.node.goal = goal > 0 ? Math.round(goal) : 0;
+    this.onChange();
+  }
+
   rename(id: string, title: string) {
     const found = this.find(id);
     const clean = title.trim();
@@ -323,6 +337,7 @@ export class TabTree {
       title: n.title,
       document: this.documentOf(n),
       children: n.children.map(copy),
+      goal: n.goal,
     });
     const data = copy(place.list[place.index]);
     data.title = `Copie de ${data.title}`;

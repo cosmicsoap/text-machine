@@ -103,6 +103,7 @@ text-machine/
 │   │   ├── schema.ts         Ce qu'un document peut contenir (liste des extensions TipTap)
 │   │   ├── extensions/       Les ajouts à TipTap : pagination, notes, suggestions, commentaires…
 │   │   ├── tabs.ts           Les onglets du document
+│   │   ├── goals.ts          Objectifs d'écriture et sessions
 │   │   ├── menus.ts          La barre de menus
 │   │   ├── stylesheet.ts     La feuille de styles (Texte normal, Titre 1…)
 │   │   ├── fonts.ts          Les polices
@@ -321,6 +322,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Versions et comparaison | `compare.ts`, `diff.ts`, `extensions/diff-highlight.ts` | `src-tauri/src/versions.rs` |
 | Rechercher / remplacer | `extensions/search.ts` | — |
 | Nombre de mots | `main.ts` (« Nombre de mots ») | `TextStats` dans `tm-model` |
+| Objectifs d'écriture, sessions | `goals.ts` (objectif du jour, carnet des sessions), `main.ts` (« Objectifs d'écriture »), `tabs.ts` (`goal`, `setGoal`) | champ `goal` de `Tab` dans `tm-model` |
 | Plein écran, sans distraction | `focus.ts`, `extensions/focus-paragraph.ts` | — |
 | Mode sombre (thème) | `theme.ts`, fin de `styles.css` | — |
 | Sons de machine à écrire | `sounds.ts`, fichiers dans `public/sons/` (licence dans `LISEZMOI.md`) | — |

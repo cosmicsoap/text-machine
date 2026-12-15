@@ -621,6 +621,9 @@ pub struct Tab {
     pub document: Document,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Tab>,
+    /// Objectif de mots de l'onglet (absent = pas d'objectif).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goal: Option<u32>,
 }
 
 impl Tab {
@@ -630,6 +633,7 @@ impl Tab {
             title: title.into(),
             document,
             children: Vec::new(),
+            goal: None,
         }
     }
 }

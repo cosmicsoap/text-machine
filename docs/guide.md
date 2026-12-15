@@ -73,6 +73,15 @@ Le correcteur de l'ordinateur souligne les fautes. Il s'active ou se désactive 
 
 **Outils > Nombre de mots…** (⇧⌘C) compte les mots et les signes (avec ou sans espaces), pour la sélection, l'onglet ou tout le document. **Affichage > Afficher le nombre de mots** le garde à l'écran pendant la frappe.
 
+## Objectifs d'écriture
+
+**Outils > Objectifs d'écriture…** (ou **⋮ > Objectif de mots…** à côté d'un onglet) fixe deux objectifs :
+
+- **L'objectif de l'onglet** : le nombre de mots visé pour ce chapitre ou cette partie. Il est enregistré dans le document. Une petite barre de progression s'affiche à droite du nom de l'onglet, et devient verte quand l'objectif est atteint.
+- **L'objectif de chaque jour** : le nombre de mots à écrire par jour, tous documents confondus. Text Machine compte les mots ajoutés (moins ceux effacés) ; changer d'onglet ou ouvrir un fichier ne compte pas.
+
+Dès qu'un objectif existe, la boîte en bas à gauche affiche les barres de progression. La même fenêtre montre les 14 derniers jours (en vert, les jours où l'objectif est atteint) et les **sessions d'écriture** : jour, heure, durée, document et mots écrits. Une session s'arrête après 10 minutes sans écrire. Cet historique reste sur votre ordinateur ; **Effacer l'historique** le remet à zéro. Pour retirer un objectif, videz sa case.
+
 ## Sons de machine à écrire
 
 **Outils > Sons de machine à écrire > Activer les sons** : chaque touche fait le bruit d'une machine à écrire, et **Entrée** celui du retour chariot, avec la petite sonnette « ding » (décochez **Sonnette au retour à la ligne** pour l'enlever). Trois volumes au choix : faible, moyen, fort. C'est désactivé au départ. Les raccourcis (⌘B, ⌘S…) restent silencieux.

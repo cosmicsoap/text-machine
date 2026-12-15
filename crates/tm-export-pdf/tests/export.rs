@@ -140,6 +140,7 @@ fn liens_vers_un_onglet_un_titre_et_etiquettes() {
         title: title.into(),
         document,
         children: vec![],
+        goal: None,
     };
     let tabs = vec![tab("Roman", first), tab("Annexes", second)];
     let page = PageSetup::default();

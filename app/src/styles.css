@@ -3451,3 +3451,172 @@ body.link-modifier #editor .tiptap a[href] {
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* --- Objectifs d'écriture (goals.ts) ---------------------------------------------- */
+
+.goal-bar,
+.tab-goal {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  vertical-align: middle;
+}
+
+.goal-bar > span,
+.tab-goal > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.done > .goal-bar > span,
+.goal-line.done .goal-bar > span,
+.tab-goal.done > span {
+  background: #188038;
+}
+
+/* Petite barre à droite du nom d'un onglet qui a un objectif. */
+.tab-goal {
+  flex: none;
+  width: 32px;
+  height: 4px;
+  margin-right: 2px;
+}
+
+.word-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  text-align: left;
+}
+
+.goal-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.goal-line .goal-label {
+  min-width: 72px;
+}
+
+.goal-line .goal-bar {
+  width: 90px;
+}
+
+.goal-line .goal-numbers {
+  font-variant-numeric: tabular-nums;
+}
+
+.goals-dialog {
+  width: min(560px, 90vw);
+}
+
+.goals-dialog section {
+  margin-bottom: 12px;
+}
+
+.goals-dialog input[type="number"] {
+  width: 140px;
+}
+
+.goals-dialog h3 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.goal-progress {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-progress .goal-bar {
+  width: 160px;
+  margin-right: 8px;
+}
+
+.goal-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 90px;
+}
+
+.goal-day {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+}
+
+.goal-day-bar {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+  opacity: 0.75;
+}
+
+.goal-day.done .goal-day-bar {
+  background: #188038;
+}
+
+.goal-day-label {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.goal-sessions {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.goal-sessions table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-sessions td {
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.goal-sessions td:last-child {
+  text-align: right;
+}
+
+.goal-sessions td.head {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.goal-sessions td.doc {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-sessions td.empty {
+  border: 0;
+  color: var(--muted);
+}
+
+.goals-dialog menu .left {
+  margin-right: auto;
+}
