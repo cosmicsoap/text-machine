@@ -52,6 +52,7 @@ import { Search, getSearchState } from "./extensions/search";
 import { documentExtensions } from "./schema";
 import { collectNotes } from "./extensions/footnote";
 import { refreshTocs } from "./extensions/toc";
+import { isBoardDoc } from "./extensions/postits";
 import { Suggestions, changeAt, listChanges } from "./extensions/suggestions";
 import { NotesView } from "./notes";
 import { CommentsView } from "./comments";
@@ -222,7 +223,11 @@ const editor = new Editor({
     Search,
     Pagination.configure({
       getSetup: () =>
-        forcePaged ? { ...pageSetup, pageless: false } : focusMode?.on ? { ...pageSetup, pageless: true } : pageSetup,
+        forcePaged
+          ? { ...pageSetup, pageless: false }
+          : focusMode?.on || boardActive()
+            ? { ...pageSetup, pageless: true }
+            : pageSetup,
       onLayout: (pages, notePages) => {
         drawSheets(pages);
         commentsView?.schedule();
@@ -283,6 +288,8 @@ const tabs = new TabTree(
   editor,
   () => {
     // Un autre onglet est affiché.
+    // (Après coup : au démarrage, la suite du fichier n'est pas encore prête.)
+    queueMicrotask(applyBoardMode);
     closeFind();
     refreshToolbar();
     renderPanel();
@@ -384,7 +391,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
 
   const icon = document.createElement("span");
   icon.className = "tab-icon";
-  icon.innerHTML = ICONS.tab;
+  icon.innerHTML = tabs.isBoard(node) ? ICONS.postit : ICONS.tab;
   const title = document.createElement("span");
   title.className = "tab-title";
   title.textContent = node.title;
@@ -454,7 +461,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
   });
   li.append(row);
 
-  if (node.id === tabs.activeId) {
+  if (node.id === tabs.activeId && !tabs.isBoard(node)) {
     const outline = document.createElement("ul");
     outline.className = "outline";
     outline.style.paddingLeft = `${30 + depth * 16}px`;
@@ -477,6 +484,11 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
   return li;
 }
 
+/** Nouvel onglet Post-it, le curseur dans son premier post-it. */
+function addPostitTab(options: { afterId?: string } = {}) {
+  if (tabs.add({ ...options, postits: true })) editor.commands.focus("start");
+}
+
 function renderPanel() {
   if (sidePanel.hidden) return;
   tabTree.replaceChildren(...tabs.roots.map((n) => tabRow(n, 0)));
@@ -491,6 +503,7 @@ function tabMenu(node: TabNode, depth: number): MenuItem[] {
       disabled: depth >= MAX_TAB_LEVEL - 1,
       action: () => tabs.add({ parentId: node.id }),
     },
+    { label: "Ajouter un onglet Post-it", action: () => addPostitTab({ afterId: node.id }) },
     { label: "Dupliquer", action: () => tabs.duplicate(node.id) },
     SEP,
     { label: "Monter", action: () => tabs.move(node.id, -1) },
@@ -541,7 +554,14 @@ async function confirmDialog(message: string, okLabel: string) {
 sidePanel.addEventListener("click", (event) => {
   const action = (event.target as HTMLElement).closest<HTMLElement>("[data-panel]")?.dataset.panel;
   if (action === "hide") setPanelVisible(false);
-  else if (action === "add") tabs.add();
+  else if (action === "add") {
+    // « + » : un onglet de texte, ou un onglet Post-it.
+    const button = (event.target as HTMLElement).closest<HTMLElement>("[data-panel]")!;
+    popup(button, [
+      { label: "Onglet de texte", action: () => tabs.add() },
+      { label: "Onglet Post-it", action: () => addPostitTab() },
+    ]);
+  }
 });
 panelShow.addEventListener("click", () => setPanelVisible(true));
 
@@ -1058,7 +1078,22 @@ let zoom = Number(prefs.get("zoom", "1")) || 1;
 let pageCount = 1;
 
 // Sans distraction : toujours sans pagination (le texte seul, en continu).
-const isPageless = () => (pageSetup.pageless || !!focusMode?.on) && !forcePaged;
+const isPageless = () => (pageSetup.pageless || !!focusMode?.on || boardActive()) && !forcePaged;
+
+// Onglet Post-it : pas de pages, la grille de post-it en continu.
+function boardActive(): boolean {
+  return isBoardDoc(editor.state.doc);
+}
+
+let boardShown = false;
+function applyBoardMode() {
+  const on = boardActive();
+  if (on === boardShown) return;
+  boardShown = on;
+  document.body.classList.toggle("postit-tab", on);
+  applyPageSetup();
+  refreshPagination(editor.view);
+}
 
 // En-têtes et pieds de page, modifiables directement dans les marges.
 marginsView = new MarginsView(paper, {
@@ -2000,6 +2035,7 @@ setupMenubar($("#menubar"), [
       { label: "Pied de page", action: () => editMargin("footer") },
       SEP,
       { label: "Onglet", action: () => tabs.add({ afterId: tabs.activeId }) },
+      { label: "Onglet Post-it", action: () => addPostitTab({ afterId: tabs.activeId }) },
       {
         label: "Sous-onglet",
         disabled: (tabs.find(tabs.activeId)?.depth ?? 0) >= MAX_TAB_LEVEL - 1,

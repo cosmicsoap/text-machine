@@ -157,3 +157,28 @@ fn liens_vers_un_onglet_un_titre_et_etiquettes() {
     let pdf = pdf_of(&tabs, &page, &styles);
     assert!(pdf.starts_with(b"%PDF-"));
 }
+
+#[test]
+fn tableau_de_post_it() {
+    let doc: Document = serde_json::from_str(
+        r#"{"type":"doc","content":[{"type":"postitBoard","content":[
+            {"type":"postit","attrs":{"color":"rose"},"content":[{"type":"text","text":"Idée \"un\""},{"type":"hardBreak"},{"type":"text","text":"ligne 2 ] #x"}]},
+            {"type":"postit","attrs":{"color":"bleu"}},
+            {"type":"postit"},{"type":"postit"}]}]}"#,
+    )
+    .unwrap();
+    let tabs = vec![Tab::new("Post-it", doc)];
+    let src = source::build(
+        &tabs,
+        &PageSetup::default(),
+        &StyleSheet::default(),
+        "Essai",
+    );
+    assert!(src.main.contains("grid(columns: (1fr, 1fr, 1fr)"));
+    assert_eq!(src.main.matches("height: 4.2cm").count(), 4);
+    let pdf = pdf_of(&tabs, &PageSetup::default(), &StyleSheet::default());
+    assert!(pdf.starts_with(b"%PDF-"));
+    if let Ok(path) = std::env::var("TM_DUMP_PDF") {
+        std::fs::write(path, &pdf).unwrap();
+    }
+}

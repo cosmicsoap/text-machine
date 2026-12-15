@@ -22,6 +22,7 @@ import { Deletion, Insertion } from "./extensions/suggestions";
 import { DiffHighlight } from "./extensions/diff-highlight";
 import { CommentMark } from "./extensions/comments";
 import { Annotation, AnnotationTools } from "./extensions/annotations";
+import { Postit, PostitBoard, PostitGuard } from "./extensions/postits";
 
 export function documentExtensions(options: { pageOf?: TocOptions["pageOf"] } = {}): AnyExtension[] {
   return [
@@ -57,5 +58,8 @@ export function documentExtensions(options: { pageOf?: TocOptions["pageOf"] } = 
     CommentMark,
     Annotation,
     AnnotationTools,
+    PostitBoard,
+    Postit,
+    PostitGuard,
   ];
 }

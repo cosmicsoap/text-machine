@@ -37,7 +37,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
     reader.notes = notes;
     let mut out = Vec::new();
     reader.blocks(&json["document"]["children"], &mut out);
-    let content = group_lists(out);
+    let content = tm_model::postits::group_postits(group_lists(out));
     let page = reader.page_setup(&json["document"]["sectionProperty"]);
     let styles = read_styles(&json["styles"], &reader.headings);
     Ok((Document::new(content), page, styles))
@@ -470,6 +470,37 @@ impl Reader {
             .to_string();
             out.push(Item::Block(Block::TabTitle {
                 attrs: TabTitleAttrs { level, title },
+            }));
+            return;
+        }
+        // Post-it : son texte et sa couleur (celle du surlignage).
+        if prop["style"].as_str() == Some(crate::POSTIT_STYLE) {
+            let (mut inlines, mut pieces) = (Vec::new(), Vec::new());
+            for child in data["children"].as_array().into_iter().flatten() {
+                self.paragraph_child(child, &[], &mut inlines, &mut pieces);
+            }
+            let color = inlines
+                .iter()
+                .find_map(|i| match i {
+                    Inline::Text { marks, .. } => marks.iter().find_map(|m| match m {
+                        Mark::Highlight { attrs } => attrs.color.clone(),
+                        _ => None,
+                    }),
+                    _ => None,
+                })
+                .map(|c| tm_model::postits::nearest_postit_color(&c))
+                .unwrap_or_default();
+            let text = tm_model::postits::postit_text(&inlines).replace('\u{a0}', " ");
+            let text = text.trim_matches(' ');
+            out.push(Item::Block(Block::Postit {
+                attrs: tm_model::PostitAttrs {
+                    color: if color.is_empty() {
+                        "jaune".into()
+                    } else {
+                        color
+                    },
+                },
+                content: tm_model::postits::postit_content(text),
             }));
             return;
         }

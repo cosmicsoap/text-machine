@@ -172,6 +172,38 @@ fn block_to_markdown(block: &Block) -> Option<String> {
             return None
         }
         Block::TableOfContents => toc_markdown(0),
+        // Un post-it : un commentaire invisible (avec sa couleur) puis son texte.
+        Block::PostitBoard { content } => blocks_to_markdown(content),
+        Block::Postit { attrs, content } => {
+            let text = tm_model::postits::postit_text(content);
+            let body = text
+                .split('\n')
+                .map(|line| escape_line_start(&escape(line)))
+                .collect::<Vec<_>>()
+                .join("\\\n");
+            let marker = format!("<!-- text-machine:post-it couleur={} -->", attrs.color);
+            if body.trim().is_empty() {
+                marker
+            } else {
+                format!("{marker}\n{body}")
+            }
+        }
+    })
+}
+
+/// Lit un commentaire `<!-- text-machine:post-it couleur=… -->` : la couleur.
+fn parse_postit_marker(html: &str) -> Option<String> {
+    let inner = html
+        .trim()
+        .strip_prefix("<!--")?
+        .strip_suffix("-->")?
+        .trim();
+    let rest = inner.strip_prefix("text-machine:post-it")?.trim();
+    let color = rest.strip_prefix("couleur=").unwrap_or("jaune").trim();
+    Some(if color.is_empty() {
+        "jaune".into()
+    } else {
+        color.to_string()
     })
 }
 
@@ -474,6 +506,9 @@ struct Builder {
     /// Niveau annoncé par un commentaire d'onglet : le titre qui suit est
     /// celui d'un onglet.
     tab: Option<u8>,
+    /// Couleur annoncée par un commentaire de post-it : le paragraphe qui
+    /// suit est le texte d'un post-it.
+    postit: Option<String>,
     /// Suggestion en cours (`{++…++}` ou `{--…--}`).
     change: Option<Mark>,
     /// Dans une note de travail (`{>>…<<}`, le commentaire de CriticMarkup).
@@ -575,6 +610,9 @@ impl Builder {
 
     fn start_text(&mut self, kind: TextKind) {
         self.flush_text();
+        if !matches!(kind, TextKind::Paragraph) {
+            self.flush_empty_postit();
+        }
         self.text = Some((kind, Vec::new()));
     }
 
@@ -583,6 +621,14 @@ impl Builder {
             return;
         };
         let block = match kind {
+            TextKind::Paragraph if self.postit.is_some() => Block::Postit {
+                attrs: tm_model::PostitAttrs {
+                    color: self.postit.take().unwrap_or_default(),
+                },
+                content: tm_model::postits::postit_content(
+                    tm_model::postits::postit_text(&content).trim(),
+                ),
+            },
             TextKind::Paragraph => {
                 if content.is_empty() {
                     return;
@@ -845,6 +891,11 @@ impl Builder {
                 self.flush_text();
                 self.tab = parse_tab_marker(&html);
             }
+            Event::Html(html) if parse_postit_marker(&html).is_some() => {
+                self.flush_text();
+                self.flush_empty_postit();
+                self.postit = parse_postit_marker(&html);
+            }
             Event::Html(html) | Event::InlineHtml(html) => self.push_text(&html, None),
             Event::SoftBreak => self.push_text(" ", None),
             Event::HardBreak => self.push_inline(Inline::HardBreak),
@@ -863,8 +914,19 @@ impl Builder {
         }
     }
 
+    /// Un commentaire de post-it sans texte après lui : un post-it vide.
+    fn flush_empty_postit(&mut self) {
+        if let Some(color) = self.postit.take() {
+            self.top().push(Block::Postit {
+                attrs: tm_model::PostitAttrs { color },
+                content: Vec::new(),
+            });
+        }
+    }
+
     fn finish(mut self) -> Document {
         self.flush_text();
+        self.flush_empty_postit();
         while self.stack.len() > 1 {
             self.close();
         }
@@ -878,7 +940,7 @@ impl Builder {
                 attrs.id = format!("n{n}");
             }
         });
-        Document::new(content)
+        Document::new(tm_model::postits::group_postits(content))
     }
 }
 
@@ -1160,6 +1222,59 @@ let x = 1;
             matches!(&content[4], Inline::Text { text, marks }
             if text == " retiré" && matches!(marks[..], [Mark::Deletion { .. }])),
             "{content:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod postit_tests {
+    use super::*;
+    use tm_model::postits::{postit_content, postit_text};
+    use tm_model::PostitAttrs;
+
+    #[test]
+    fn post_it_aller_retour() {
+        let postit = |color: &str, text: &str| Block::Postit {
+            attrs: PostitAttrs {
+                color: color.into(),
+            },
+            content: postit_content(text),
+        };
+        let doc = Document::new(vec![
+            Block::paragraph("Avant"),
+            Block::PostitBoard {
+                content: vec![
+                    postit("rose", "# Idée *pas* grasse\nligne 2"),
+                    postit("bleu", ""),
+                    postit("vert", "- trois"),
+                ],
+            },
+            Block::paragraph("Après"),
+        ]);
+        let md = export(&doc);
+        assert!(
+            md.contains("<!-- text-machine:post-it couleur=rose -->\n"),
+            "{md}"
+        );
+        let back = import(&md);
+        assert_eq!(back.content.len(), 3, "{md}\n{:#?}", back.content);
+        let Block::PostitBoard { content } = &back.content[1] else {
+            panic!("{:#?}", back.content)
+        };
+        let got: Vec<_> = content
+            .iter()
+            .map(|b| match b {
+                Block::Postit { attrs, content } => (attrs.color.clone(), postit_text(content)),
+                _ => panic!(),
+            })
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                ("rose".into(), "# Idée *pas* grasse\nligne 2".into()),
+                ("bleu".into(), String::new()),
+                ("vert".into(), "- trois".into())
+            ]
         );
     }
 }

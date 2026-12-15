@@ -108,6 +108,26 @@ Sous l'onglet ouvert, le panneau affiche son **plan** (ses titres) : un clic y a
 Les onglets sont gardés dans les fichiers Word (chaque onglet commence par un titre de style « TM Onglet ») et Markdown (un commentaire invisible avant son titre). Ils sont retrouvés à la réouverture. À l'export PDF, on choisit l'onglet ouvert ou tous les onglets.
 
 <!-- text-machine:onglet niveau=2 -->
+## Post-it
+
+## Un onglet de post-it
+
+Un **onglet Post-it** est un tableau de petites notes de couleur, toutes de la même taille, rangées en grille (comme Google Keep, mais dans votre document) : idées, choses à faire, pistes pour un personnage…
+
+- **Créer** : le bouton **+** du panneau de gauche, puis **Onglet Post-it** ; ou **Insertion > Onglet Post-it** ; ou **Ajouter un onglet Post-it** dans le menu **⋮** d'un onglet.
+- **Écrire** : cliquez dans un post-it et tapez. **↩** passe à la ligne, **⌘↩** (Ctrl + ↩ sous Windows et Linux) crée un nouveau post-it juste après. Le bouton **+ Ajouter un post-it** en ajoute un à la fin.
+- **Longueur** : 200 signes au plus par post-it. Le compteur, en bas à droite, devient rouge quand le post-it est plein ; un texte collé trop long est raccourci.
+- **Couleur** : passez la souris sur un post-it et choisissez une des pastilles en haut (jaune, orange, rose, vert, bleu, violet, gris).
+- **Ranger** : attrapez la poignée **⠿** en haut à gauche et lâchez le post-it sur un autre (à gauche de lui pour le mettre avant, à droite pour le mettre après).
+- **Supprimer** : la croix **×** en haut à droite. **⌘Z** le fait revenir.
+
+Un post-it n'a pas de mise en forme (gras, couleurs du texte…) : c'est une note courte. Un onglet Post-it ne contient que ses post-it ; pour un texte plus long, utilisez un onglet ordinaire.
+
+## Dans les fichiers
+
+Les post-it sont gardés dans tous les formats et retrouvés à la réouverture : dans **Word**, chaque post-it est un paragraphe de style « TM Post-it » surligné de sa couleur ; dans **Markdown**, un commentaire invisible donne sa couleur. Dans le **PDF**, ils forment une grille de cases de couleur, trois par ligne.
+
+<!-- text-machine:onglet niveau=2 -->
 ## Styles et polices
 
 ## Styles de paragraphe

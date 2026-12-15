@@ -59,39 +59,6 @@ fn save_document(app: AppHandle, path: String, file: NativeFile) -> Result<(), S
     Ok(())
 }
 
-/// Ouvre un lien du document hors de Text Machine : une adresse web (ou
-/// mail) dans le navigateur, un fichier avec l'application habituelle.
-#[tauri::command]
-fn open_link(app: AppHandle, target: String) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
-    let lower = target.to_lowercase();
-    if ["http://", "https://", "mailto:", "tel:"]
-        .iter()
-        .any(|p| lower.starts_with(p))
-    {
-        return app
-            .opener()
-            .open_url(target, None::<&str>)
-            .map_err(|e| e.to_string());
-    }
-    let path = std::path::Path::new(&target);
-    if !path.is_absolute() || !path.exists() {
-        return Err(format!("Fichier introuvable : {target}"));
-    }
-    app.opener()
-        .open_path(target, None::<&str>)
-        .map_err(|e| e.to_string())
-}
-
-/// Ces fichiers existent-ils ? (pour signaler les liens cassés)
-#[tauri::command]
-fn paths_exist(paths: Vec<String>) -> Vec<bool> {
-    paths
-        .iter()
-        .map(|p| std::path::Path::new(p).exists())
-        .collect()
-}
-
 /// Ajoute `path` en tête des fichiers récents (et comme dernier fichier).
 fn remember(app: &AppHandle, path: &str) {
     let mut s = session::load(app);
@@ -283,7 +250,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             text_stats,
             list_system_fonts,
@@ -294,8 +260,6 @@ pub fn run() {
             save_default_styles,
             open_document,
             save_document,
-            open_link,
-            paths_exist,
             load_session,
             forget_last_file,
             save_draft,
