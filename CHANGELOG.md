@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 15 décembre 2026
 
+- **Rechercher et remplacer dans tous les onglets** (⌘F, case « Tous les onglets ») : la liste des résultats de chaque onglet, avec l'aperçu du remplacement (avant → après) ; décochez ceux à garder, puis remplacez tout d'un coup.
 - **Export en livre numérique EPUB** (Fichier > Exporter) : pour lire le document sur une liseuse. Chaque onglet (et chaque « Titre 1 ») devient un chapitre, avec la table des matières, les notes de bas de page, les images et les liens entre titres.
 - **Correcteur Grammalecte** (Outils > Correcteur Grammalecte) : un correcteur français libre, à installer en un clic (7 Mo, une seule fois), qui vérifie l'orthographe, la grammaire et la typographie pendant la frappe, sans Internet. Les fautes sont soulignées (rouge : orthographe, bleu : grammaire) ; le curseur dans une faute affiche l'explication et des corrections à cliquer. Le menu « Correcteur orthographique » s'appelle maintenant « Correcteur du système ».
 - **Wiki : chercher dans tout le dossier** (⇧⌘F) : un mot dans toutes les pages, sans se soucier des accents ; un clic ouvre la page au bon endroit. Les fichiers qui ne sont pas en UTF-8 sont lus avec leurs accents (et un message prévient), comme ceux dont les accents sont déjà abîmés.

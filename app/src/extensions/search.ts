@@ -34,7 +34,7 @@ declare module "@tiptap/core" {
 }
 
 /** Toutes les occurrences, sans traverser les limites de paragraphe. */
-function findMatches(doc: PMNode, query: string, caseSensitive: boolean): Match[] {
+export function findMatches(doc: PMNode, query: string, caseSensitive: boolean): Match[] {
   if (!query) return [];
   const needle = caseSensitive ? query : query.toLocaleLowerCase("fr");
   const matches: Match[] = [];

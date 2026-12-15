@@ -108,6 +108,7 @@ text-machine/
 │   │   ├── goals.ts          Objectifs d'écriture et sessions
 │   │   ├── wiki.ts           Dossier wiki : liste des pages Markdown, ⌘P
 │   │   ├── grammar.ts        Correcteur Grammalecte : soulignements, bulle, installation
+│   │   ├── find-all.ts       Rechercher et remplacer dans tous les onglets
 │   │   ├── menus.ts          La barre de menus
 │   │   ├── stylesheet.ts     La feuille de styles (Texte normal, Titre 1…)
 │   │   ├── fonts.ts          Les polices
@@ -327,7 +328,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Notes de travail (jamais exportées) | `extensions/annotations.ts`, `main.ts` (« Notes de travail ») | `tm-model/src/annotations.rs` (retrait des notes), marque `Annotation` |
 | Mode suggestion | `extensions/suggestions.ts`, `main.ts` (« Mode suggestion ») | marques `Insertion`/`Deletion` |
 | Versions et comparaison | `compare.ts`, `diff.ts`, `extensions/diff-highlight.ts` | `src-tauri/src/versions.rs` |
-| Rechercher / remplacer | `extensions/search.ts` | — |
+| Rechercher / remplacer | `extensions/search.ts` (onglet affiché), `find-all.ts` (case « Tous les onglets » : liste des résultats, aperçu, remplacement onglet par onglet avec `tabs.updateHidden`) | — |
 | Nombre de mots | `main.ts` (« Nombre de mots ») | `TextStats` dans `tm-model` |
 | Objectifs d'écriture, sessions | `goals.ts` (objectif du jour, carnet des sessions), `main.ts` (« Objectifs d'écriture »), `tabs.ts` (`goal`, `setGoal`) | champ `goal` de `Tab` dans `tm-model` |
 | Dossier wiki (pages Markdown, ⌘P, nouvelle page, `[[`, créer une page depuis un lien cassé) | `wiki.ts`, `extensions/wiki-link.ts` (`[[`), `links.ts` (`createPage`, Retour / Suivant), `main.ts` (« Dossier wiki ») | `src-tauri/src/wiki.rs` (`list_pages`, `create_page`, `create_page_at`, `search`, `decode` : UTF-8 ou Windows-1252) |
