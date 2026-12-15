@@ -32,6 +32,7 @@ tm-export-pdf.workspace = true
 # Dictée vocale (le moteur et le modèle se téléchargent à la demande).
 tm-dictee.workspace = true
 tm-correcteur.workspace = true
+tm-export-epub.workspace = true
 # Le micro, sur Mac, Windows et Linux.
 cpal = "0.18"
 base64 = "0.23"

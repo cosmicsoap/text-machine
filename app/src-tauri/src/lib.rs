@@ -178,6 +178,23 @@ fn export_document(path: String, file: NativeFile, include_notes: Option<bool>) 
     formats::write(&path, &file.for_output(include_notes.unwrap_or(false)))
 }
 
+/// Export en livre numérique (EPUB), voir le crate tm-export-epub.
+#[tauri::command]
+fn export_epub(path: String, file: NativeFile, title: String, author: String, include_notes: Option<bool>) -> Result<(), String> {
+    let file = file.for_output(include_notes.unwrap_or(false));
+    let identifiant = tm_export_epub::identifiant(&path);
+    let date = tm_export_epub::maintenant();
+    let livre = tm_export_epub::Livre {
+        titre: &title,
+        auteur: &author,
+        langue: "fr",
+        identifiant: &identifiant,
+        date: &date,
+    };
+    let octets = tm_export_epub::export(&file.tabs, &file.styles, &livre)?;
+    std::fs::write(&path, octets).map_err(|e| format!("Impossible d'écrire {path} : {e}"))
+}
+
 /// « Enregistrer comme styles par défaut » : les nouveaux documents les
 /// prendront.
 #[tauri::command]
@@ -342,6 +359,7 @@ pub fn run() {
             open_guide,
             print_document,
             export_document,
+            export_epub,
             export_pdf,
             export_pdf_typst,
             take_opened_files,

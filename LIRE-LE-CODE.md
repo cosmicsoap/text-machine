@@ -92,6 +92,7 @@ text-machine/
 │   ├── tm-io-docx/           Lecture et écriture des fichiers Word (.docx)
 │   ├── tm-io-markdown/       Lecture et écriture Markdown (.md) et texte brut (.txt)
 │   ├── tm-export-pdf/        Export PDF : traduit le document pour Typst, qui fait les pages
+│   ├── tm-export-epub/       Export EPUB (livre numérique) : pages XHTML, table des matières, images
 │   ├── tm-dictee/            Dictée vocale : installe le module à la demande et transforme la voix en texte
 │   └── tm-correcteur/        Correcteur Grammalecte : le télécharge à la demande et l'assemble en un programme
 │
@@ -341,6 +342,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Enregistrement, brouillon, récents | `main.ts` (« Fichiers ») | `src-tauri/src/session.rs`, `formats.rs` |
 | Markdown | — | `tm-io-markdown` (`import_with_source` / `export_with_source` : les blocs inchangés gardent leur texte d'origine, retenu par `SOURCES` dans `src-tauri/src/formats.rs`) |
 | Export PDF | `main.ts` (`exportPdf`, et `writeScreenPdf` pour « tel qu'à l'écran ») | `tm-export-pdf` (`source.rs` : document → Typst), `src-tauri/src/pdf.rs` |
+| Export EPUB (livre numérique) | `main.ts` (`exportEpub` : titre, auteur) | `tm-export-epub` (découpage en chapitres, XHTML, `nav.xhtml`, `toc.ncx`, `content.opf`), commande `export_epub` dans `src-tauri/src/lib.rs` ; `cargo test -p tm-export-epub --test exemple` avec `TM_EPUB_SORTIE=essai.epub` écrit un livre d'essai à vérifier avec EPUBCheck |
 | Guide intégré | `main.ts` (« Guide intégré ») | `src-tauri/src/guide.rs`, `docs/guide.md`, `CHANGELOG.md` |
 | Mises à jour automatiques | `updates.ts` | `tauri.conf.json`, `.github/workflows/applications.yml` |
 | Double-clic sur un fichier | `main.ts` (`openRequestedFiles`) | `lib.rs` (« Fichiers ouverts d'un double-clic ») |

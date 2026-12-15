@@ -267,6 +267,23 @@
       </form>
     </dialog>
 
+    <dialog id="epub-dialog">
+      <form method="dialog">
+        <h2>Livre numérique (EPUB)</h2>
+        <p class="hint">Pour lire le document sur une liseuse (Kobo, Kindle, Apple Livres…). Chaque onglet, chaque « Titre » et chaque « Titre 1 » commence un chapitre.</p>
+        <label>Titre du livre
+          <input type="text" id="epub-title" autocomplete="off" required />
+        </label>
+        <label>Auteur ou autrice (facultatif)
+          <input type="text" id="epub-author" autocomplete="off" />
+        </label>
+        <menu>
+          <button value="cancel" type="submit" formnovalidate>Annuler</button>
+          <button value="ok" type="submit" class="primary">Exporter…</button>
+        </menu>
+      </form>
+    </dialog>
+
     <dialog id="link-dialog">
       <form method="dialog" class="link-form">
         <h2>Lien</h2>

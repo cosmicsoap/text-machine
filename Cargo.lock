@@ -5933,6 +5933,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tm-correcteur",
  "tm-dictee",
+ "tm-export-epub",
  "tm-export-pdf",
  "tm-io-docx",
  "tm-io-markdown",
@@ -6100,6 +6101,16 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tar",
+]
+
+[[package]]
+name = "tm-export-epub"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "serde_json",
+ "tm-model",
+ "zip 2.6.1",
 ]
 
 [[package]]

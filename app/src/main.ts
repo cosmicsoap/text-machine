@@ -1871,6 +1871,35 @@ async function exportAs(kind: keyof typeof EXPORTS) {
   }
 }
 
+/** Livre numérique : on demande le titre et l'auteur, puis où l'enregistrer. */
+async function exportEpub() {
+  const dialog = $<HTMLDialogElement>("#epub-dialog");
+  const title = $<HTMLInputElement>("#epub-title");
+  const author = $<HTMLInputElement>("#epub-author");
+  title.value = suggestedName();
+  author.value = localStorage.getItem("tm.epubAuthor") ?? (authorName === "Moi" ? "" : authorName);
+  dialog.returnValue = "";
+  dialog.showModal();
+  title.select();
+  const ok = await new Promise<boolean>((resolve) =>
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok"), { once: true }),
+  );
+  if (!ok || !title.value.trim()) return;
+  localStorage.setItem("tm.epubAuthor", author.value.trim());
+  const chosen = await save({
+    filters: [{ name: "Livre numérique EPUB", extensions: ["epub"] }],
+    defaultPath: inSaveFolder(`${title.value.trim()}.epub`),
+  });
+  if (!chosen) return;
+  const path = withExtension(chosen, "epub");
+  try {
+    await invoke("export_epub", { path, file: fileData(), title: title.value.trim(), author: author.value.trim(), includeNotes });
+    setSaveStatus(`Exporté : ${fileName(path)}`);
+  } catch (e) {
+    alert(String(e));
+  }
+}
+
 /** Tous les onglets à la suite, chacun sur une nouvelle page avec son titre. */
 function printableAllTabs(): JSONContent {
   const content: JSONContent[] = [];
@@ -2000,6 +2029,7 @@ function exportMenu(): MenuItem[] {
       ? [{ label: "PDF tel qu'à l'écran (.pdf)…", action: () => exportScreenPdf(several) }]
       : []),
     { label: "Word (.docx)…", action: () => exportAs("docx") },
+    { label: "Livre numérique EPUB (.epub)…", action: exportEpub },
     { label: "Markdown (.md)…", action: () => exportAs("md") },
     { label: "Texte brut (.txt)…", action: () => exportAs("txt") },
   ];
