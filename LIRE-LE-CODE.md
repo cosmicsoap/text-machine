@@ -305,6 +305,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Pages, marges, sauts de page | `extensions/pagination.ts`, `main.ts` (« Pages… ») | `PageSetup` dans `tm-model` |
 | En-têtes et pieds de page | `headers.ts` | `tm-io-docx` |
 | Onglets | `tabs.ts`, `main.ts` (« Panneau de gauche ») | `Tab`, `flatten_tabs`, `split_tabs` dans `tm-model` |
+| Onglets Post-it (grille de notes courtes) | `extensions/postits.ts` (blocs `postitBoard` et `postit`, limite de 200 signes, glisser-déposer), `tabs.ts` (`add({ postits: true })`), `main.ts` (`addPostitTab`, `boardActive`) | `tm-model/src/postits.rs` (couleurs, regroupement à la lecture) ; style Word « TM Post-it » dans `tm-io-docx`, commentaire `<!-- text-machine:post-it -->` dans `tm-io-markdown`, grille dans `tm-export-pdf` |
 | Styles de paragraphe et de caractère | `stylesheet.ts`, `extensions/custom-styles.ts`, `main.ts` (« Feuille de styles ») | `StyleSheet` dans `tm-model`, styles Word dans `tm-io-docx` |
 | Polices | `fonts.ts` | `src-tauri/src/fonts.rs` |
 | Interligne, retraits | `extensions/paragraph-format.ts` | `BlockStyle` dans `tm-model` |

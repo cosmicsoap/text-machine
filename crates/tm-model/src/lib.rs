@@ -26,6 +26,9 @@ use serde::{Deserialize, Serialize};
 
 pub mod annotations;
 pub mod links;
+pub mod postits;
+
+pub use postits::PostitAttrs;
 
 /// Un document complet : une suite de blocs.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -125,6 +128,19 @@ pub enum Block {
     /// Table des matières : la liste des titres de l'onglet, recalculée
     /// par l'éditeur (et par Word à l'ouverture).
     TableOfContents,
+    /// Tableau de post-it : une grille de [`Block::Postit`] (voir le
+    /// module [`postits`]).
+    PostitBoard {
+        #[serde(default)]
+        content: Vec<Block>,
+    },
+    /// Un post-it : un texte court, sans mise en forme, et sa couleur.
+    Postit {
+        #[serde(default)]
+        attrs: PostitAttrs,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        content: Vec<Inline>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -460,7 +476,8 @@ impl Block {
         match self {
             Block::Paragraph { content, .. }
             | Block::Heading { content, .. }
-            | Block::CodeBlock { content, .. } => {
+            | Block::CodeBlock { content, .. }
+            | Block::Postit { content, .. } => {
                 for inline in content {
                     match inline {
                         // Les notes de travail ne font pas partie du texte.
@@ -481,7 +498,8 @@ impl Block {
             | Block::Table { content }
             | Block::TableRow { content }
             | Block::TableCell { content, .. }
-            | Block::TableHeader { content, .. } => {
+            | Block::TableHeader { content, .. }
+            | Block::PostitBoard { content } => {
                 for block in content {
                     block.write_plain_text(out);
                 }

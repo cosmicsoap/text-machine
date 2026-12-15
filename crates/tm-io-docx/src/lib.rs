@@ -44,6 +44,9 @@ const DEFAULT_FONT: &str = "Georgia";
 pub(crate) const TAB_STYLE_PREFIX: &str = "TMTab";
 /// Styles Word des styles créés par l'utilisateur : « TMStyle<id> » pour un
 /// style de paragraphe, « TMChar<id> » pour un style de caractère.
+/// Style Word des post-it (un paragraphe par post-it, surligné de sa
+/// couleur). Il permet de les retrouver à l'ouverture.
+pub(crate) const POSTIT_STYLE: &str = "TMPostit";
 pub(crate) const CUSTOM_PARA_PREFIX: &str = "TMStyle";
 pub(crate) const CUSTOM_CHAR_PREFIX: &str = "TMChar";
 /// 1 mm en vingtièmes de point (unité de Word pour les longueurs).
@@ -373,6 +376,15 @@ impl Writer {
             let id = format!("{TAB_STYLE_PREFIX}{level}");
             docx = docx.add_style(word_style(&id, &name, &style).outline_lvl(level as usize - 1));
         }
+        // Post-it : un petit texte encadré, un paragraphe par post-it.
+        let postit = ParagraphStyle {
+            font_size: (sheet.normal.font_size - 1.0).max(8.0),
+            space_before: 0.0,
+            space_after: 8.0,
+            line_height: 1.2,
+            ..sheet.normal.clone()
+        };
+        docx = docx.add_style(word_style(POSTIT_STYLE, "TM Post-it", &postit));
         Self {
             docx,
             // Le numéro 1 est déjà pris par la numérotation par défaut de docx-rs.
@@ -496,6 +508,34 @@ impl Writer {
                 self.docx = std::mem::take(&mut self.docx).add_table(table);
             }
             Block::TableRow { .. } | Block::TableCell { .. } | Block::TableHeader { .. } => {}
+            Block::PostitBoard { content } => {
+                for b in content {
+                    self.block(b, ctx);
+                }
+            }
+            Block::Postit { attrs, content } => {
+                // Le texte, surligné de la couleur du post-it (« ¶ » vide :
+                // une espace insécable, pour garder la couleur visible).
+                let fill = tm_model::postits::postit_hex(&attrs.color)
+                    .trim_start_matches('#')
+                    .to_uppercase();
+                let text = tm_model::postits::postit_text(content);
+                let text = if text.is_empty() {
+                    "\u{a0}".to_string()
+                } else {
+                    text
+                };
+                let mut p = Paragraph::new().style(POSTIT_STYLE);
+                for (i, line) in text.split('\n').enumerate() {
+                    let mut run = Run::new();
+                    if i > 0 {
+                        run = run.add_break(BreakType::TextWrapping);
+                    }
+                    let run = run.add_text(line).shading(Shading::new().fill(&fill));
+                    p = p.add_run(run);
+                }
+                self.docx = std::mem::take(&mut self.docx).add_paragraph(p);
+            }
             Block::TableOfContents => {
                 // Un vrai sommaire Word (champ TOC) : Word le met à jour avec
                 // les numéros de page (clic droit > Mettre à jour le champ).
@@ -1555,5 +1595,55 @@ mod import_tests {
         assert!(!found[0].1.resolved);
         assert_eq!(found[2].0, "fini");
         assert!(found[2].1.resolved);
+    }
+}
+
+#[cfg(test)]
+mod postit_tests {
+    use super::*;
+    use tm_model::postits::{postit_content, postit_text};
+    use tm_model::PostitAttrs;
+
+    #[test]
+    fn post_it_aller_retour() {
+        let postit = |color: &str, text: &str| Block::Postit {
+            attrs: PostitAttrs {
+                color: color.into(),
+            },
+            content: postit_content(text),
+        };
+        let doc = Document::new(vec![
+            Block::paragraph("Avant"),
+            Block::PostitBoard {
+                content: vec![
+                    postit("rose", "Idée\nsur deux lignes"),
+                    postit("bleu", ""),
+                    postit("jaune", "Trois"),
+                ],
+            },
+            Block::paragraph("Après"),
+        ]);
+        let bytes = export(&doc, &PageSetup::default(), &StyleSheet::default()).unwrap();
+        let (back, _, _) = crate::import(&bytes).unwrap();
+        assert_eq!(back.content.len(), 3, "{:#?}", back.content);
+        let Block::PostitBoard { content } = &back.content[1] else {
+            panic!("{:#?}", back.content)
+        };
+        assert_eq!(content.len(), 3);
+        let colors: Vec<_> = content
+            .iter()
+            .map(|b| match b {
+                Block::Postit { attrs, content } => (attrs.color.clone(), postit_text(content)),
+                _ => panic!(),
+            })
+            .collect();
+        assert_eq!(
+            colors,
+            vec![
+                ("rose".into(), "Idée\nsur deux lignes".into()),
+                ("bleu".into(), String::new()),
+                ("jaune".into(), "Trois".into())
+            ]
+        );
     }
 }

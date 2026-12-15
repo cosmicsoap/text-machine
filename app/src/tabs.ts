@@ -7,6 +7,7 @@
 
 import { createDocument, type Editor, type JSONContent } from "@tiptap/core";
 import { EditorState } from "@tiptap/pm/state";
+import { POSTIT_TAB_DOC, isBoardDoc } from "./extensions/postits";
 
 /** Ce qui est enregistré (même forme que `Tab` dans tm-model). */
 export interface TabData {
@@ -152,9 +153,14 @@ export class TabTree {
     if (found) this.show(found.node);
   }
 
-  /** Nouvel onglet après `afterId` (ou à la fin), ou sous-onglet de `parentId`. */
-  add(options: { parentId?: string; afterId?: string } = {}) {
-    const node = this.node({ title: this.freshTitle(), document: EMPTY_DOC });
+  /**
+   * Nouvel onglet après `afterId` (ou à la fin), ou sous-onglet de
+   * `parentId`. `postits` : un onglet Post-it (une grille de post-it).
+   */
+  add(options: { parentId?: string; afterId?: string; postits?: boolean } = {}) {
+    const node = options.postits
+      ? this.node({ title: this.freshTitle("Post-it"), document: structuredClone(POSTIT_TAB_DOC) })
+      : this.node({ title: this.freshTitle(), document: EMPTY_DOC });
     if (options.parentId) {
       const parent = this.find(options.parentId);
       if (!parent || parent.depth >= MAX_TAB_LEVEL - 1) return null;
@@ -172,11 +178,18 @@ export class TabTree {
     return node;
   }
 
-  private freshTitle() {
+  private freshTitle(base = "Onglet") {
     const titles = new Set(this.flat().map((e) => e.node.title));
-    let n = this.count() + 1;
-    while (titles.has(`Onglet ${n}`)) n++;
-    return `Onglet ${n}`;
+    if (base !== "Onglet" && !titles.has(base)) return base;
+    let n = base === "Onglet" ? this.count() + 1 : 2;
+    while (titles.has(`${base} ${n}`)) n++;
+    return `${base} ${n}`;
+  }
+
+  /** Est-ce un onglet Post-it ? */
+  isBoard(node: TabNode) {
+    if (node.id === this.activeId) return isBoardDoc(this.editor.state.doc);
+    return node.state ? isBoardDoc(node.state.doc) : isBoardDoc(node.json);
   }
 
   rename(id: string, title: string) {

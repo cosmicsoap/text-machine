@@ -427,6 +427,37 @@ impl<'a> Writer<'a> {
                     }
                 }
             }
+            // Tableau de post-it : une grille de cases de couleur, toutes de
+            // la même taille (trois par ligne).
+            Block::PostitBoard { content } => {
+                let notes: Vec<String> = content
+                    .iter()
+                    .filter_map(|b| match b {
+                        Block::Postit { attrs, content } => Some(format!(
+                            "  block(width: 100%, height: 4.2cm, fill: {}, inset: 8pt, radius: 3pt, clip: true, breakable: false, text(size: 0.9em, fill: black, {})),\n",
+                            color(tm_model::postits::postit_hex(&attrs.color)),
+                            string_keep_lines(&tm_model::postits::postit_text(content))
+                        )),
+                        _ => None,
+                    })
+                    .collect();
+                if !notes.is_empty() {
+                    let _ = writeln!(
+                        self.out,
+                        "#block(above: 1em, below: 1em, grid(columns: (1fr, 1fr, 1fr), gutter: 10pt,\n{}))",
+                        notes.concat()
+                    );
+                }
+            }
+            Block::Postit { .. } => {
+                // Hors d'un tableau (ne devrait pas arriver) : un tableau d'un seul.
+                self.block(
+                    &Block::PostitBoard {
+                        content: vec![block.clone()],
+                    },
+                    ctx,
+                );
+            }
             Block::TabTitle { attrs } => {
                 self.tab_title(attrs.level.saturating_sub(1), &attrs.title, None)
             }
