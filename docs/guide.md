@@ -270,7 +270,7 @@ Text Machine enregistre tout seul, quelques instants après chaque modification.
 - **Markdown (.md)** : du texte simple, lisible partout ; les couleurs, polices et styles ne sont pas gardés. Les images sont rangées dans un dossier à côté. Text Machine respecte les fichiers Markdown écrits ailleurs (un wiki, Obsidian…) : à l'enregistrement, les passages que vous n'avez pas touchés sont réécrits exactement comme avant (puces `*`, alignement des tableaux, « callouts » `> [!note]`, lignes vides…). Les propriétés en haut du fichier (le « front matter », entre deux `---`) s'affichent dans un cadre « Propriétés » que vous pouvez modifier.
 - **Texte brut (.txt)** : le texte seul.
 
-**Fichier > Exporter** crée une copie (PDF, Word, Markdown, texte) sans changer le fichier ouvert. **Fichier > Imprimer…** (⌘P, sauf dans un dossier wiki) passe par l'impression de l'ordinateur.
+**Fichier > Exporter** crée une copie (PDF, Word, livre numérique EPUB, Markdown, texte) sans changer le fichier ouvert. **Fichier > Imprimer…** (⌘P, sauf dans un dossier wiki) passe par l'impression de l'ordinateur.
 
 ## Dossier wiki (pages Markdown)
 
@@ -296,6 +296,16 @@ Les dossiers cachés (`.git`, `.obsidian`…) et les dossiers d'images sont igno
 Les polices utilisées sont celles de votre ordinateur et celles importées dans Text Machine. Si une police manque, le PDF prend **Lexend**, la police par défaut fournie avec Text Machine (et **Libertinus Serif** pour les rares caractères que Lexend n'a pas).
 
 Différences possibles avec l'écran : un très long paragraphe (plus d'une page) peut être coupé entre deux pages, alors qu'à l'écran il passe en entier sur la suivante. Sur Mac et Windows, **PDF tel qu'à l'écran** (dans le même menu) fait l'ancien export, une copie exacte des pages affichées.
+
+## Livre numérique (EPUB)
+
+**Fichier > Exporter > Livre numérique EPUB** fait un livre à lire sur une liseuse (Kobo, Kindle avec « Envoyer vers Kindle », Apple Livres, Calibre…). Text Machine demande le titre du livre et l'auteur, puis où l'enregistrer.
+
+- Chaque onglet commence un chapitre, avec son titre ; un « Titre », un « Titre 1 » ou un saut de page aussi.
+- La table des matières de la liseuse reprend les onglets et les titres (jusqu'à « Titre 2 »). Les liens vers un titre du document marchent dans le livre.
+- Les notes de bas de page s'ouvrent d'un appui sur leur numéro (selon la liseuse). Les images sont dans le livre.
+- La liseuse garde la police et la taille choisies par le lecteur ; le gras, l'italique, les couleurs et les alignements sont gardés.
+- Les suggestions sont montrées acceptées, les commentaires et les notes de travail ne sont pas dans le livre (sauf si **Inclure les notes à l'export et à l'impression** est coché).
 
 ## Dossier d'enregistrement
 
