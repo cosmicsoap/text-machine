@@ -3636,3 +3636,135 @@ body.link-modifier #editor .tiptap a[href] {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* --- Dossier wiki (wiki.ts) ---------------------------------------------------------- */
+
+.wiki-panel {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.wiki-panel .panel-title h2 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wiki-panel .panel-title span {
+  display: inline-flex;
+  flex: none;
+}
+
+.wiki-filter {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.wiki-pages {
+  max-height: 45vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wiki-pages li {
+  overflow: hidden;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-right: 8px;
+  border-radius: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+.wiki-page {
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.wiki-page:hover {
+  background: var(--hover);
+}
+
+.wiki-page.active {
+  background: var(--active);
+  color: var(--active-ink);
+  font-weight: 500;
+}
+
+.wiki-dir {
+  margin-top: 4px;
+  font-size: 12px !important;
+  color: var(--muted);
+}
+
+.wiki-empty {
+  color: var(--muted);
+}
+
+/* ⌘P : aller à une page. */
+.quick-open {
+  top: 12vh;
+  margin-top: 0;
+  width: min(560px, 90vw);
+  padding: 8px;
+}
+
+.quick-open input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.quick-open ul {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quick-open li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.quick-open li small {
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.quick-open li.selected {
+  background: var(--active);
+  color: var(--active-ink);
+}
+
+.quick-open li.empty {
+  color: var(--muted);
+  cursor: default;
+}

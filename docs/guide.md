@@ -258,7 +258,18 @@ Text Machine enregistre tout seul, quelques instants après chaque modification.
 - **Markdown (.md)** : du texte simple, lisible partout ; les couleurs, polices et styles ne sont pas gardés. Les images sont rangées dans un dossier à côté. Text Machine respecte les fichiers Markdown écrits ailleurs (un wiki, Obsidian…) : à l'enregistrement, les passages que vous n'avez pas touchés sont réécrits exactement comme avant (puces `*`, alignement des tableaux, « callouts » `> [!note]`, lignes vides…). Les propriétés en haut du fichier (le « front matter », entre deux `---`) s'affichent dans un cadre « Propriétés » que vous pouvez modifier.
 - **Texte brut (.txt)** : le texte seul.
 
-**Fichier > Exporter** crée une copie (PDF, Word, Markdown, texte) sans changer le fichier ouvert. **Fichier > Imprimer…** (⌘P) passe par l'impression de l'ordinateur.
+**Fichier > Exporter** crée une copie (PDF, Word, Markdown, texte) sans changer le fichier ouvert. **Fichier > Imprimer…** (⌘P, sauf dans un dossier wiki) passe par l'impression de l'ordinateur.
+
+## Dossier wiki (pages Markdown)
+
+Pour un wiki, des notes de jeu de rôle ou un coffre Obsidian : un dossier où chaque page est un fichier `.md`.
+
+- **Fichier > Ouvrir un dossier (wiki)…** : les pages du dossier et de ses sous-dossiers s'affichent en haut du panneau de gauche, sous leur titre (le premier titre `# …` de la page, sinon le nom du fichier). Un clic ouvre la page ; la page ouverte est surlignée. La case **Filtrer les pages** réduit la liste pendant la frappe, sans tenir compte des accents ni des majuscules.
+- **⌘P** (Ctrl+P) : **Aller à une page**. Tapez quelques lettres du titre ou du nom de fichier, choisissez avec ↑ ↓ et Entrée. Tant qu'un dossier est ouvert, ⌘P sert à cela ; l'impression reste dans le menu Fichier.
+- **+** (ou **Fichier > Nouvelle page du wiki…**) : une nouvelle page, dans le dossier de la page ouverte. Son nom de fichier est fait simple, sans accents ni espaces (« Le Port » devient `le-port.md`), et elle commence par son titre.
+- Le dossier est rouvert au lancement suivant. **×** (ou **Fichier > Fermer le dossier**) le retire du panneau, sans rien effacer.
+
+Les dossiers cachés (`.git`, `.obsidian`…) et les dossiers d'images sont ignorés.
 
 ## Export PDF
 

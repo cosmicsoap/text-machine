@@ -104,6 +104,7 @@ text-machine/
 │   │   ├── extensions/       Les ajouts à TipTap : pagination, notes, suggestions, commentaires…
 │   │   ├── tabs.ts           Les onglets du document
 │   │   ├── goals.ts          Objectifs d'écriture et sessions
+│   │   ├── wiki.ts           Dossier wiki : liste des pages Markdown, ⌘P
 │   │   ├── menus.ts          La barre de menus
 │   │   ├── stylesheet.ts     La feuille de styles (Texte normal, Titre 1…)
 │   │   ├── fonts.ts          Les polices
@@ -118,6 +119,7 @@ text-machine/
 │           ├── main.rs       Le point de départ du programme (3 lignes)
 │           ├── lib.rs        Toutes les « commandes » que l'éditeur peut appeler
 │           ├── formats.rs    Choisit Word, Markdown ou texte d'après l'extension du fichier
+│           ├── wiki.rs       Dossier wiki : liste les pages Markdown, crée une page
 │           ├── session.rs    Fichiers récents, dernier fichier, brouillon
 │           ├── versions.rs   Versions enregistrées (Fichier > Versions)
 │           ├── fonts.rs      Polices de l'ordinateur et polices importées
@@ -323,6 +325,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Rechercher / remplacer | `extensions/search.ts` | — |
 | Nombre de mots | `main.ts` (« Nombre de mots ») | `TextStats` dans `tm-model` |
 | Objectifs d'écriture, sessions | `goals.ts` (objectif du jour, carnet des sessions), `main.ts` (« Objectifs d'écriture »), `tabs.ts` (`goal`, `setGoal`) | champ `goal` de `Tab` dans `tm-model` |
+| Dossier wiki (pages Markdown, ⌘P, nouvelle page) | `wiki.ts`, `main.ts` (« Dossier wiki ») | `src-tauri/src/wiki.rs` (`list_pages`, `create_page`) |
 | Plein écran, sans distraction | `focus.ts`, `extensions/focus-paragraph.ts` | — |
 | Mode sombre (thème) | `theme.ts`, fin de `styles.css` | — |
 | Sons de machine à écrire | `sounds.ts`, fichiers dans `public/sons/` (licence dans `LISEZMOI.md`) | — |
