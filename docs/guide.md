@@ -41,6 +41,24 @@ La barre d'outils, sous les menus, donne accès à l'essentiel : annuler et rét
 
 Un tableau s'insère par **Insertion > Tableau** ; le menu **Format > Tableau** (le curseur dans le tableau) ajoute ou supprime des lignes et des colonnes. Une image s'ajoute par **Insertion > Image…**, en la collant, ou en la glissant dans la page.
 
+## Liens
+
+**Insertion > Lien…** (⌘K) ouvre la fenêtre des liens. Un lien peut mener :
+
+- à une **page web** : tapez l'adresse (« exemple.fr » suffit) ;
+- à un **onglet ou un titre** de ce document : choisissez-le dans la liste **Aller à un onglet ou un titre…** ;
+- à un **autre document** : **Choisir un document…**. Le lien est écrit par rapport au dossier du document (« ../Annexes/plan.docx ») : il marche encore si vous déplacez tout le dossier. Ajoutez « #titre » derrière le nom pour arriver directement à un titre de cet autre document.
+
+Un clic sur un lien place le curseur dedans et affiche une bulle : cliquez sur ce qu'elle montre pour suivre le lien, ou sur les boutons pour copier l'adresse, **modifier** ou **retirer** le lien. **⌘ + clic** (Ctrl + clic sous Windows et Linux) suit le lien tout de suite. Une page web s'ouvre dans votre navigateur ; un document Word, Markdown ou texte s'ouvre dans Text Machine, et les autres fichiers (PDF, images…) avec leur application habituelle.
+
+Après avoir suivi un lien, le bouton **← Retour**, à côté du nom du document, ramène là où vous étiez (⌘[ sur Mac, Alt+← sous Windows et Linux).
+
+Un lien **cassé** (titre supprimé ou renommé, fichier déplacé) est souligné d'une vague rouge, et la bulle indique « introuvable ».
+
+**Étiquettes** : dans la fenêtre des liens, cochez **Afficher comme une étiquette** et choisissez une couleur (ou une couleur à vous avec le dernier carré). Le lien s'affiche alors comme une petite étiquette colorée, façon Gmail, pratique pour « à faire », « personnage », « lieu »… L'étiquette est gardée dans les fichiers Word et Markdown, et dans le PDF.
+
+Dans le PDF et dans Word, les liens vers un onglet ou un titre restent cliquables.
+
 ## Rechercher et remplacer
 
 **Édition > Rechercher et remplacer** (⌘F) : les résultats sont surlignés, ↑ et ↓ passent de l'un à l'autre, avec ou sans respect des majuscules.

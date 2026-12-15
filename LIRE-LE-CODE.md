@@ -310,6 +310,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Interligne, retraits | `extensions/paragraph-format.ts` | `BlockStyle` dans `tm-model` |
 | Notes de bas de page | `extensions/footnote.ts`, `notes.ts` | `tm-io-docx/src/notes.rs` |
 | Table des matières | `extensions/toc.ts` | `headings_by_tab` dans `tm-model` |
+| Liens (bulle, ⌘ + clic, vers un titre ou un autre document, Retour, étiquettes) | `links.ts`, `extensions/link.ts`, `main.ts` (fenêtre « Lien ») | `tm-model/src/links.rs` (titre visé, signets Word, couleur des étiquettes), `open_link` dans `lib.rs` |
 | Commentaires | `extensions/comments.ts`, `comments.ts` | `tm-io-docx/src/comments.rs` |
 | Notes de travail (jamais exportées) | `extensions/annotations.ts`, `main.ts` (« Notes de travail ») | `tm-model/src/annotations.rs` (retrait des notes), marque `Annotation` |
 | Mode suggestion | `extensions/suggestions.ts`, `main.ts` (« Mode suggestion ») | marques `Insertion`/`Deletion` |

@@ -2,6 +2,14 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 15 décembre 2026
+
+- **Liens qui s'ouvrent** : un clic sur un lien affiche une bulle (comme dans Google Docs) pour le suivre, copier son adresse, le modifier ou le retirer ; **⌘ + clic** (Ctrl + clic sous Windows et Linux) le suit directement. Les pages web s'ouvrent dans le navigateur.
+- **Liens vers un onglet ou un titre** du document : à choisir dans la fenêtre **Insertion > Lien…** (⌘K). Ils restent cliquables dans le PDF et dans Word.
+- **Liens vers un autre document** : **Choisir un document…** dans la même fenêtre. Un document Word, Markdown ou texte s'ouvre dans Text Machine (avec « #titre » derrière le nom, on arrive à ce titre) ; les autres fichiers s'ouvrent avec leur application. Le bouton **← Retour**, à côté du nom du document, ramène là où l'on était.
+- **Liens cassés** (titre ou fichier introuvable) : soulignés d'une vague rouge.
+- **Étiquettes** : un lien peut s'afficher comme une petite étiquette colorée, façon Gmail (case **Afficher comme une étiquette** et choix de la couleur). Gardées en Word, en Markdown et dans le PDF.
+
 ## 11 décembre 2026
 
 - **Installeur Windows** : il montre maintenant le logo de Text Machine (la touche « TM ») au lieu de l'icône générique du logiciel qui fabrique l'installeur (un disque avec une flèche bleue), et le logo apparaît aussi sur les pages de l'installation.

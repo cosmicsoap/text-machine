@@ -26,6 +26,7 @@
           <div class="title-line">
             <span id="file-name" class="file-name" title="Nom du fichier">Sans titre</span>
             <span id="save-status" class="save-status"></span>
+            <button type="button" id="link-back" class="link-back" hidden>← Retour</button>
           </div>
           <nav class="menubar" id="menubar" aria-label="Menus"></nav>
         </div>
@@ -190,6 +191,15 @@
     <!-- Nombre de mots pendant la saisie (Outils > Nombre de mots). -->
     <button class="word-box" id="word-box" title="Nombre de mots (⇧⌘C)" hidden></button>
 
+    <!-- Lien sous le curseur : où il mène, l'ouvrir, le modifier, le retirer. -->
+    <div class="link-bubble" id="link-bubble" hidden>
+      <a href="#" class="link-target" title=""></a>
+      <span class="link-broken" hidden>introuvable</span>
+      <button type="button" data-link="copy" data-icon="link" title="Copier l'adresse du lien"></button>
+      <button type="button" data-link="edit" data-icon="edit" title="Modifier le lien (⌘K)"></button>
+      <button type="button" data-link="remove" data-icon="unlink" title="Retirer le lien"></button>
+    </div>
+
     <!-- Suggestion sous le curseur : accepter ou refuser. -->
     <div class="change-bubble" id="change-bubble" hidden>
       <div class="change-info"><span class="change-what"></span><span class="change-date"></span></div>
@@ -244,10 +254,20 @@
     </dialog>
 
     <dialog id="link-dialog">
-      <form method="dialog">
+      <form method="dialog" class="link-form">
+        <h2>Lien</h2>
         <label>Adresse du lien
-          <input type="text" id="link-url" autocomplete="off" placeholder="https://exemple.fr" />
+          <input type="text" id="link-url" autocomplete="off" spellcheck="false" placeholder="https://exemple.fr" />
         </label>
+        <div class="link-pick">
+          <select id="link-target" title="Un onglet ou un titre de ce document">
+            <option value="">Aller à un onglet ou un titre…</option>
+          </select>
+          <button type="button" id="link-file">Choisir un document…</button>
+        </div>
+        <p class="hint" id="link-hint"></p>
+        <label class="inline"><input type="checkbox" id="link-chip" /> Afficher comme une étiquette</label>
+        <div class="chip-colors" id="link-colors" role="radiogroup" aria-label="Couleur de l'étiquette"></div>
         <menu>
           <button value="remove" type="submit" formnovalidate>Retirer le lien</button>
           <button value="cancel" type="submit" formnovalidate>Annuler</button>
