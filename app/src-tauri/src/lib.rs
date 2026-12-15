@@ -19,6 +19,7 @@
 //!
 //! Les `mod …;` ci-dessous incluent les autres fichiers de ce dossier.
 
+mod correcteur;
 mod dictee;
 mod fonts;
 mod formats;
@@ -312,6 +313,7 @@ pub fn run() {
     builder
         .manage(OpenedFiles(Mutex::new(at_launch)))
         .manage(dictee::Dictee::default())
+        .manage(correcteur::Correcteur::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -349,6 +351,11 @@ pub fn run() {
             versions::delete_version,
             versions::copy_versions,
             versions::clear_versions,
+            correcteur::correcteur_etat,
+            correcteur::correcteur_installer,
+            correcteur::correcteur_annuler_installation,
+            correcteur::correcteur_desinstaller,
+            correcteur::correcteur_code,
             dictee::dictee_etat,
             dictee::dictee_installer,
             dictee::dictee_annuler_installation,

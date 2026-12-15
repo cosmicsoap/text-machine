@@ -47,8 +47,8 @@ fn licences() -> String {
         "<!-- text-machine:onglet niveau=2 -->\n## Licences\n\n\
          Text Machine inclut ces logiciels et polices libres :\n\n",
     );
-    // Typst et sa police, puis la dictée vocale (module téléchargé à part).
-    let toutes = tm_export_pdf::LICENCES.iter().chain(tm_dictee::LICENCES);
+    // Typst et sa police, puis les modules téléchargés à part (dictée, correcteur).
+    let toutes = tm_export_pdf::LICENCES.iter().chain(tm_dictee::LICENCES).chain(tm_correcteur::LICENCES);
     for (name, summary, _) in toutes.clone() {
         md.push_str(&format!("- **{name}** : {summary}\n"));
     }

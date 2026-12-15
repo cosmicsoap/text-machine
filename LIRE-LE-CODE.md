@@ -92,7 +92,8 @@ text-machine/
 │   ├── tm-io-docx/           Lecture et écriture des fichiers Word (.docx)
 │   ├── tm-io-markdown/       Lecture et écriture Markdown (.md) et texte brut (.txt)
 │   ├── tm-export-pdf/        Export PDF : traduit le document pour Typst, qui fait les pages
-│   └── tm-dictee/            Dictée vocale : installe le module à la demande et transforme la voix en texte
+│   ├── tm-dictee/            Dictée vocale : installe le module à la demande et transforme la voix en texte
+│   └── tm-correcteur/        Correcteur Grammalecte : le télécharge à la demande et l'assemble en un programme
 │
 ├── app/                      L'APPLICATION
 │   ├── index.html            La fenêtre : menus, barre d'outils, panneaux, boîtes de dialogue
@@ -105,6 +106,7 @@ text-machine/
 │   │   ├── tabs.ts           Les onglets du document
 │   │   ├── goals.ts          Objectifs d'écriture et sessions
 │   │   ├── wiki.ts           Dossier wiki : liste des pages Markdown, ⌘P
+│   │   ├── grammar.ts        Correcteur Grammalecte : soulignements, bulle, installation
 │   │   ├── menus.ts          La barre de menus
 │   │   ├── stylesheet.ts     La feuille de styles (Texte normal, Titre 1…)
 │   │   ├── fonts.ts          Les polices
@@ -125,11 +127,13 @@ text-machine/
 │           ├── fonts.rs      Polices de l'ordinateur et polices importées
 │           ├── pdf.rs        Export PDF (avec Typst, ou « tel qu'à l'écran » sur Mac/Windows)
 │           ├── dictee.rs     Dictée vocale : le micro et les commandes de la dictée
+│           ├── correcteur.rs Correcteur Grammalecte : installer, désinstaller, donner son programme
 │           └── guide.rs      Fabrique le guide intégré
 │
 └── .github/workflows/        LES ROBOTS DE GITHUB
     ├── tests.yml             À chaque modification : lance les tests
     ├── dictee.yml            Quand la dictée change : l'essaie pour de vrai (téléchargement compris)
+    ├── correcteur.yml        Quand le correcteur change : l'installe et l'essaie sur une phrase à fautes
     └── applications.yml      Fabrique le .dmg (Mac), le .exe (Windows) et l'.AppImage (Linux) et les publie
 ```
 
@@ -330,6 +334,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Mode sombre (thème) | `theme.ts`, fin de `styles.css` | — |
 | Sons de machine à écrire | `sounds.ts`, fichiers dans `public/sons/` (licence dans `LISEZMOI.md`) | — |
 | Dictée vocale (module à installer) | `dictation.ts` (réglages, bandeau, écriture du texte) | `tm-dictee` (`installation.rs` : téléchargement ; `moteur.rs` : voix → texte ; `commandes.rs` : « à la ligne », « virgule »… ; `filtre.rs` : écarte le charabia ; `ffi.rs` : passerelle vers sherpa-onnx), `src-tauri/src/dictee.rs` (micro) |
+| Correcteur Grammalecte (module à installer) | `grammar.ts` (worker, soulignements, bulle, fenêtre) | `tm-correcteur` (téléchargement de l'extension Firefox, assemblage du programme), `src-tauri/src/correcteur.rs` |
 | Menus | `menus.ts` (affichage), `main.ts` (contenu des menus) | — |
 | Barre d'outils trop large | `toolbar-overflow.ts` | — |
 | Mac / Windows (raccourcis) | `platform.ts` | — |

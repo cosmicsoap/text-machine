@@ -67,7 +67,19 @@ Dans le PDF et dans Word, les liens vers un onglet ou un titre restent cliquable
 
 ## Correcteur orthographique
 
-Le correcteur de l'ordinateur souligne les fautes. Il s'active ou se désactive dans **Outils > Correcteur orthographique**.
+Le correcteur de l'ordinateur souligne les fautes d'orthographe. Il s'active ou se désactive dans **Outils > Correcteur du système** (ou avec le bouton ABC de la barre d'outils).
+
+## Correcteur Grammalecte
+
+Pour aller plus loin, Text Machine peut installer **Grammalecte**, un correcteur français libre qui vérifie aussi la grammaire (accords, conjugaison…) et la typographie. Il n'est pas fourni avec l'application : **Outils > Correcteur Grammalecte > Installer le correcteur…** le télécharge une fois (environ 7 Mo). Ensuite, tout se passe sur votre ordinateur, sans Internet.
+
+- Les fautes d'orthographe sont soulignées en **rouge**, la grammaire en **bleu**, la typographie en pointillés gris.
+- Mettez le curseur dans un mot souligné : une bulle explique la faute et propose des corrections ; un clic remplace le mot. **Ignorer** fait taire cette faute ; **Ajouter au dictionnaire** retient un mot (un nom de personnage, par exemple).
+- Dans le même menu : **Vérifier pendant la frappe** (allumer ou éteindre), **Typographie** (apostrophes courbes, tirets, points de suspension) et **Espaces insécables** (avant « ; : ! ? »).
+- Quand Grammalecte vérifie, le correcteur du système se tait, pour ne pas souligner deux fois. Le bouton ABC allume ou éteint alors Grammalecte.
+- **Réglages du correcteur…** permet aussi de vider le dictionnaire personnel ou de désinstaller le correcteur.
+
+Grammalecte est l'œuvre d'Olivier R., sous licence GPL 3 (voir **Licences**).
 
 ## Nombre de mots
 

@@ -1536,7 +1536,7 @@ body.exporting {
   background: white;
 }
 
-body.exporting :is(.app-header, .side-panel, .panel-show, .word-box, .find-bar, .popup, dialog, .compare-pane, .desk-head, .change-bubble, .link-bubble, .link-toast) {
+body.exporting :is(.app-header, .side-panel, .panel-show, .word-box, .find-bar, .popup, dialog, .compare-pane, .desk-head, .change-bubble, .link-bubble, .link-toast, .grammar-bubble) {
   display: none !important;
 }
 
@@ -3840,4 +3840,84 @@ body.link-modifier #editor .tiptap a[href] {
 .wiki-search li.hit strong {
   color: var(--ink);
   background: rgb(251 188 4 / 0.35);
+}
+
+/* --- Correcteur Grammalecte (grammar.ts) --- */
+.gl-fault {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+.gl-spell {
+  text-decoration-color: #d93025;
+}
+.gl-gram {
+  text-decoration-color: #1a73e8;
+}
+.gl-typo {
+  text-decoration-color: #9aa0a6;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
+}
+body.exporting .gl-fault {
+  text-decoration: none;
+}
+.grammar-bubble {
+  position: fixed;
+  z-index: 22;
+  max-width: min(380px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow:
+    0 1px 3px 1px rgb(60 64 67 / 0.15),
+    0 1px 2px rgb(60 64 67 / 0.3);
+  font-size: 13px;
+}
+.grammar-bubble[hidden] {
+  display: none;
+}
+.grammar-message {
+  margin: 0 0 6px;
+}
+.grammar-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.grammar-suggestion {
+  padding: 2px 8px;
+  border: 1px solid #1a73e8;
+  border-radius: 12px;
+  background: transparent;
+  color: #1a73e8;
+  font-weight: 600;
+  cursor: pointer;
+}
+.grammar-suggestion:hover {
+  background: rgb(26 115 232 / 0.1);
+}
+.grammar-none {
+  opacity: 0.6;
+}
+.grammar-actions {
+  display: flex;
+  gap: 6px;
+}
+.grammar-actions button {
+  padding: 2px 6px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+  font-size: 12px;
+}
+.grammar-actions button:hover {
+  opacity: 1;
+  text-decoration: underline;
 }

@@ -205,6 +205,7 @@
     <button class="word-box" id="word-box" title="Nombre de mots (⇧⌘C)" hidden></button>
 
     <!-- Lien sous le curseur : où il mène, l'ouvrir, le modifier, le retirer. -->
+    <div class="grammar-bubble" id="grammar-bubble" hidden></div>
     <div class="link-bubble" id="link-bubble" hidden>
       <a href="#" class="link-target" title=""></a>
       <span class="link-broken" hidden>introuvable</span>
@@ -508,6 +509,31 @@
     </div>
 
     <!-- … et ses réglages : installation du module, vocabulaire personnel. -->
+    <dialog id="grammar-dialog" class="dictation-dialog">
+      <form method="dialog">
+        <h2>Correcteur Grammalecte</h2>
+        <p>Grammalecte vérifie l'orthographe, la grammaire et la typographie du français. Il travaille sur votre ordinateur : votre texte n'est jamais envoyé sur Internet.</p>
+        <p id="grammar-status"></p>
+        <progress id="grammar-progress" max="1" value="0" hidden></progress>
+        <p id="grammar-step" class="dictation-step"></p>
+        <div class="dictation-buttons">
+          <button type="button" id="grammar-install-btn" class="primary">Installer le correcteur</button>
+          <button type="button" id="grammar-cancel-btn" hidden>Annuler l'installation</button>
+          <button type="button" id="grammar-remove-btn" hidden>Désinstaller</button>
+        </div>
+        <div id="grammar-options" class="dictation-vocab" hidden>
+          <label class="inline"><input type="checkbox" id="grammar-on" /> Vérifier pendant la frappe</label>
+          <label class="inline"><input type="checkbox" id="grammar-typo" /> Typographie (apostrophes, tirets, points de suspension…)</label>
+          <label class="inline"><input type="checkbox" id="grammar-nbsp" /> Espaces insécables (avant « ; : ! ? », dans les guillemets)</label>
+          <button type="button" id="grammar-words-btn" hidden></button>
+        </div>
+        <p class="dictation-credit">Grammalecte, d'Olivier R. (licence GPL 3), est téléchargé depuis le site des extensions de Mozilla. Il n'est pas inclus dans Text Machine. Détails dans Aide &gt; Guide &gt; Licences.</p>
+        <menu>
+          <button value="ok" type="submit" class="primary">Fermer</button>
+        </menu>
+      </form>
+    </dialog>
+
     <dialog id="dictation-dialog" class="dictation-dialog">
       <form method="dialog">
         <h2>Dictée vocale</h2>

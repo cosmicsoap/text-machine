@@ -105,6 +105,7 @@ import { isLinux, localizeShortcutTitles } from "./platform";
 import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
 import { Dictation, DICTATION_SHORTCUT } from "./dictation";
+import { Grammar, grammarExtension } from "./grammar";
 import { initSounds, soundsEnabled, setSoundsEnabled, soundsBell, setSoundsBell, soundsVolume, setSoundsVolume, VOLUME_LEVELS } from "./sounds";
 import { Links, normalizeTyped, anchorHref, relativePath, linkKind, baseName } from "./links";
 import { LinkCheck, CHIP_COLORS, chipColor, chipInk } from "./extensions/link";
@@ -198,6 +199,7 @@ let authorName = prefs.get("author", "Moi");
 let revisionLevel = Number(prefs.get("revisionLevel", "1")) || 1;
 let notesView: NotesView | null = null;
 let dictation: Dictation | null = null;
+let grammar: Grammar | null = null;
 let marginsView: MarginsView | null = null;
 let compare: CompareView | null = null;
 let commentsView: CommentsView | null = null;
@@ -230,6 +232,8 @@ const editor = new Editor({
     CommentFocus,
     LinkCheck.configure({ isBroken: (href) => links?.isBroken(href) ?? false }),
     FocusParagraph.configure({ isOn: () => !!focusMode?.on && focusMode.paragraph }),
+    // Correcteur Grammalecte, s'il est installé (grammar.ts).
+    grammarExtension(() => grammar),
     // « [[ » dans une page du wiki : lien vers une autre page (wiki.ts).
     WikiLink.configure({
       search: (query) => {
@@ -282,12 +286,14 @@ const editor = new Editor({
     refreshToolbar();
     refreshChangeBubble();
     links?.refreshBubble();
+    void grammar?.refreshBubble();
     focusMode?.update();
   },
   onBlur: () =>
     window.setTimeout(() => {
       refreshChangeBubble();
       links?.refreshBubble();
+      grammar?.hideBubble();
     }, 0),
   onFocus: () => {
     refreshChangeBubble();
@@ -2341,7 +2347,26 @@ setupMenubar($("#menubar"), [
     items: () => [
       { label: "Nombre de mots…", shortcut: "⇧⌘C", action: openCountDialog },
       { label: "Objectifs d'écriture…", action: () => openGoalsDialog() },
-      { label: "Correcteur orthographique", checked: (editor.view.dom as HTMLElement).spellcheck, action: toggleSpellcheck },
+      {
+        label: "Correcteur du système",
+        checked: spellcheckOn(),
+        action: () => {
+          nativeSpellcheck = !nativeSpellcheck;
+          applySpellcheck();
+        },
+      },
+      {
+        label: "Correcteur Grammalecte",
+        submenu: grammar?.installed
+          ? [
+              { label: "Vérifier pendant la frappe", checked: grammar.enabled, action: () => grammar?.setEnabled(!grammar.enabled) },
+              { label: "Typographie (apostrophes, tirets…)", checked: grammar.typography, action: () => grammar?.setTypography(!grammar.typography) },
+              { label: "Espaces insécables", checked: grammar.nbsp, action: () => grammar?.setNbsp(!grammar.nbsp) },
+              SEP,
+              { label: "Réglages du correcteur…", action: () => void grammar?.openDialog() },
+            ]
+          : [{ label: "Installer le correcteur…", action: () => void grammar?.openDialog() }],
+      },
       {
         label: "Sons de machine à écrire",
         submenu: [
@@ -2390,13 +2415,32 @@ setupMenubar($("#menubar"), [
 
 // --- Correcteur orthographique --------------------------------------------
 
-function toggleSpellcheck() {
+/** Le correcteur du système est-il voulu (Outils > Correcteur orthographique) ? */
+let nativeSpellcheck = true;
+
+function spellcheckOn() {
+  return nativeSpellcheck;
+}
+
+/** Allume ou éteint le correcteur du système (éteint quand Grammalecte vérifie). */
+function applySpellcheck() {
   const dom = editor.view.dom as HTMLElement;
-  const on = dom.spellcheck;
-  dom.spellcheck = !on;
-  toolbar.querySelector('[data-action="spellcheck"]')?.classList.toggle("active", !on);
+  const on = nativeSpellcheck && !grammar?.enabled;
+  toolbar.querySelector('[data-action="spellcheck"]')?.classList.toggle("active", nativeSpellcheck || !!grammar?.enabled);
+  if (dom.spellcheck === on) return;
+  dom.spellcheck = on;
   // Force le navigateur à revérifier (ou effacer) les soulignements.
-  dom.blur();
+  if (editor.isFocused) {
+    dom.blur();
+    editor.commands.focus();
+  }
+}
+
+/** Bouton « ABC » : avec Grammalecte installé, il l'allume ou l'éteint. */
+function toggleSpellcheck() {
+  if (grammar?.installed) grammar.setEnabled(!grammar.enabled);
+  else nativeSpellcheck = !nativeSpellcheck;
+  applySpellcheck();
   editor.commands.focus();
 }
 
@@ -2946,6 +2990,16 @@ focusMode = new FocusMode({
 // --- Notes de bas de page ---------------------------------------------------------
 
 notesView = new NotesView(editor, paper, isPageless);
+
+// Correcteur Grammalecte (module à installer, voir grammar.ts). Quand il est
+// allumé, le correcteur du système se tait : deux soulignements à la fois
+// seraient illisibles.
+grammar = new Grammar(
+  () => editor,
+  () => applySpellcheck(),
+);
+grammar.bindDialog();
+void grammar.init();
 
 // Dictée vocale (module à installer, voir dictation.ts).
 dictation = new Dictation(

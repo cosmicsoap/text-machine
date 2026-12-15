@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 15 décembre 2026
 
+- **Correcteur Grammalecte** (Outils > Correcteur Grammalecte) : un correcteur français libre, à installer en un clic (7 Mo, une seule fois), qui vérifie l'orthographe, la grammaire et la typographie pendant la frappe, sans Internet. Les fautes sont soulignées (rouge : orthographe, bleu : grammaire) ; le curseur dans une faute affiche l'explication et des corrections à cliquer. Le menu « Correcteur orthographique » s'appelle maintenant « Correcteur du système ».
 - **Wiki : chercher dans tout le dossier** (⇧⌘F) : un mot dans toutes les pages, sans se soucier des accents ; un clic ouvre la page au bon endroit. Les fichiers qui ne sont pas en UTF-8 sont lus avec leurs accents (et un message prévient), comme ceux dont les accents sont déjà abîmés.
 - **Wiki : liens entre pages** : dans une page d'un dossier wiki, tapez `[[` pour choisir une page et insérer un lien vers elle. Un lien vers une page qui n'existe pas encore propose de la créer. Nouveau bouton **Suivant →** (⌘]) après un **← Retour**.
 - **Dossier wiki** (Fichier > Ouvrir un dossier) : les pages Markdown d'un dossier s'affichent dans le panneau de gauche, avec un filtre et un bouton **+** pour créer une page. **⌘P** ouvre « Aller à une page » : quelques lettres du titre suffisent, sans se soucier des accents.
