@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 15 décembre 2026
 
+- **Dossier wiki** (Fichier > Ouvrir un dossier) : les pages Markdown d'un dossier s'affichent dans le panneau de gauche, avec un filtre et un bouton **+** pour créer une page. **⌘P** ouvre « Aller à une page » : quelques lettres du titre suffisent, sans se soucier des accents.
 - **Markdown respecté** : un fichier .md écrit ailleurs (wiki, Obsidian…) n'est plus réécrit à la façon de Text Machine. Les passages non modifiés restent exactement comme avant ; les propriétés en haut du fichier (« front matter ») s'affichent dans un cadre « Propriétés » modifiable ; l'alignement des colonnes de tableau, les puces `*` et les « callouts » `> [!note]` sont gardés ; moins de `\` ajoutés inutilement (par exemple dans `nom_de_fichier`).
 - **Objectifs d'écriture** (Outils > Objectifs d'écriture…) : un objectif de mots par onglet, avec une petite barre de progression à côté de son nom, et un objectif par jour. La fenêtre montre aussi les 14 derniers jours et l'historique de vos sessions d'écriture (heure, durée, mots écrits).
 - **Lexend, police par défaut partout** : le texte normal, les Post-it, les notes, le PDF et Word utilisent maintenant Lexend, fournie avec Text Machine (rien à installer). Les documents et styles par défaut qui étaient en Georgia (l'ancienne police par défaut) passent en Lexend à l'ouverture.

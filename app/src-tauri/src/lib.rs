@@ -26,6 +26,7 @@ mod guide;
 mod pdf;
 mod session;
 mod versions;
+mod wiki;
 
 use session::Session;
 use std::sync::Mutex;
@@ -90,6 +91,18 @@ fn paths_exist(paths: Vec<String>) -> Vec<bool> {
         .iter()
         .map(|p| std::path::Path::new(p).exists())
         .collect()
+}
+
+/// Les pages Markdown d'un dossier « wiki » (et de ses sous-dossiers).
+#[tauri::command]
+async fn list_wiki_pages(folder: String) -> Vec<wiki::WikiPage> {
+    wiki::list_pages(std::path::Path::new(&folder))
+}
+
+/// Crée une page dans un dossier du wiki ; rend son chemin.
+#[tauri::command]
+fn create_wiki_page(folder: String, title: String) -> Result<String, String> {
+    wiki::create_page(std::path::Path::new(&folder), &title)
 }
 
 /// Ajoute `path` en tête des fichiers récents (et comme dernier fichier).
@@ -286,6 +299,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             text_stats,
+            list_wiki_pages,
+            create_wiki_page,
             list_system_fonts,
             list_imported_fonts,
             read_imported_font,

@@ -20,6 +20,7 @@
 //   Images                         insérer une image depuis un fichier
 //   Nombre de mots …               compteur (calculé par le cœur Rust)
 //   Objectifs d'écriture           objectif par onglet et par jour, sessions (goals.ts)
+//   Dossier wiki                   pages Markdown d'un dossier, ⌘P (wiki.ts)
 //   Fichiers                       ouvrir, enregistrer, brouillon, enregistrement auto
 //   Impression, PDF, export        impression et copies dans d'autres formats
 //   Guide intégré                  Aide > Guide de Text Machine
@@ -66,6 +67,7 @@ import { CompareView } from "./compare";
 import { choiceLabel, facesOf, initFonts, onFontsChange, openFontPicker, type FontChoice } from "./fonts";
 import { MAX_TAB_LEVEL, TabTree, type TabData, type TabNode } from "./tabs";
 import { WritingLog, percent } from "./goals";
+import { Wiki } from "./wiki";
 import {
   DEFAULT_STYLES,
   STYLE_KEYS,
@@ -157,6 +159,8 @@ const prefs = {
 };
 
 let currentPath: string | null = null;
+/** Dossier wiki ouvert dans le panneau (créé au démarrage, voir « Dossier wiki »). */
+let wiki: Wiki | null = null;
 
 /**
  * Dossier où s'ouvrent « Enregistrer sous », les exports et « Ouvrir »
@@ -1507,6 +1511,15 @@ goalsDialog.addEventListener("close", () => {
   setTimeout(() => editor.commands.focus());
 });
 
+// --- Dossier wiki ------------------------------------------------------------------
+//
+// Un dossier de pages Markdown, listées dans le panneau de gauche (wiki.ts).
+
+async function openWikiFolder() {
+  const folder = await open({ directory: true, multiple: false, defaultPath: wiki?.folder ?? (saveFolder() || undefined) });
+  if (typeof folder === "string") await wiki?.open(folder);
+}
+
 // --- Fichiers ---------------------------------------------------------------
 
 // Ce qui part vers le cœur Rust à l'enregistrement et en revient à
@@ -1551,6 +1564,7 @@ function setPath(path: string | null) {
   $("#file-name").textContent = name;
   $("#file-name").title = path ?? "Document pas encore enregistré";
   document.title = `${name} — Text Machine`;
+  wiki?.render();
 }
 
 function setSaveStatus(text: string) {
@@ -1619,6 +1633,8 @@ async function writeFile(path: string) {
   setPath(path);
   setSaveStatus(savedLabel(path));
   refreshRecent();
+  // Le titre de la page a peut-être changé : la liste du wiki suit.
+  if (wiki?.contains(path)) wiki.scheduleRefresh();
 }
 
 /** Markdown et texte ne gardent pas toute la mise en forme : on le rappelle. */
@@ -2130,6 +2146,14 @@ setupMenubar($("#menubar"), [
     items: () => [
       { label: "Nouveau document", shortcut: "⌘N", action: newFile },
       { label: "Ouvrir…", shortcut: "⌘O", action: openFile },
+      { label: "Ouvrir un dossier (wiki)…", action: openWikiFolder },
+      ...(wiki?.folder
+        ? [
+            { label: "Aller à une page…", shortcut: "⌘P", action: () => wiki?.quickOpen() },
+            { label: "Nouvelle page du wiki…", action: () => void wiki?.newPage() },
+            { label: "Fermer le dossier", action: () => wiki?.close() },
+          ]
+        : []),
       { label: "Fichiers récents", submenu: recentMenu() },
       SEP,
       { label: "Enregistrer", shortcut: "⌘S", action: saveFile },
@@ -2140,7 +2164,7 @@ setupMenubar($("#menubar"), [
       SEP,
       { label: "Dossier d'enregistrement…", action: openFolderDialog },
       { label: "Mise en page…", action: openPageDialog },
-      { label: "Imprimer…", shortcut: "⌘P", action: printDocument },
+      { label: "Imprimer…", shortcut: wiki?.folder ? undefined : "⌘P", action: printDocument },
     ],
   },
   {
@@ -2803,7 +2827,9 @@ window.addEventListener("keydown", (event) => {
     else saveFile();
   } else if (key === "p" && !event.shiftKey) {
     event.preventDefault();
-    printDocument();
+    // Dans un dossier wiki, ⌘P cherche une page (comme Obsidian ou VS Code).
+    if (wiki?.folder) wiki.quickOpen();
+    else printDocument();
   } else if (key === "n" && !event.shiftKey) {
     event.preventDefault();
     newFile();
@@ -3456,6 +3482,17 @@ refreshToolbar();
 toolbar.querySelector('[data-action="spellcheck"]')?.classList.add("active");
 updateCounts();
 void listen("open-files", () => openRequestedFiles()).catch(() => {});
+wiki = new Wiki({
+  openPage: (path) => openPath(path),
+  currentPath: () => currentPath,
+  askText,
+  getPref: (key) => prefs.get(key, ""),
+  setPref: (key, value) => prefs.set(key, value),
+  showPanel: () => {
+    if (sidePanel.hidden) setPanelVisible(true);
+  },
+});
+void wiki.restore();
 restoreSession().then(openRequestedFiles).then(showGuideIfNew);
 // Un peu après le lancement, pour ne pas ralentir l'ouverture du document.
 setTimeout(() => updateApp(false), 3000);

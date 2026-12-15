@@ -133,6 +133,18 @@
         <div class="panel-head">
           <button class="round" data-panel="hide" data-icon="back" title="Masquer les onglets et le plan (⇧⌘O)"></button>
         </div>
+        <!-- Dossier « wiki » : ses pages Markdown (voir wiki.ts). -->
+        <section class="wiki-panel" id="wiki-panel" hidden>
+          <div class="panel-title">
+            <h2 class="wiki-name"></h2>
+            <span>
+              <button class="round" data-wiki="new" data-icon="plus" title="Nouvelle page"></button>
+              <button class="round" data-wiki="close" data-icon="close" title="Fermer le dossier"></button>
+            </span>
+          </div>
+          <input type="search" id="wiki-filter" class="wiki-filter" placeholder="Filtrer les pages" autocomplete="off" spellcheck="false" />
+          <ul class="wiki-pages" id="wiki-pages"></ul>
+        </section>
         <div class="panel-title">
           <h2>Onglets du document</h2>
           <button class="round" data-panel="add" data-icon="plus" title="Ajouter un onglet"></button>
@@ -460,6 +472,12 @@
           <button value="ok" type="submit" class="primary">OK</button>
         </menu>
       </form>
+    </dialog>
+
+    <!-- ⌘P dans un dossier wiki : aller à une page (voir wiki.ts). -->
+    <dialog id="quick-open" class="quick-open">
+      <input type="search" id="quick-open-input" placeholder="Aller à une page…" autocomplete="off" spellcheck="false" />
+      <ul id="quick-open-list"></ul>
     </dialog>
 
     <dialog id="rename-dialog">
