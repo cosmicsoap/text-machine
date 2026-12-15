@@ -434,6 +434,34 @@
       </form>
     </dialog>
 
+    <!-- Objectifs d'écriture (voir goals.ts et main.ts) -->
+    <dialog id="goals-dialog" class="goals-dialog">
+      <form method="dialog">
+        <h2>Objectifs d'écriture</h2>
+        <section>
+          <label><span>Objectif de l'onglet <span id="goal-tab-name"></span>, en mots</span>
+            <input type="number" id="goal-tab" min="0" step="1" placeholder="Aucun" />
+          </label>
+          <p class="goal-progress" id="goal-tab-progress"></p>
+        </section>
+        <section>
+          <label><span>Objectif de chaque jour, en mots écrits dans tous vos documents</span>
+            <input type="number" id="goal-day" min="0" step="1" placeholder="Aucun" />
+          </label>
+          <p class="goal-progress" id="goal-day-progress"></p>
+        </section>
+        <h3>Les 14 derniers jours</h3>
+        <div class="goal-days" id="goal-days"></div>
+        <h3>Sessions d'écriture</h3>
+        <div class="goal-sessions"><table id="goal-sessions"></table></div>
+        <menu>
+          <button type="button" id="goal-clear" class="left">Effacer l'historique</button>
+          <button value="cancel" type="submit" formnovalidate>Annuler</button>
+          <button value="ok" type="submit" class="primary">OK</button>
+        </menu>
+      </form>
+    </dialog>
+
     <dialog id="rename-dialog">
       <form method="dialog">
         <label>Nom de l'onglet

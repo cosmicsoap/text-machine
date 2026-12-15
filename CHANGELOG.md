@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 15 décembre 2026
 
+- **Objectifs d'écriture** (Outils > Objectifs d'écriture…) : un objectif de mots par onglet, avec une petite barre de progression à côté de son nom, et un objectif par jour. La fenêtre montre aussi les 14 derniers jours et l'historique de vos sessions d'écriture (heure, durée, mots écrits).
 - **Lexend, police par défaut partout** : le texte normal, les Post-it, les notes, le PDF et Word utilisent maintenant Lexend, fournie avec Text Machine (rien à installer). Les documents et styles par défaut qui étaient en Georgia (l'ancienne police par défaut) passent en Lexend à l'ouverture.
 - **Fini Georgia qui s'impose** : un fichier Markdown ou texte s'ouvre avec vos styles par défaut (Format > Styles > Enregistrer comme styles par défaut), et non plus toujours en Georgia. Un fichier Word garde sa police, même quand Word la note comme « police du thème » (Calibri, Aptos…) ; s'il n'en a pas, il prend celle de vos styles par défaut.
 - **Effacer la mise en forme** (menu Format) : sur la sélection (⌘\\), sur tout l'onglet ou sur tout le document. Le texte revient à son style (polices, tailles, couleurs, styles de caractère et alignements enlevés) ; les titres, liens, commentaires, notes et suggestions restent. Sans sélection, c'est le paragraphe du curseur. Les suggestions ne sont plus perdues au passage.

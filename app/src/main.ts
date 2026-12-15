@@ -19,6 +19,7 @@
 //   Pages, …, zoom                 feuilles à l'écran, mode sans pagination
 //   Images                         insérer une image depuis un fichier
 //   Nombre de mots …               compteur (calculé par le cœur Rust)
+//   Objectifs d'écriture           objectif par onglet et par jour, sessions (goals.ts)
 //   Fichiers                       ouvrir, enregistrer, brouillon, enregistrement auto
 //   Impression, PDF, export        impression et copies dans d'autres formats
 //   Guide intégré                  Aide > Guide de Text Machine
@@ -64,6 +65,7 @@ import { FocusMode, toggleFullscreen, isFullscreen } from "./focus";
 import { CompareView } from "./compare";
 import { choiceLabel, facesOf, initFonts, onFontsChange, openFontPicker, type FontChoice } from "./fonts";
 import { MAX_TAB_LEVEL, TabTree, type TabData, type TabNode } from "./tabs";
+import { WritingLog, percent } from "./goals";
 import {
   DEFAULT_STYLES,
   STYLE_KEYS,
@@ -304,6 +306,7 @@ const tabs = new TabTree(
   },
   () => {
     markDirty();
+    goalWords.clear();
     renderPanel();
     // Un onglet renommé : les liens vers lui changent peut-être d'état.
     links?.recheck();
@@ -410,6 +413,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
   });
 
   row.append(caret, icon, title, more);
+  if (node.goal > 0) row.insertBefore(tabGoalBar(node), more);
   row.addEventListener("click", () => {
     tabs.activate(node.id);
     editor.commands.focus();
@@ -508,6 +512,7 @@ function tabMenu(node: TabNode, depth: number): MenuItem[] {
     },
     { label: "Ajouter un onglet Post-it", action: () => addPostitTab({ afterId: node.id }) },
     { label: "Dupliquer", action: () => tabs.duplicate(node.id) },
+    { label: node.goal ? `Objectif : ${node.goal.toLocaleString("fr-FR")} mots…` : "Objectif de mots…", action: () => openGoalsDialog(node) },
     SEP,
     { label: "Monter", action: () => tabs.move(node.id, -1) },
     { label: "Descendre", action: () => tabs.move(node.id, 1) },
@@ -1286,22 +1291,47 @@ function scheduleCounts() {
 async function updateCounts() {
   if (busy) return;
   const sel = selectionDoc();
+  // Pour l'historique d'écriture : quel onglet de quel fichier on compte.
+  const key = `${currentPath ?? ""}#${tabs.activeId}`;
+  const tabId = tabs.activeId;
+  const counting = !guide && !loading;
   [tabStats, selectionStats] = await Promise.all([stats(editor.getJSON()), sel ? stats(sel) : null]);
+  goalWords.set(tabId, tabStats.words);
+  if (counting) noteWriting(key, tabStats.words);
   renderWordBox();
 }
 
 const plural = (n: number, word: string) => `${n.toLocaleString("fr-FR")} ${word}${n > 1 ? "s" : ""}`;
 
 function renderWordBox() {
-  wordBox.hidden = !showWordBox;
-  if (!showWordBox) return;
+  const tabGoal = tabs.find(tabs.activeId)?.node.goal ?? 0;
+  const dayGoal = guide ? 0 : writingLog.dailyGoal;
+  // Un objectif fait apparaître la boîte, même si le compteur est masqué.
+  wordBox.hidden = !showWordBox && !tabGoal && !dayGoal;
+  if (wordBox.hidden) return;
   const s = selectionStats ?? tabStats;
-  const parts = [
-    selectionStats ? `${plural(s.words, "mot")} sur ${tabStats.words.toLocaleString("fr-FR")}` : plural(s.words, "mot"),
-    plural(s.characters, "signe"),
-  ];
-  if (!isPageless()) parts.push(plural(pageCount, "page"));
-  wordBox.textContent = parts.join(" · ");
+  const parts: string[] = [];
+  if (showWordBox || tabGoal) {
+    parts.push(
+      selectionStats ? `${plural(s.words, "mot")} sur ${tabStats.words.toLocaleString("fr-FR")}` : plural(s.words, "mot"),
+    );
+  }
+  if (showWordBox) {
+    parts.push(plural(s.characters, "signe"));
+    if (!isPageless()) parts.push(plural(pageCount, "page"));
+  }
+  const lines = [`<span>${parts.join(" · ")}</span>`];
+  if (tabGoal) lines.push(goalLine("Onglet", tabStats.words, tabGoal));
+  if (dayGoal) lines.push(goalLine("Aujourd'hui", writingLog.today(), dayGoal));
+  wordBox.innerHTML = lines.filter((l) => l !== "<span></span>").join("");
+}
+
+/** Une ligne « Onglet 1 200 / 2 000 » avec sa barre de progression. */
+function goalLine(label: string, words: number, goal: number) {
+  const p = percent(words, goal);
+  return `<span class="goal-line${p >= 100 ? " done" : ""}"><span class="goal-label">${label}</span>
+    <span class="goal-bar"><span style="width:${p}%"></span></span>
+    <span class="goal-numbers">${words.toLocaleString("fr-FR")} / ${goal.toLocaleString("fr-FR")}</span></span>`;
 }
 
 function setShowWordBox(on: boolean) {
@@ -1345,6 +1375,137 @@ $<HTMLInputElement>("#count-live").addEventListener("change", (e) =>
 );
 countDialog.addEventListener("close", () => setTimeout(() => editor.commands.focus()));
 wordBox.addEventListener("click", openCountDialog);
+
+// --- Objectifs d'écriture ---------------------------------------------------------
+//
+// Objectif de mots de chaque onglet (enregistré dans le document), objectif
+// du jour et carnet des sessions d'écriture (gardés sur l'ordinateur, voir
+// goals.ts).
+
+const writingLog = new WritingLog();
+/** Nombre de mots des onglets qui ont un objectif (pour le panneau de gauche). */
+const goalWords = new Map<string, number>();
+/** Jour où l'on a déjà fêté l'objectif du jour (pour ne le dire qu'une fois). */
+let dayGoalCelebrated = "";
+
+function noteWriting(key: string, words: number) {
+  const before = writingLog.today();
+  if (!writingLog.observe(key, words, currentPath ? fileName(currentPath) : "Sans titre")) return;
+  const goal = writingLog.dailyGoal;
+  const today = new Date().toDateString();
+  if (goal && before < goal && writingLog.today() >= goal && dayGoalCelebrated !== today) {
+    dayGoalCelebrated = today;
+    setSaveStatus(`Objectif du jour atteint : ${goal.toLocaleString("fr-FR")} mots, bravo !`);
+  }
+  if (goalsDialog.open) renderGoalsDialog();
+}
+
+/** Petite barre sous le nom d'un onglet qui a un objectif. */
+function tabGoalBar(node: TabNode): HTMLElement {
+  const bar = document.createElement("span");
+  bar.className = "tab-goal";
+  const fill = document.createElement("span");
+  bar.append(fill);
+  const show = (words: number) => {
+    const p = percent(words, node.goal);
+    fill.style.width = `${p}%`;
+    bar.classList.toggle("done", p >= 100);
+    bar.title = `${words.toLocaleString("fr-FR")} mots sur ${node.goal.toLocaleString("fr-FR")} (${p} %)`;
+  };
+  const known = goalWords.get(node.id);
+  if (known !== undefined) show(known);
+  else
+    stats(tabs.documentOf(node)).then((s) => {
+      goalWords.set(node.id, s.words);
+      show(s.words);
+    });
+  return bar;
+}
+
+const goalsDialog = $<HTMLDialogElement>("#goals-dialog");
+const tabGoalInput = $<HTMLInputElement>("#goal-tab");
+const dayGoalInput = $<HTMLInputElement>("#goal-day");
+/** Onglet dont on règle l'objectif dans la fenêtre. */
+let goalTab: TabNode | null = null;
+
+function openGoalsDialog(node?: TabNode) {
+  goalTab = node ?? tabs.find(tabs.activeId)?.node ?? null;
+  $("#goal-tab-name").textContent = goalTab ? `« ${goalTab.title} »` : "";
+  tabGoalInput.value = goalTab?.goal ? String(goalTab.goal) : "";
+  dayGoalInput.value = writingLog.dailyGoal ? String(writingLog.dailyGoal) : "";
+  goalsDialog.returnValue = "";
+  renderGoalsDialog();
+  if (goalTab && !goalWords.has(goalTab.id)) {
+    const node = goalTab;
+    stats(tabs.documentOf(node)).then((s) => {
+      goalWords.set(node.id, s.words);
+      if (goalsDialog.open) renderGoalsDialog();
+    });
+  }
+  goalsDialog.showModal();
+  (node ? tabGoalInput : dayGoalInput).select();
+}
+
+function renderGoalsDialog() {
+  const n = (v: number) => v.toLocaleString("fr-FR");
+  const tabWords = goalTab ? (goalWords.get(goalTab.id) ?? 0) : 0;
+  const tabGoal = Number(tabGoalInput.value) || 0;
+  const dayGoal = Number(dayGoalInput.value) || 0;
+  const progress = (words: number, goal: number) =>
+    goal > 0
+      ? `<span class="goal-bar"><span style="width:${percent(words, goal)}%"></span></span> ${n(words)} / ${n(goal)} (${percent(words, goal)} %)`
+      : `${n(words)} mots`;
+  $("#goal-tab-progress").innerHTML = progress(tabWords, tabGoal);
+  $("#goal-day-progress").innerHTML = progress(writingLog.today(), dayGoal);
+
+  // Les 14 derniers jours, en petites colonnes.
+  const days = writingLog.lastDays(14);
+  const max = Math.max(dayGoal, ...days.map((d) => d.words), 1);
+  $("#goal-days").innerHTML = days
+    .map(({ day, words }) => {
+      const date = new Date(`${day}T12:00:00`);
+      const label = date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
+      const reached = dayGoal > 0 && words >= dayGoal;
+      return `<div class="goal-day${reached ? " done" : ""}" title="${label} : ${n(words)} mots">
+        <span class="goal-day-bar" style="height:${Math.round((words / max) * 100)}%"></span>
+        <span class="goal-day-label">${date.getDate()}</span></div>`;
+    })
+    .join("");
+
+  const sessions = writingLog.sessions().slice(0, 30);
+  const time = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  $("#goal-sessions").innerHTML = sessions.length
+    ? `<tr><td class="head">Jour</td><td class="head">Heure</td><td class="head">Durée</td><td class="head">Document</td><td class="head">Mots</td></tr>` +
+      sessions
+        .map((s) => {
+          const minutes = Math.max(1, Math.round((s.end - s.start) / 60000));
+          const day = new Date(s.start).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+          return `<tr><td>${day}</td><td>${time(s.start)}</td><td>${minutes} min</td><td class="doc">${escape(s.document)}</td><td>${s.words > 0 ? "+" : ""}${n(s.words)}</td></tr>`;
+        })
+        .join("")
+    : `<tr><td class="empty">Les sessions d'écriture s'afficheront ici dès que vous écrirez.</td></tr>`;
+}
+
+tabGoalInput.addEventListener("input", renderGoalsDialog);
+dayGoalInput.addEventListener("input", renderGoalsDialog);
+
+$("#goal-clear").addEventListener("click", async () => {
+  if (!(await confirmDialog("Effacer l'historique des jours et des sessions d'écriture ?", "Effacer"))) return;
+  writingLog.clear();
+  renderGoalsDialog();
+});
+
+goalsDialog.addEventListener("close", () => {
+  if (goalsDialog.returnValue === "ok") {
+    writingLog.dailyGoal = Number(dayGoalInput.value) || 0;
+    const goal = Number(tabGoalInput.value) || 0;
+    if (goalTab && goal !== goalTab.goal) tabs.setGoal(goalTab.id, goal);
+    renderWordBox();
+  }
+  goalTab = null;
+  setTimeout(() => editor.commands.focus());
+});
 
 // --- Fichiers ---------------------------------------------------------------
 
@@ -1489,6 +1650,8 @@ function stylesForFile(file: NativeFile, path: string | null): StyleSheet {
 function loadFile(file: NativeFile, path: string | null) {
   compare?.close();
   loading = true;
+  writingLog.reset();
+  goalWords.clear();
   tabs.load(file.tabs);
   setStyles(stylesForFile(file, path), false);
   setPageSetup(file.page, false);
@@ -2125,6 +2288,7 @@ setupMenubar($("#menubar"), [
     label: "Outils",
     items: () => [
       { label: "Nombre de mots…", shortcut: "⇧⌘C", action: openCountDialog },
+      { label: "Objectifs d'écriture…", action: () => openGoalsDialog() },
       { label: "Correcteur orthographique", checked: (editor.view.dom as HTMLElement).spellcheck, action: toggleSpellcheck },
       {
         label: "Sons de machine à écrire",
@@ -3111,6 +3275,8 @@ async function restoreVersion() {
   const tabsData = structuredClone(source.tabs);
   compare?.close();
   loading = true;
+  writingLog.reset();
+  goalWords.clear();
   tabs.load(tabsData);
   loading = false;
   markDirty();
