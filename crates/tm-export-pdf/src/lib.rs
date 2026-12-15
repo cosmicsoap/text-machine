@@ -28,10 +28,16 @@ use typst::{Library, LibraryExt, World, WorldExt};
 use typst_kit::fonts::{FontPath, FontStore};
 use typst_layout::PagedDocument;
 
-/// Libertinus Serif, fournie avec l'application (licence OFL, voir
-/// `polices/OFL.txt`) : utilisée quand la police demandée n'existe pas sur
-/// l'ordinateur (par exemple Georgia sous Linux).
+/// Lexend (police par défaut de Text Machine) et Libertinus Serif, fournies
+/// avec l'application (licence OFL, voir `polices/OFL*.txt`) : Lexend sert
+/// quand la police demandée n'existe pas sur l'ordinateur, Libertinus pour
+/// les caractères qui manquent à Lexend.
 const BUNDLED_FONTS: &[&[u8]] = &[
+    include_bytes!("../polices/Lexend-Light.ttf"),
+    include_bytes!("../polices/Lexend-Regular.ttf"),
+    include_bytes!("../polices/Lexend-Medium.ttf"),
+    include_bytes!("../polices/Lexend-SemiBold.ttf"),
+    include_bytes!("../polices/Lexend-Bold.ttf"),
     include_bytes!("../polices/LibertinusSerif-Regular.otf"),
     include_bytes!("../polices/LibertinusSerif-Italic.otf"),
     include_bytes!("../polices/LibertinusSerif-Bold.otf"),
@@ -45,6 +51,11 @@ pub const LICENCES: &[(&str, &str, &str)] = &[
         "Typst",
         "Mise en pages des PDF. Copyright © The Typst Project Developers, licence Apache 2.0 (https://typst.app, https://github.com/typst/typst).",
         include_str!("../LICENCE-TYPST.txt"),
+    ),
+    (
+        "Lexend",
+        "Police par défaut de Text Machine (texte et PDF). Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend), licence SIL Open Font License 1.1.",
+        include_str!("../polices/OFL-Lexend.txt"),
     ),
     (
         "Libertinus Serif",

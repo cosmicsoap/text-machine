@@ -30,8 +30,9 @@ pub struct TypstSource {
     pub files: Vec<(String, Vec<u8>)>,
 }
 
-/// Polices de secours, comme `font-family: …, Georgia, serif` dans l'éditeur.
-/// Libertinus Serif est fournie avec l'application (licence OFL).
+/// Polices de secours, comme `font-family: …, Lexend` dans l'éditeur.
+/// Lexend et Libertinus Serif sont fournies avec l'application (licence OFL).
+pub const BUNDLED_DEFAULT: &str = "Lexend";
 pub const BUNDLED_SERIF: &str = "Libertinus Serif";
 const MONO_FONTS: &[&str] = &[
     "Courier",
@@ -1203,7 +1204,7 @@ fn apply_transform(text: &str, transform: Option<&str>, word_start: &mut bool) -
     out
 }
 
-/// `"Georgia", Times` → `Georgia` (la première police d'une liste CSS).
+/// `"Lexend", Times` → `Lexend` (la première police d'une liste CSS).
 fn first_css_family(css: &str) -> &str {
     css.split(',')
         .next()
@@ -1212,13 +1213,13 @@ fn first_css_family(css: &str) -> &str {
         .trim_matches(['"', '\''])
 }
 
-/// La police demandée, puis Georgia, puis la police fournie (Libertinus).
+/// La police demandée, puis Lexend (fournie), puis Libertinus (fournie).
 fn font_list(family: Option<&str>) -> String {
     let mut list: Vec<&str> = Vec::new();
     if let Some(f) = family.map(str::trim).filter(|f| !f.is_empty()) {
         list.push(f);
     }
-    list.push("Georgia");
+    list.push(BUNDLED_DEFAULT);
     list.push(BUNDLED_SERIF);
     fonts_expr(list)
 }

@@ -119,6 +119,25 @@ export const STYLE_LEVEL: Record<StyleKey, number> = {
 export const styleOfLevel = (level: number): StyleKey =>
   STYLE_KEYS.find((k) => STYLE_LEVEL[k] === level) ?? "normal";
 
+/**
+ * Police par défaut de Text Machine : Lexend, fournie avec l'application
+ * (public/polices, licence OFL), donc présente partout. Même valeur que
+ * `tm_model::DEFAULT_FONT` en Rust.
+ */
+export const DEFAULT_FONT = "Lexend";
+
+/** Polices de secours en CSS, après la police demandée. */
+export const FALLBACK = ", Lexend, sans-serif";
+
+/** Une police pour `style.fontFamily`, avec ses polices de secours. */
+export const cssFamily = (font: string) => `"${font.replace(/"/g, "")}"${FALLBACK}`;
+
+/**
+ * L'ancienne police par défaut (avant décembre 2026). Un texte normal en
+ * Georgia vient presque toujours de là : il passe à la police par défaut.
+ */
+export const OLD_DEFAULT_FONT = "Georgia";
+
 const heading = (fontSize: number, spaceBefore: number, spaceAfter: number): ParagraphStyle => ({
   fontSize,
   bold: false,
@@ -132,7 +151,7 @@ const heading = (fontSize: number, spaceBefore: number, spaceAfter: number): Par
 export const DEFAULT_STYLES: StyleSheet = {
   custom: [],
   normal: {
-    fontFamily: "Georgia",
+    fontFamily: DEFAULT_FONT,
     fontSize: 12,
     bold: false,
     italic: false,
@@ -161,7 +180,7 @@ export function normalizeStyles(styles?: Partial<StyleSheet> | null): StyleSheet
 }
 
 export const fontOf = (sheet: StyleSheet, ref: StyleRef) =>
-  getStyle(sheet, ref).fontFamily || sheet.normal.fontFamily || "Georgia";
+  getStyle(sheet, ref).fontFamily || sheet.normal.fontFamily || DEFAULT_FONT;
 
 export const cssFont = (font: string) => (/^[\w-]+$/.test(font) ? font : `"${font.replace(/"/g, "")}"`);
 
@@ -172,7 +191,7 @@ function declarations(sheet: StyleSheet, ref: StyleRef) {
   const size = s.verticalAlign ? s.fontSize * 0.65 : s.fontSize;
   return [
     // Un style de caractère sans police garde celle du paragraphe.
-    character && !s.fontFamily ? "" : `font-family: ${cssFont(fontOf(sheet, ref))}, Georgia, serif`,
+    character && !s.fontFamily ? "" : `font-family: ${cssFont(fontOf(sheet, ref))}${FALLBACK}`,
     `font-size: ${+size.toFixed(2)}pt`,
     `font-weight: ${weightOf(s)}`,
     `font-style: ${s.italic ? "italic" : "normal"}`,
@@ -201,7 +220,7 @@ const attrValue = (id: string) => id.replace(/["\\]/g, "");
 export function stylesToCss(sheet: StyleSheet, scope = "#editor .tiptap") {
   const n = sheet.normal;
   return [
-    `${scope} { font-family: ${cssFont(fontOf(sheet, "normal"))}, Georgia, serif; font-size: ${n.fontSize}pt; line-height: ${n.lineHeight}; color: ${n.color || "#000000"}; }`,
+    `${scope} { font-family: ${cssFont(fontOf(sheet, "normal"))}${FALLBACK}; font-size: ${n.fontSize}pt; line-height: ${n.lineHeight}; color: ${n.color || "#000000"}; }`,
     `${scope} p { ${declarations(sheet, "normal")} }`,
     `${scope} h1 { ${declarations(sheet, "title")} }`,
     `${scope} h2 { ${declarations(sheet, "heading1")} }`,
@@ -221,5 +240,5 @@ export function stylesToCss(sheet: StyleSheet, scope = "#editor .tiptap") {
 export function previewCss(sheet: StyleSheet, ref: StyleRef) {
   const s = getStyle(sheet, ref);
   const deco = [s.underline && "underline", s.strike && "line-through"].filter(Boolean).join(" ") || "none";
-  return `font-family: ${cssFont(fontOf(sheet, ref))}, Georgia, serif; font-size: ${Math.min(s.fontSize, 20)}pt; font-weight: ${weightOf(s)}; font-style: ${s.italic ? "italic" : "normal"}; color: ${s.color || "#000000"}; text-decoration: ${deco}; ${s.highlight ? `background-color: ${s.highlight};` : ""} ${s.smallCaps ? "font-variant-caps: small-caps;" : ""} ${s.textTransform ? `text-transform: ${s.textTransform};` : ""} ${s.letterSpacing ? `letter-spacing: ${s.letterSpacing}pt;` : ""}`;
+  return `font-family: ${cssFont(fontOf(sheet, ref))}${FALLBACK}; font-size: ${Math.min(s.fontSize, 20)}pt; font-weight: ${weightOf(s)}; font-style: ${s.italic ? "italic" : "normal"}; color: ${s.color || "#000000"}; text-decoration: ${deco}; ${s.highlight ? `background-color: ${s.highlight};` : ""} ${s.smallCaps ? "font-variant-caps: small-caps;" : ""} ${s.textTransform ? `text-transform: ${s.textTransform};` : ""} ${s.letterSpacing ? `letter-spacing: ${s.letterSpacing}pt;` : ""}`;
 }

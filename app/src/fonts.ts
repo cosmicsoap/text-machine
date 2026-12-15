@@ -11,7 +11,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { closeMenus } from "./menus";
-import { faceName } from "./stylesheet";
+import { DEFAULT_FONT, cssFamily, faceName } from "./stylesheet";
 
 interface ImportedFont {
   family: string;
@@ -51,13 +51,21 @@ const FALLBACK_FONTS = [
   "Garamond",
   "Georgia",
   "Helvetica Neue",
+  "Lexend",
   "Palatino",
   "Times New Roman",
   "Verdana",
 ];
 
 /** Les polices de l'ordinateur proposées d'office dans « Mes polices ». */
-const DEFAULT_FAVORITES = ["Georgia", "Helvetica Neue", "Times New Roman", "Courier New"];
+const DEFAULT_FAVORITES = ["Helvetica Neue", "Times New Roman", "Courier New"];
+
+/**
+ * Polices fournies avec Text Machine (public/polices, licence OFL) : toujours
+ * là, toujours dans « Mes polices ». Lexend est variable (graisses 100 à 900).
+ */
+const BUNDLED: Family[] = [{ family: DEFAULT_FONT, faces: [{ weight: 100, weightMax: 900, italic: false }] }];
+const bundledNames = () => BUNDLED.map((f) => f.family);
 
 let systemFonts: Family[] = [];
 const importedFaces = new Map<string, Face[]>();
@@ -95,6 +103,7 @@ const byName = (a: string, b: string) => a.localeCompare(b, "fr");
 const unique = (list: string[]) => [...new Set(list)].sort(byName);
 
 const systemNames = () => (systemFonts.length ? systemFonts.map((f) => f.family) : FALLBACK_FONTS);
+export const isBundled = (family: string) => bundledNames().includes(family);
 
 export const isImported = (family: string) => importedFaces.has(family);
 export const isFavorite = (family: string) => prefs.favorites.includes(family);
@@ -102,12 +111,12 @@ export const isFavorite = (family: string) => prefs.favorites.includes(family);
 /** « Mes polices » : importées, puis celles de l'ordinateur marquées d'une étoile. */
 export function myFonts() {
   const system = new Set(systemNames());
-  return unique([...importedFaces.keys(), ...prefs.favorites.filter((f) => system.has(f))]);
+  return unique([...bundledNames(), ...importedFaces.keys(), ...prefs.favorites.filter((f) => system.has(f))]);
 }
 
 /** Toutes les polices connues, dans l'ordre alphabétique. */
 export function allFonts() {
-  return unique([...systemNames(), ...importedFaces.keys()]);
+  return unique([...bundledNames(), ...systemNames(), ...importedFaces.keys()]);
 }
 
 /**
@@ -115,7 +124,11 @@ export function allFonts() {
  * variable donne les graisses rondes (100, 200…) de sa plage.
  */
 export function facesOf(family: string): { weight: number; italic: boolean }[] {
-  const faces = importedFaces.get(family) ?? systemFonts.find((f) => f.family === family)?.faces ?? [];
+  const faces =
+    importedFaces.get(family) ??
+    systemFonts.find((f) => f.family === family)?.faces ??
+    BUNDLED.find((f) => f.family === family)?.faces ??
+    [];
   const out = new Map<string, { weight: number; italic: boolean }>();
   for (const face of faces) {
     const max = Math.max(face.weight, face.weightMax || face.weight);
@@ -215,7 +228,6 @@ function toggleFavorite(family: string) {
   changed();
 }
 
-const cssFamily = (font: string) => `"${font.replace(/"/g, "")}", Georgia, serif`;
 
 /** « Lexend Light », « Lexend » : le nom affiché d'une police et de sa forme. */
 export function choiceLabel(c: FontChoice) {

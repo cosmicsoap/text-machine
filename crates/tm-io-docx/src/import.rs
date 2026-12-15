@@ -45,7 +45,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
 
 /// Polices du thème Word : Word écrit souvent « police du thème » au lieu
 /// d'un nom (`asciiTheme="minorHAnsi"`), le vrai nom étant dans le thème
-/// (Calibri, Aptos…). Sans ça, le texte prenait Georgia à l'ouverture.
+/// (Calibri, Aptos…). Sans ça, le texte prenait la police par défaut.
 #[derive(Default)]
 struct ThemeFonts {
     /// Police des titres (« major »).
@@ -93,7 +93,7 @@ impl ThemeFonts {
 /// convertis en feuille de styles. Ce que le fichier ne précise pas garde
 /// la valeur par défaut de Text Machine, sauf la police du texte normal :
 /// sans police dans le fichier, elle reste vide, et l'éditeur met celle des
-/// styles par défaut choisis par l'utilisateur (pas Georgia d'office).
+/// styles par défaut choisis par l'utilisateur.
 fn read_styles(styles: &Value, headings: &HashMap<String, u8>, theme: &ThemeFonts) -> StyleSheet {
     let mut sheet = StyleSheet::default();
     sheet.normal.font_family = None;
@@ -1411,7 +1411,7 @@ mod tests {
     }
 
     #[test]
-    fn sans_police_pas_de_georgia() {
+    fn sans_police_style_vide() {
         let (_, _, styles) = super::import(&word_with_theme("")).unwrap();
         assert_eq!(styles.normal.font_family, None);
     }

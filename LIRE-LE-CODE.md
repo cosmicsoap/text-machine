@@ -292,7 +292,9 @@ Le tout prend une fraction de seconde.
 4. **Typst**, une bibliothèque Rust de mise en pages, découpe le tout en
    pages (notes en bas, numéros, table des matières) et écrit le PDF. Les
    polices viennent de l'ordinateur, du dossier des polices importées, ou
-   de Libertinus Serif (fournie dans `crates/tm-export-pdf/polices/`).
+   de Lexend et Libertinus Serif (fournies dans `crates/tm-export-pdf/polices/`).
+   Lexend, la police par défaut, est aussi dans `app/public/polices/` pour
+   l'éditeur (police variable, chargée par `@font-face` dans `styles.css`).
 
 Le test `cargo run -p tm-export-pdf --example demo -- crates/tm-export-pdf/tests/fixtures/demo.json essai.pdf`
 fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).

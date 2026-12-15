@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 15 décembre 2026
 
+- **Lexend, police par défaut partout** : le texte normal, les Post-it, les notes, le PDF et Word utilisent maintenant Lexend, fournie avec Text Machine (rien à installer). Les documents et styles par défaut qui étaient en Georgia (l'ancienne police par défaut) passent en Lexend à l'ouverture.
 - **Fini Georgia qui s'impose** : un fichier Markdown ou texte s'ouvre avec vos styles par défaut (Format > Styles > Enregistrer comme styles par défaut), et non plus toujours en Georgia. Un fichier Word garde sa police, même quand Word la note comme « police du thème » (Calibri, Aptos…) ; s'il n'en a pas, il prend celle de vos styles par défaut.
 - **Effacer la mise en forme** (menu Format) : sur la sélection (⌘\\), sur tout l'onglet ou sur tout le document. Le texte revient à son style (polices, tailles, couleurs, styles de caractère et alignements enlevés) ; les titres, liens, commentaires, notes et suggestions restent. Sans sélection, c'est le paragraphe du curseur. Les suggestions ne sont plus perdues au passage.
 - **Onglet Post-it** : un onglet spécial fait seulement de petites notes de couleur, toutes de la même taille, rangées en grille comme dans Google Keep. 200 signes au plus par post-it, 7 couleurs, rangement par glisser-déposer. À créer avec le bouton **+** du panneau des onglets ou **Insertion > Onglet Post-it**. Gardés en Word, en Markdown et dans le PDF (voir le guide, onglet « Post-it »).
