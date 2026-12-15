@@ -37,7 +37,7 @@ pub const VERSION: &str = "2.3.0";
 /// change jamais à cette adresse).
 pub const ADRESSE: &str = "https://addons.mozilla.org/firefox/downloads/file/4643560/grammalecte_fr-2.3.0.xpi";
 /// Empreinte SHA-256 de ce fichier : un fichier différent est refusé.
-pub const SHA256: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+pub const SHA256: &str = "443030004dbf62ecd5fc42f7b96872b96c9e3765f1cba4704a2a4170bb945256";
 /// Taille approximative (pour la barre de progression si le serveur ne la donne pas).
 const TAILLE: u64 = 7_200_000;
 
