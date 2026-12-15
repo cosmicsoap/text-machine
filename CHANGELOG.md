@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 15 décembre 2026
 
+- **Fini Georgia qui s'impose** : un fichier Markdown ou texte s'ouvre avec vos styles par défaut (Format > Styles > Enregistrer comme styles par défaut), et non plus toujours en Georgia. Un fichier Word garde sa police, même quand Word la note comme « police du thème » (Calibri, Aptos…) ; s'il n'en a pas, il prend celle de vos styles par défaut.
 - **Onglet Post-it** : un onglet spécial fait seulement de petites notes de couleur, toutes de la même taille, rangées en grille comme dans Google Keep. 200 signes au plus par post-it, 7 couleurs, rangement par glisser-déposer. À créer avec le bouton **+** du panneau des onglets ou **Insertion > Onglet Post-it**. Gardés en Word, en Markdown et dans le PDF (voir le guide, onglet « Post-it »).
 - **Liens qui s'ouvrent** : un clic sur un lien affiche une bulle (comme dans Google Docs) pour le suivre, copier son adresse, le modifier ou le retirer ; **⌘ + clic** (Ctrl + clic sous Windows et Linux) le suit directement. Les pages web s'ouvrent dans le navigateur.
 - **Liens vers un onglet ou un titre** du document : à choisir dans la fenêtre **Insertion > Lien…** (⌘K). Ils restent cliquables dans le PDF et dans Word.
