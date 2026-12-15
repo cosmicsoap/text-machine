@@ -38,7 +38,7 @@ pub enum DocxError {
 const QUOTE_TEXT: &str = "5F6670";
 const QUOTE_BORDER: &str = "D6D9DE";
 /// Police si la feuille de styles n'en donne aucune.
-const DEFAULT_FONT: &str = "Georgia";
+const DEFAULT_FONT: &str = tm_model::DEFAULT_FONT;
 /// Styles Word des titres d'onglet (« TMTab1 » = onglet, « TMTab2 » =
 /// sous-onglet…). Ils permettent de retrouver les onglets à l'ouverture.
 pub(crate) const TAB_STYLE_PREFIX: &str = "TMTab";

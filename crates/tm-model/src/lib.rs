@@ -420,7 +420,7 @@ pub struct LinkAttrs {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextStyleAttrs {
-    /// Nom de police CSS, par exemple `"Georgia"`.
+    /// Nom de police CSS, par exemple `"Lexend"`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font_family: Option<String>,
     /// Taille CSS, par exemple `"14pt"`.
@@ -881,11 +881,15 @@ pub struct StyleSheet {
     pub custom: Vec<CustomStyle>,
 }
 
+/// Police du texte normal d'un nouveau document : Lexend, fournie avec
+/// Text Machine (licence OFL), donc présente sur tous les ordinateurs.
+pub const DEFAULT_FONT: &str = "Lexend";
+
 impl Default for StyleSheet {
     fn default() -> Self {
         Self {
             normal: ParagraphStyle {
-                font_family: Some("Georgia".into()),
+                font_family: Some(DEFAULT_FONT.into()),
                 ..ParagraphStyle::default()
             },
             title: ParagraphStyle::heading(26.0, 0.0, 6.0),

@@ -145,7 +145,9 @@ En plus des styles intégrés, créez vos styles de **paragraphe** (« Dialogue 
 
 ## Polices
 
-La liste des polices montre **Mes polices** : celles que vous avez importées (fichiers .ttf, .otf, .ttc ou un dossier entier) et celles de l'ordinateur marquées d'une étoile. Les autres s'affichent sur demande ou par la recherche (**Outils > Polices…**). Chaque famille donne accès à ses graisses et italiques (Light, Medium, SemiBold…).
+La police par défaut est **Lexend**, une police libre (licence OFL) fournie avec Text Machine : elle est donc là sur tous les ordinateurs, sans rien installer. Pour en choisir une autre pour tous vos nouveaux documents, changez la police du style « Texte normal » puis faites **Format > Styles > Enregistrer comme styles par défaut**.
+
+La liste des polices montre **Mes polices** : Lexend, celles que vous avez importées (fichiers .ttf, .otf, .ttc ou un dossier entier) et celles de l'ordinateur marquées d'une étoile. Les autres s'affichent sur demande ou par la recherche (**Outils > Polices…**). Chaque famille donne accès à ses graisses et italiques (Light, Medium, SemiBold…).
 
 Le PDF contient les polices utilisées. Un fichier Word ne cite que leur nom : sur un autre ordinateur, il faut qu'elles y soient installées.
 
@@ -253,7 +255,7 @@ Text Machine enregistre tout seul, quelques instants après chaque modification.
 
 **Fichier > Exporter > PDF** met le document en pages lui-même, sans Internet, avec la même mise en forme qu'à l'écran : styles, marges, en-têtes et pieds de page, numéros de page, notes en bas de page, table des matières (avec ses numéros de page et des liens cliquables), listes, tableaux, images, surlignage et suggestions en couleur. Le résultat est le même sur Mac, Windows et Linux. Le PDF contient les polices ; les titres deviennent des signets dans le lecteur PDF.
 
-Les polices utilisées sont celles de votre ordinateur et celles importées dans Text Machine. Si une police manque (par exemple Georgia sous Linux), le PDF prend **Libertinus Serif**, une police libre fournie avec Text Machine.
+Les polices utilisées sont celles de votre ordinateur et celles importées dans Text Machine. Si une police manque, le PDF prend **Lexend**, la police par défaut fournie avec Text Machine (et **Libertinus Serif** pour les rares caractères que Lexend n'a pas).
 
 Différences possibles avec l'écran : un très long paragraphe (plus d'une page) peut être coupé entre deux pages, alors qu'à l'écran il passe en entier sur la suivante. Sur Mac et Windows, **PDF tel qu'à l'écran** (dans le même menu) fait l'ancien export, une copie exacte des pages affichées.
 

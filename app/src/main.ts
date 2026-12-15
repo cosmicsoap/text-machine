@@ -70,8 +70,10 @@ import {
   STYLE_LEVEL,
   customId,
   customRef,
+  cssFamily,
   findCustom,
   fontOf,
+  OLD_DEFAULT_FONT,
   getStyle,
   newStyleId,
   styleName,
@@ -773,7 +775,7 @@ function renderStyleDialog() {
   const inherited = character ? "Celle du paragraphe" : `Comme le texte normal (${fontOf(styles, "normal")})`;
   const font = editingStyle === "normal" ? fontOf(styles, "normal") : s.fontFamily;
   styleFontName.textContent = font ?? inherited;
-  styleFont.style.fontFamily = font ? `"${font}", Georgia, serif` : "";
+  styleFont.style.fontFamily = font ? cssFamily(font) : "";
   styleFontInherit.hidden = editingStyle === "normal" || !s.fontFamily;
   styleFontInherit.textContent = character ? "Garder celle du paragraphe" : "Comme le texte normal";
   weightOptions(styleField("fontWeight"), font ?? fontOf(styles, "normal"), weightOf(s));
@@ -1467,15 +1469,16 @@ function savedLabel(path: string) {
 
 /**
  * Les styles d'un fichier ouvert. Un fichier Markdown ou texte n'a pas de
- * styles : il prend les styles par défaut de l'utilisateur (avant, toujours
- * Georgia). Un fichier Word sans police pour le texte normal prend la
- * police des styles par défaut.
+ * styles : il prend les styles par défaut de l'utilisateur. Un fichier sans
+ * police pour le texte normal, ou avec l'ancienne police par défaut
+ * (Georgia), prend la police des styles par défaut (Lexend d'origine).
  */
 function stylesForFile(file: NativeFile, path: string | null): StyleSheet {
   const fallback = defaultStyles ?? DEFAULT_STYLES;
   if (path && /\.(md|markdown|txt|text)$/i.test(path)) return structuredClone(fallback);
   if (!file.styles) return structuredClone(fallback);
-  if (file.styles.normal?.fontFamily) return file.styles;
+  const font = file.styles.normal?.fontFamily;
+  if (font && font !== OLD_DEFAULT_FONT) return file.styles;
   return { ...file.styles, normal: { ...file.styles.normal, fontFamily: fallback.normal.fontFamily } };
 }
 
@@ -1807,6 +1810,8 @@ async function restoreSession() {
     const session = await invoke<Session>("load_session");
     recentFiles = session.recent ?? [];
     defaultStyles = session.defaultStyles ? normalizeStyles(session.defaultStyles) : null;
+    // Ancienne police par défaut (Georgia) : remplacée par Lexend.
+    if (defaultStyles?.normal.fontFamily === OLD_DEFAULT_FONT) defaultStyles.normal.fontFamily = DEFAULT_STYLES.normal.fontFamily;
     // Pas de question « enregistrer ? » ici : le document d'accueil n'est
     // pas celui de l'utilisateur.
     if (session.lastFile) {
@@ -2572,7 +2577,7 @@ function refreshToolbar() {
 
   const font = currentFont();
   fontName.textContent = choiceLabel({ family: font.family, weight: font.weight });
-  fontButton.style.fontFamily = `"${font.family}", Georgia, serif`;
+  fontButton.style.fontFamily = cssFamily(font.family);
   if (document.activeElement !== fontSizeInput) {
     fontSizeInput.value = String(currentFontSize()).replace(".", ",");
   }

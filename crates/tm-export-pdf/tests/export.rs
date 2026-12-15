@@ -182,3 +182,15 @@ fn tableau_de_post_it() {
         std::fs::write(path, &pdf).unwrap();
     }
 }
+
+#[test]
+fn lexend_par_defaut_dans_le_pdf() {
+    let tabs = vec![Tab::new(
+        "Un",
+        Document::new(vec![Block::paragraph("Bonjour")]),
+    )];
+    let pdf = pdf_of(&tabs, &PageSetup::default(), &StyleSheet::default());
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.contains("Lexend"), "Lexend n'est pas dans le PDF");
+    assert!(!text.contains("Libertinus"), "Libertinus a remplacé Lexend");
+}
