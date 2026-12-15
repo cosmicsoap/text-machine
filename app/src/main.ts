@@ -67,7 +67,8 @@ import { CompareView } from "./compare";
 import { choiceLabel, facesOf, initFonts, onFontsChange, openFontPicker, type FontChoice } from "./fonts";
 import { MAX_TAB_LEVEL, TabTree, type TabData, type TabNode } from "./tabs";
 import { WritingLog, percent } from "./goals";
-import { Wiki } from "./wiki";
+import { Wiki, searchPages } from "./wiki";
+import { WikiLink } from "./extensions/wiki-link";
 import {
   DEFAULT_STYLES,
   STYLE_KEYS,
@@ -229,6 +230,15 @@ const editor = new Editor({
     CommentFocus,
     LinkCheck.configure({ isBroken: (href) => links?.isBroken(href) ?? false }),
     FocusParagraph.configure({ isOn: () => !!focusMode?.on && focusMode.paragraph }),
+    // « [[ » dans une page du wiki : lien vers une autre page (wiki.ts).
+    WikiLink.configure({
+      search: (query) => {
+        if (!wiki?.folder || !wiki.contains(currentPath)) return null;
+        return searchPages(wiki.pages, query)
+          .filter((p) => p.path !== currentPath)
+          .map((p) => ({ title: p.title, detail: p.relative, href: relativePath(p.path, currentPath) }));
+      },
+    }),
     Search,
     Pagination.configure({
       getSetup: () =>
@@ -325,6 +335,18 @@ links = new Links({
   openDocument: (path) => openPath(path),
   editLink: () => openLinkDialog(),
   isBusy: () => busy,
+  createPage: async (path, title) => {
+    const name = path.split(/[\\/]/).pop();
+    if (!(await confirmDialog(`La page « ${name} » n'existe pas encore. La créer ?`, "Créer la page"))) return false;
+    try {
+      await invoke("create_wiki_page_at", { path, title });
+      wiki?.scheduleRefresh();
+      return true;
+    } catch (e) {
+      alert(String(e));
+      return false;
+    }
+  },
 });
 // --- Panneau de gauche : onglets et plan ------------------------------------------
 

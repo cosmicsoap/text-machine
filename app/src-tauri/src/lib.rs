@@ -105,6 +105,12 @@ fn create_wiki_page(folder: String, title: String) -> Result<String, String> {
     wiki::create_page(std::path::Path::new(&folder), &title)
 }
 
+/// Crée la page visée par un lien cassé (`path`, avec ce titre).
+#[tauri::command]
+fn create_wiki_page_at(path: String, title: String) -> Result<(), String> {
+    wiki::create_page_at(std::path::Path::new(&path), &title)
+}
+
 /// Ajoute `path` en tête des fichiers récents (et comme dernier fichier).
 fn remember(app: &AppHandle, path: &str) {
     let mut s = session::load(app);
@@ -301,6 +307,7 @@ pub fn run() {
             text_stats,
             list_wiki_pages,
             create_wiki_page,
+            create_wiki_page_at,
             list_system_fonts,
             list_imported_fonts,
             read_imported_font,

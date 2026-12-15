@@ -151,6 +151,26 @@ pub fn create_page(dir: &Path, title: &str) -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// Crée la page `path` (lien vers une page pas encore écrite), avec ses
+/// dossiers s'il le faut. Refuse d'écraser.
+pub fn create_page_at(path: &Path, title: &str) -> Result<(), String> {
+    if path.exists() {
+        return Err("Cette page existe déjà.".into());
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let title = title.trim();
+    let title = if title.is_empty() {
+        path.file_stem()
+            .map(|s| s.to_string_lossy().replace(['-', '_'], " "))
+            .unwrap_or_default()
+    } else {
+        title.to_string()
+    };
+    std::fs::write(path, format!("# {title}\n")).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -180,12 +200,23 @@ mod tests {
         let port = create_page(&root.join("lieux"), "Le Port").unwrap();
         assert!(port.ends_with("le-port.md"));
         assert!(create_page(&root.join("lieux"), "le port").is_err());
+        let ville = root.join("lieux/villes/capitale.md");
+        create_page_at(&ville, "").unwrap();
+        assert_eq!(std::fs::read_to_string(&ville).unwrap(), "# capitale\n");
+        assert!(create_page_at(&ville, "x").is_err());
         let pages = list_pages(&root);
         std::fs::remove_dir_all(&root).ok();
         let found: Vec<(&str, &str)> = pages
             .iter()
             .map(|p| (p.relative.as_str(), p.title.as_str()))
             .collect();
-        assert_eq!(found, vec![("accueil.md", "Accueil"), ("lieux/le-port.md", "Le Port")]);
+        assert_eq!(
+            found,
+            vec![
+                ("accueil.md", "Accueil"),
+                ("lieux/le-port.md", "Le Port"),
+                ("lieux/villes/capitale.md", "capitale")
+            ]
+        );
     }
 }

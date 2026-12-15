@@ -3768,3 +3768,53 @@ body.link-modifier #editor .tiptap a[href] {
   color: var(--muted);
   cursor: default;
 }
+
+/* « [[ » : liste des pages sous le curseur (extensions/wiki-link.ts). */
+.wiki-link-popup {
+  position: fixed;
+  z-index: 60;
+  min-width: 260px;
+  max-width: 420px;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--page);
+  box-shadow:
+    0 4px 8px 3px rgb(60 64 67 / 0.15),
+    0 1px 3px rgb(60 64 67 / 0.3);
+  list-style: none;
+  font-size: 13px;
+}
+
+.wiki-link-popup[hidden] {
+  display: none;
+}
+
+.wiki-link-popup li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.wiki-link-popup li small {
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wiki-link-popup li.selected {
+  background: var(--active);
+  color: var(--active-ink);
+}
+
+.wiki-link-popup li.empty {
+  color: var(--muted);
+  cursor: default;
+}
