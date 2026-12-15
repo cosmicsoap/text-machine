@@ -6,6 +6,7 @@
 // - ⌘P (Ctrl+P) : « Aller à une page », recherche par titre ou par nom de
 //   fichier, sans tenir compte des accents ni des majuscules.
 // - « + » : nouvelle page, dans le dossier de la page ouverte.
+// - ⇧⌘F : chercher un texte dans toutes les pages (sans accents ni majuscules).
 //
 // La liste vient du cœur Rust (`list_wiki_pages`, src-tauri/src/wiki.rs).
 // Le dossier choisi est retenu pour la prochaine fois.
@@ -17,6 +18,17 @@ export interface WikiPage {
   /** Chemin depuis le dossier du wiki, avec des « / ». */
   relative: string;
   title: string;
+}
+
+/** Une ligne trouvée par la recherche dans le dossier (voir wiki.rs). */
+export interface SearchHit {
+  path: string;
+  relative: string;
+  title: string;
+  line: number;
+  snippet: string;
+  /** Le passage trouvé, tel qu'il est écrit. */
+  matched: string;
 }
 
 /** Minuscules, sans accents : « Élise » et « elise » se trouvent pareil. */
@@ -60,6 +72,8 @@ export interface WikiOptions {
   currentPath: () => string | null;
   /** Demande un texte (titre de la nouvelle page). */
   askText: (title: string, label: string, value: string, ok: string) => Promise<string | null>;
+  /** Après la recherche dans le dossier : montre ce texte dans la page ouverte. */
+  reveal: (text: string) => void;
   /** Préférences gardées sur l'ordinateur. */
   getPref: (key: string) => string;
   setPref: (key: string, value: string) => void;
@@ -80,6 +94,11 @@ export class Wiki {
   private quickResults: WikiPage[] = [];
   private quickIndex = 0;
   private refreshTimer: number | undefined;
+  private searchDialog = document.getElementById("wiki-search") as HTMLDialogElement;
+  private searchInput = document.getElementById("wiki-search-input") as HTMLInputElement;
+  private searchList = document.getElementById("wiki-search-list") as HTMLUListElement;
+  private searchTimer: number | undefined;
+  private searchRun = 0;
 
   constructor(private options: WikiOptions) {
     this.filterInput.addEventListener("input", () => {
@@ -114,6 +133,16 @@ export class Wiki {
         const page = this.quickResults[this.quickIndex];
         this.dialog.close();
         if (page) void this.options.openPage(page.path);
+      }
+    });
+    this.searchInput.addEventListener("input", () => {
+      window.clearTimeout(this.searchTimer);
+      this.searchTimer = window.setTimeout(() => void this.runSearch(), 250);
+    });
+    this.searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        (this.searchList.querySelector(".hit") as HTMLElement | null)?.click();
       }
     });
     // Revenir dans l'application : des pages ont pu être ajoutées ailleurs.
@@ -237,6 +266,68 @@ export class Wiki {
       this.quickList.append(li);
     }
     this.quickList.querySelector(".selected")?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** ⇧⌘F : chercher un texte dans toutes les pages du dossier. */
+  searchFolder(initial = "") {
+    if (!this.folder) return;
+    if (initial) this.searchInput.value = initial;
+    this.searchDialog.showModal();
+    this.searchInput.select();
+    void this.runSearch();
+  }
+
+  private async runSearch() {
+    const query = this.searchInput.value.trim();
+    const run = ++this.searchRun;
+    if (!this.folder || query.length < 2) {
+      this.searchList.replaceChildren();
+      return;
+    }
+    const hits = await invoke<SearchHit[]>("search_wiki", { folder: this.folder, query }).catch(() => []);
+    if (run !== this.searchRun) return;
+    const items: HTMLLIElement[] = [];
+    let lastPath = "";
+    for (const hit of hits) {
+      if (hit.path !== lastPath) {
+        const head = document.createElement("li");
+        head.className = "page";
+        const title = document.createElement("span");
+        title.textContent = hit.title;
+        const where = document.createElement("small");
+        where.textContent = hit.relative;
+        head.append(title, where);
+        items.push(head);
+        lastPath = hit.path;
+      }
+      const li = document.createElement("li");
+      li.className = "hit";
+      li.title = `Ligne ${hit.line}`;
+      // Le passage trouvé en gras (le reste en texte simple, sans HTML).
+      const i = hit.snippet.indexOf(hit.matched);
+      const strong = document.createElement("strong");
+      strong.textContent = hit.matched;
+      if (i >= 0) li.append(hit.snippet.slice(0, i), strong, hit.snippet.slice(i + hit.matched.length));
+      else li.append(hit.snippet);
+      li.addEventListener("click", async () => {
+        this.searchDialog.close();
+        if (hit.path !== this.options.currentPath()) await this.options.openPage(hit.path);
+        if (hit.path === this.options.currentPath()) this.options.reveal(hit.matched);
+      });
+      items.push(li);
+    }
+    if (!items.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "Rien trouvé dans les pages.";
+      items.push(li);
+    } else if (hits.length >= 300) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "Beaucoup de résultats : seuls les 300 premiers sont montrés.";
+      items.push(li);
+    }
+    this.searchList.replaceChildren(...items);
   }
 
   /** Nouvelle page : dans le dossier de la page ouverte, sinon à la racine. */

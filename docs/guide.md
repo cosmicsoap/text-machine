@@ -272,6 +272,9 @@ Pour un wiki, des notes de jeu de rôle ou un coffre Obsidian : un dossier où c
 - **[[** : dans une page du wiki, tapez `[[` puis quelques lettres : la liste des pages s'ouvre sous le curseur. ↑ ↓ et Entrée (ou Tab) insèrent un lien vers la page choisie, avec son titre, sous la forme d'un lien Markdown ordinaire (`[Le Port](lieux/le-port.md)`) que les autres outils comprennent. Échap ferme la liste.
 - **Lien vers une page qui n'existe pas encore** : il est souligné d'une vague rouge. Suivez-le (clic sur la bulle, ou ⌘ + clic) : Text Machine propose de **créer la page**, avec le texte du lien comme titre, puis l'ouvre.
 
+- **⇧⌘F** (Ctrl+Maj+F, ou **Fichier > Rechercher dans le dossier…**) : chercher un mot dans **toutes les pages** du dossier, sans tenir compte des accents ni des majuscules (« elise » trouve « Élise »). Les lignes trouvées s'affichent page par page ; un clic ouvre la page et y surligne le mot.
+- **Accents abîmés** : à l'ouverture d'un fichier Markdown ou texte, Text Machine prévient si le fichier n'est pas en UTF-8 (il est alors lu comme un ancien fichier Windows, accents compris, et enregistré en UTF-8) ou si des accents semblent déjà abîmés (« Ã© » au lieu de « é »).
+
 Les dossiers cachés (`.git`, `.obsidian`…) et les dossiers d'images sont ignorés.
 
 ## Export PDF

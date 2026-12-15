@@ -151,6 +151,137 @@ pub fn create_page(dir: &Path, title: &str) -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// Une ligne trouvée par la recherche dans le dossier.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchHit {
+    pub path: String,
+    pub relative: String,
+    pub title: String,
+    /// Numéro de la ligne (à partir de 1).
+    pub line: usize,
+    /// La ligne, raccourcie autour du passage trouvé.
+    pub snippet: String,
+    /// Le passage trouvé, tel qu'il est écrit (avec ses accents).
+    pub matched: String,
+}
+
+const MAX_HITS: usize = 300;
+const MAX_HITS_PER_PAGE: usize = 20;
+
+/// Cherche `query` dans toutes les pages, sans tenir compte des accents ni
+/// des majuscules (« elise » trouve « Élise »).
+pub fn search(root: &Path, query: &str) -> Vec<SearchHit> {
+    let needle = tm_model::links::fold(query.trim());
+    if needle.chars().count() < 2 {
+        return Vec::new();
+    }
+    let mut hits = Vec::new();
+    for page in list_pages(root) {
+        let Ok(bytes) = std::fs::read(&page.path) else {
+            continue;
+        };
+        let text = decode(&bytes).0;
+        let mut in_page = 0;
+        for (n, line) in text.lines().enumerate() {
+            let Some((start, end)) = find_folded(line, &needle) else {
+                continue;
+            };
+            hits.push(SearchHit {
+                path: page.path.clone(),
+                relative: page.relative.clone(),
+                title: page.title.clone(),
+                line: n + 1,
+                snippet: snippet(line, start, end),
+                matched: line[start..end].to_string(),
+            });
+            in_page += 1;
+            if in_page >= MAX_HITS_PER_PAGE || hits.len() >= MAX_HITS {
+                break;
+            }
+        }
+        if hits.len() >= MAX_HITS {
+            break;
+        }
+    }
+    hits
+}
+
+/// Cherche `needle` (déjà « replié ») dans `line` ; rend l'étendue trouvée
+/// dans la ligne d'origine, en octets.
+fn find_folded(line: &str, needle: &str) -> Option<(usize, usize)> {
+    // Chaque caractère replié garde la position de son caractère d'origine.
+    let mut folded = String::new();
+    let mut origin = Vec::new();
+    for (i, c) in line.char_indices() {
+        for f in tm_model::links::fold(&c.to_string()).chars() {
+            folded.push(f);
+            origin.push((i, i + c.len_utf8()));
+        }
+    }
+    let at = folded.find(needle)?;
+    let first = folded[..at].chars().count();
+    let count = needle.chars().count();
+    Some((origin[first].0, origin[first + count - 1].1))
+}
+
+/// La ligne, coupée à environ 60 caractères de part et d'autre du passage.
+fn snippet(line: &str, start: usize, end: usize) -> String {
+    let before: Vec<char> = line[..start].chars().collect();
+    let after: Vec<char> = line[end..].chars().collect();
+    let cut_before = before.len() > 60;
+    let cut_after = after.len() > 80;
+    let head: String = before[before.len().saturating_sub(60)..].iter().collect();
+    let tail: String = after.iter().take(80).collect();
+    format!(
+        "{}{}{}{}{}",
+        if cut_before { "…" } else { "" },
+        head.trim_start(),
+        &line[start..end],
+        tail,
+        if cut_after { "…" } else { "" }
+    )
+}
+
+/// Texte d'un fichier : UTF-8 si possible, sinon Windows-1252 (l'ancien
+/// encodage de Windows, pour les accents). Rend aussi un avertissement à
+/// montrer, si l'encodage n'était pas bon ou si des accents semblent abîmés.
+pub fn decode(bytes: &[u8]) -> (String, Option<String>) {
+    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    match std::str::from_utf8(bytes) {
+        Ok(text) => {
+            let broken = ["Ã©", "Ã¨", "Ã ", "Ã§", "Ãª", "Ã´", "Ã¹", "â€™", "â€œ", "Ã‰"]
+                .iter()
+                .any(|m| text.contains(m));
+            let warning = broken.then(|| {
+                "Des accents semblent abîmés dans ce fichier (« Ã© » au lieu de « é », par exemple). \
+                 Il a sans doute été mal converti un jour : vérifiez le texte avant de continuer."
+                    .to_string()
+            });
+            (text.to_string(), warning)
+        }
+        Err(_) => (
+            bytes.iter().map(|&b| windows_1252(b)).collect(),
+            Some(
+                "Ce fichier n'était pas en UTF-8 : il a été lu comme un ancien fichier Windows \
+                 (Windows-1252). Vérifiez les accents ; il sera enregistré en UTF-8."
+                    .to_string(),
+            ),
+        ),
+    }
+}
+
+fn windows_1252(b: u8) -> char {
+    const HIGH: [char; 32] = [
+        '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}',
+        '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
+    ];
+    match b {
+        0x80..=0x9F => HIGH[(b - 0x80) as usize],
+        _ => b as char,
+    }
+}
+
 /// Crée la page `path` (lien vers une page pas encore écrite), avec ses
 /// dossiers s'il le faut. Refuse d'écraser.
 pub fn create_page_at(path: &Path, title: &str) -> Result<(), String> {
@@ -180,6 +311,31 @@ mod tests {
         assert_eq!(page_title("---\ntype: lieu\n---\n\n# Le Port\n"), Some("Le Port".into()));
         assert_eq!(page_title("Texte\n\n## Pas un titre 1\n"), None);
         assert_eq!(page_title("# Titre #\n"), Some("Titre".into()));
+    }
+
+    #[test]
+    fn recherche_sans_accents() {
+        let root = std::env::temp_dir().join(format!("tm-wiki-cherche-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("a.md"), "# Page A\n\nLa cartographe ÉLISE arrive.\n").unwrap();
+        std::fs::write(root.join("b.md"), "# Page B\n\nRien ici.\n").unwrap();
+        let hits = search(&root, "elise");
+        std::fs::remove_dir_all(&root).ok();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].line, 3);
+        assert_eq!(hits[0].matched, "ÉLISE");
+        assert_eq!(hits[0].snippet, "La cartographe ÉLISE arrive.");
+        assert_eq!(hits[0].title, "Page A");
+    }
+
+    #[test]
+    fn encodages() {
+        assert_eq!(decode("été".as_bytes()), ("été".to_string(), None));
+        let (text, warning) = decode(&[b'f', 0xE9, b'e', 0x92]);
+        assert_eq!(text, "fée’");
+        assert!(warning.is_some());
+        assert!(decode("Ã©tÃ©".as_bytes()).1.is_some());
+        assert_eq!(decode(b"\xEF\xBB\xBFabc").0, "abc");
     }
 
     #[test]

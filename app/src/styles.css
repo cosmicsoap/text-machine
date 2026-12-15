@@ -3818,3 +3818,26 @@ body.link-modifier #editor .tiptap a[href] {
   color: var(--muted);
   cursor: default;
 }
+
+/* ⇧⌘F : résultats de la recherche dans le dossier wiki. */
+.wiki-search li.page {
+  margin-top: 6px;
+  font-weight: 500;
+  cursor: default;
+}
+
+.wiki-search li.hit {
+  display: block;
+  padding-left: 24px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.wiki-search li.hit:hover {
+  background: var(--hover);
+}
+
+.wiki-search li.hit strong {
+  color: var(--ink);
+  background: rgb(251 188 4 / 0.35);
+}

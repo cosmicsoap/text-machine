@@ -1708,6 +1708,11 @@ async function openPath(path: string) {
   try {
     loadFile(await invoke<NativeFile>("open_document", { path }), path);
     refreshRecent();
+    // Accents abîmés ou ancien encodage : on prévient tout de suite.
+    if (/\.(md|markdown|txt)$/i.test(path)) {
+      const issue = await invoke<string | null>("text_encoding_issue", { path }).catch(() => null);
+      if (issue) alert(issue);
+    }
   } catch (e) {
     alert(String(e));
   }
@@ -2172,6 +2177,7 @@ setupMenubar($("#menubar"), [
       ...(wiki?.folder
         ? [
             { label: "Aller à une page…", shortcut: "⌘P", action: () => wiki?.quickOpen() },
+            { label: "Rechercher dans le dossier…", shortcut: "⇧⌘F", action: () => wiki?.searchFolder() },
             { label: "Nouvelle page du wiki…", action: () => void wiki?.newPage() },
             { label: "Fermer le dossier", action: () => wiki?.close() },
           ]
@@ -2861,6 +2867,10 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "o") {
     event.preventDefault();
     openFile();
+  } else if (key === "f" && event.shiftKey && wiki?.folder) {
+    // ⇧⌘F dans un dossier wiki : chercher dans toutes les pages.
+    event.preventDefault();
+    wiki.searchFolder();
   } else if (key === "f") {
     event.preventDefault();
     openFind();
@@ -3508,6 +3518,10 @@ wiki = new Wiki({
   openPage: (path) => openPath(path),
   currentPath: () => currentPath,
   askText,
+  reveal: (text) => {
+    findInput.value = text;
+    openFind();
+  },
   getPref: (key) => prefs.get(key, ""),
   setPref: (key, value) => prefs.set(key, value),
   showPanel: () => {
