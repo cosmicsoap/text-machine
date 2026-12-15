@@ -34,7 +34,9 @@ La barre d'outils, sous les menus, donne accès à l'essentiel : annuler et rét
 
 - **Format > Texte** : barré, exposant, indice, et MAJUSCULES / minuscules / Majuscule À Chaque Mot.
 - **Format > Aligner et mettre en retrait**, **Interligne**, **Listes** (puces, numéros, cases à cocher), **Citation**.
-- **Format > Effacer la mise en forme** (⌘\\) remet le texte au style normal.
+- **Format > Effacer la mise en forme** enlève tout ce qui a été ajouté à la main (gras, police, taille, couleur, surlignage, alignement, interligne, retrait) ainsi que les styles de caractère et vos propres styles de paragraphe : le texte reprend son style (« Texte normal » le plus souvent). Les titres restent des titres ; les liens, commentaires, notes de travail et suggestions sont gardés.
+  - **De la sélection** (⌘\\) : le texte sélectionné, ou le paragraphe du curseur s'il n'y a pas de sélection.
+  - **De tout l'onglet**, ou **De tout le document** (tous les onglets). Annuler (⌘Z) rétablit la mise en forme, onglet par onglet.
 - **Insertion** : image, tableau, lien, ligne horizontale, saut de page (⌘↩), date du jour.
 
 ## Tableaux et images

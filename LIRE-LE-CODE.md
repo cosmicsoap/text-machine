@@ -309,6 +309,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Styles de paragraphe et de caractère | `stylesheet.ts`, `extensions/custom-styles.ts`, `main.ts` (« Feuille de styles ») | `StyleSheet` dans `tm-model`, styles Word dans `tm-io-docx` |
 | Polices | `fonts.ts` | `src-tauri/src/fonts.rs` |
 | Interligne, retraits | `extensions/paragraph-format.ts` | `BlockStyle` dans `tm-model` |
+| Effacer la mise en forme | `extensions/clear-format.ts` | — |
 | Notes de bas de page | `extensions/footnote.ts`, `notes.ts` | `tm-io-docx/src/notes.rs` |
 | Table des matières | `extensions/toc.ts` | `headings_by_tab` dans `tm-model` |
 | Liens (bulle, ⌘ + clic, vers un titre ou un autre document, Retour, étiquettes) | `links.ts`, `extensions/link.ts`, `main.ts` (fenêtre « Lien ») | `tm-model/src/links.rs` (titre visé, signets Word, couleur des étiquettes), `open_link` dans `lib.rs` |

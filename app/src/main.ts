@@ -59,6 +59,7 @@ import { CommentsView } from "./comments";
 import { CommentFocus } from "./extensions/comments";
 import { listNotes, noteAtCursor } from "./extensions/annotations";
 import { FocusParagraph } from "./extensions/focus-paragraph";
+import { clearAllFormatting, clearSelectionFormatting } from "./extensions/clear-format";
 import { FocusMode, toggleFullscreen, isFullscreen } from "./focus";
 import { CompareView } from "./compare";
 import { choiceLabel, facesOf, initFonts, onFontsChange, openFontPicker, type FontChoice } from "./fonts";
@@ -2091,7 +2092,14 @@ setupMenubar($("#menubar"), [
       { label: "Citation", checked: editor.isActive("blockquote"), action: actions.blockquote },
       ...(editor.isActive("table") ? [{ label: "Tableau", submenu: tableMenu() }] : []),
       SEP,
-      { label: "Effacer la mise en forme", shortcut: "⌘\\", action: actions.clearFormat },
+      {
+        label: "Effacer la mise en forme",
+        submenu: [
+          { label: "De la sélection", shortcut: "⌘\\", action: actions.clearFormat },
+          { label: "De tout l'onglet", action: () => clearDocumentFormat(false) },
+          { label: "De tout le document (tous les onglets)", disabled: tabs.count() < 2, action: () => clearDocumentFormat(true) },
+        ],
+      },
     ],
   },
   {
@@ -2184,6 +2192,24 @@ function currentFontSize() {
   return custom ? custom.style.fontSize : getStyle(styles, currentStyleKey()).fontSize;
 }
 
+/**
+ * Efface la mise en forme de tout l'onglet affiché, ou de tous les onglets.
+ * Chaque onglet peut être rétabli avec Annuler (⌘Z) dans cet onglet.
+ */
+async function clearDocumentFormat(allTabs: boolean) {
+  const what = allTabs ? "de tous les onglets" : "de tout l'onglet";
+  const ok = await confirmDialog(
+    `Effacer la mise en forme ${what} ? Le texte reprend le style « Texte normal » ; les titres restent des titres. Annuler (⌘Z) la rétablit.`,
+    "Effacer",
+  );
+  if (!ok) return;
+  const tr = clearAllFormatting(editor.state);
+  if (tr) editor.view.dispatch(tr);
+  const others = allTabs ? tabs.updateHidden(clearAllFormatting) : 0;
+  if (others) markDirty();
+  editor.commands.focus();
+}
+
 function setFontSize(size: number) {
   const clean = Math.round(Math.min(400, Math.max(1, size)) * 2) / 2;
   chain().setFontSize(`${clean}pt`).run();
@@ -2201,19 +2227,8 @@ const actions: Record<string, () => unknown> = {
   superscript: () => chain().unsetSubscript().toggleSuperscript().run(),
   subscript: () => chain().unsetSuperscript().toggleSubscript().run(),
   link: openLinkDialog,
-  // Les commentaires et les notes de travail ne sont pas de la mise en forme : ils restent.
-  clearFormat: () =>
-    chain()
-      .command(({ tr, state }) => {
-        const { from, to } = state.selection;
-        for (const type of Object.values(state.schema.marks)) {
-          if (type.name !== "comment" && type.name !== "annotation") tr.removeMark(from, to, type);
-        }
-        return true;
-      })
-      .unsetTextAlign()
-      .setBlockLineHeight(null)
-      .run(),
+  // Les liens, commentaires, notes de travail et suggestions restent (clear-format.ts).
+  clearFormat: () => chain().command(({ tr, state }) => clearSelectionFormatting(state, tr)).run(),
   comment: () => commentsView?.start(),
   note: () => toggleNote(),
   alignLeft: () => chain().setTextAlign("left").run(),
