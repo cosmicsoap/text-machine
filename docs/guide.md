@@ -53,7 +53,7 @@ Un tableau s'insère par **Insertion > Tableau** ; le menu **Format > Tableau** 
 
 Un clic sur un lien place le curseur dedans et affiche une bulle : cliquez sur ce qu'elle montre pour suivre le lien, ou sur les boutons pour copier l'adresse, **modifier** ou **retirer** le lien. **⌘ + clic** (Ctrl + clic sous Windows et Linux) suit le lien tout de suite. Une page web s'ouvre dans votre navigateur ; un document Word, Markdown ou texte s'ouvre dans Text Machine, et les autres fichiers (PDF, images…) avec leur application habituelle.
 
-Après avoir suivi un lien, le bouton **← Retour**, à côté du nom du document, ramène là où vous étiez (⌘[ sur Mac, Alt+← sous Windows et Linux).
+Après avoir suivi un lien, le bouton **← Retour**, à côté du nom du document, ramène là où vous étiez (⌘[ sur Mac, Alt+← sous Windows et Linux). Après un retour, **Suivant →** refait le chemin dans l'autre sens (⌘] sur Mac, Alt+→ sous Windows et Linux).
 
 Un lien **cassé** (titre supprimé ou renommé, fichier déplacé) est souligné d'une vague rouge, et la bulle indique « introuvable ».
 
@@ -268,6 +268,12 @@ Pour un wiki, des notes de jeu de rôle ou un coffre Obsidian : un dossier où c
 - **⌘P** (Ctrl+P) : **Aller à une page**. Tapez quelques lettres du titre ou du nom de fichier, choisissez avec ↑ ↓ et Entrée. Tant qu'un dossier est ouvert, ⌘P sert à cela ; l'impression reste dans le menu Fichier.
 - **+** (ou **Fichier > Nouvelle page du wiki…**) : une nouvelle page, dans le dossier de la page ouverte. Son nom de fichier est fait simple, sans accents ni espaces (« Le Port » devient `le-port.md`), et elle commence par son titre.
 - Le dossier est rouvert au lancement suivant. **×** (ou **Fichier > Fermer le dossier**) le retire du panneau, sans rien effacer.
+
+- **[[** : dans une page du wiki, tapez `[[` puis quelques lettres : la liste des pages s'ouvre sous le curseur. ↑ ↓ et Entrée (ou Tab) insèrent un lien vers la page choisie, avec son titre, sous la forme d'un lien Markdown ordinaire (`[Le Port](lieux/le-port.md)`) que les autres outils comprennent. Échap ferme la liste.
+- **Lien vers une page qui n'existe pas encore** : il est souligné d'une vague rouge. Suivez-le (clic sur la bulle, ou ⌘ + clic) : Text Machine propose de **créer la page**, avec le texte du lien comme titre, puis l'ouvre.
+
+- **⇧⌘F** (Ctrl+Maj+F, ou **Fichier > Rechercher dans le dossier…**) : chercher un mot dans **toutes les pages** du dossier, sans tenir compte des accents ni des majuscules (« elise » trouve « Élise »). Les lignes trouvées s'affichent page par page ; un clic ouvre la page et y surligne le mot.
+- **Accents abîmés** : à l'ouverture d'un fichier Markdown ou texte, Text Machine prévient si le fichier n'est pas en UTF-8 (il est alors lu comme un ancien fichier Windows, accents compris, et enregistré en UTF-8) ou si des accents semblent déjà abîmés (« Ã© » au lieu de « é »).
 
 Les dossiers cachés (`.git`, `.obsidian`…) et les dossiers d'images sont ignorés.
 

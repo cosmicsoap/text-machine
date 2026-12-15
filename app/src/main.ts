@@ -67,7 +67,8 @@ import { CompareView } from "./compare";
 import { choiceLabel, facesOf, initFonts, onFontsChange, openFontPicker, type FontChoice } from "./fonts";
 import { MAX_TAB_LEVEL, TabTree, type TabData, type TabNode } from "./tabs";
 import { WritingLog, percent } from "./goals";
-import { Wiki } from "./wiki";
+import { Wiki, searchPages } from "./wiki";
+import { WikiLink } from "./extensions/wiki-link";
 import {
   DEFAULT_STYLES,
   STYLE_KEYS,
@@ -229,6 +230,15 @@ const editor = new Editor({
     CommentFocus,
     LinkCheck.configure({ isBroken: (href) => links?.isBroken(href) ?? false }),
     FocusParagraph.configure({ isOn: () => !!focusMode?.on && focusMode.paragraph }),
+    // « [[ » dans une page du wiki : lien vers une autre page (wiki.ts).
+    WikiLink.configure({
+      search: (query) => {
+        if (!wiki?.folder || !wiki.contains(currentPath)) return null;
+        return searchPages(wiki.pages, query)
+          .filter((p) => p.path !== currentPath)
+          .map((p) => ({ title: p.title, detail: p.relative, href: relativePath(p.path, currentPath) }));
+      },
+    }),
     Search,
     Pagination.configure({
       getSetup: () =>
@@ -325,6 +335,18 @@ links = new Links({
   openDocument: (path) => openPath(path),
   editLink: () => openLinkDialog(),
   isBusy: () => busy,
+  createPage: async (path, title) => {
+    const name = path.split(/[\\/]/).pop();
+    if (!(await confirmDialog(`La page « ${name} » n'existe pas encore. La créer ?`, "Créer la page"))) return false;
+    try {
+      await invoke("create_wiki_page_at", { path, title });
+      wiki?.scheduleRefresh();
+      return true;
+    } catch (e) {
+      alert(String(e));
+      return false;
+    }
+  },
 });
 // --- Panneau de gauche : onglets et plan ------------------------------------------
 
@@ -1686,6 +1708,11 @@ async function openPath(path: string) {
   try {
     loadFile(await invoke<NativeFile>("open_document", { path }), path);
     refreshRecent();
+    // Accents abîmés ou ancien encodage : on prévient tout de suite.
+    if (/\.(md|markdown|txt)$/i.test(path)) {
+      const issue = await invoke<string | null>("text_encoding_issue", { path }).catch(() => null);
+      if (issue) alert(issue);
+    }
   } catch (e) {
     alert(String(e));
   }
@@ -2150,6 +2177,7 @@ setupMenubar($("#menubar"), [
       ...(wiki?.folder
         ? [
             { label: "Aller à une page…", shortcut: "⌘P", action: () => wiki?.quickOpen() },
+            { label: "Rechercher dans le dossier…", shortcut: "⇧⌘F", action: () => wiki?.searchFolder() },
             { label: "Nouvelle page du wiki…", action: () => void wiki?.newPage() },
             { label: "Fermer le dossier", action: () => wiki?.close() },
           ]
@@ -2839,6 +2867,10 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "o") {
     event.preventDefault();
     openFile();
+  } else if (key === "f" && event.shiftKey && wiki?.folder) {
+    // ⇧⌘F dans un dossier wiki : chercher dans toutes les pages.
+    event.preventDefault();
+    wiki.searchFolder();
   } else if (key === "f") {
     event.preventDefault();
     openFind();
@@ -3486,6 +3518,10 @@ wiki = new Wiki({
   openPage: (path) => openPath(path),
   currentPath: () => currentPath,
   askText,
+  reveal: (text) => {
+    findInput.value = text;
+    openFind();
+  },
   getPref: (key) => prefs.get(key, ""),
   setPref: (key, value) => prefs.set(key, value),
   showPanel: () => {

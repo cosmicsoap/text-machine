@@ -68,7 +68,8 @@ pub fn read(path: &str) -> Result<NativeFile, String> {
         }
         Format::Markdown | Format::Text => {
             let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-            let text = String::from_utf8_lossy(&bytes);
+            // UTF-8, ou à défaut l'ancien encodage de Windows (accents gardés).
+            let text = crate::wiki::decode(&bytes).0;
             let document = if Format::of(path) == Format::Markdown {
                 let (mut doc, source) = tm_io_markdown::import_with_source(&text);
                 remember_source(path, source);

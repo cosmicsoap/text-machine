@@ -325,7 +325,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Rechercher / remplacer | `extensions/search.ts` | — |
 | Nombre de mots | `main.ts` (« Nombre de mots ») | `TextStats` dans `tm-model` |
 | Objectifs d'écriture, sessions | `goals.ts` (objectif du jour, carnet des sessions), `main.ts` (« Objectifs d'écriture »), `tabs.ts` (`goal`, `setGoal`) | champ `goal` de `Tab` dans `tm-model` |
-| Dossier wiki (pages Markdown, ⌘P, nouvelle page) | `wiki.ts`, `main.ts` (« Dossier wiki ») | `src-tauri/src/wiki.rs` (`list_pages`, `create_page`) |
+| Dossier wiki (pages Markdown, ⌘P, nouvelle page, `[[`, créer une page depuis un lien cassé) | `wiki.ts`, `extensions/wiki-link.ts` (`[[`), `links.ts` (`createPage`, Retour / Suivant), `main.ts` (« Dossier wiki ») | `src-tauri/src/wiki.rs` (`list_pages`, `create_page`, `create_page_at`, `search`, `decode` : UTF-8 ou Windows-1252) |
 | Plein écran, sans distraction | `focus.ts`, `extensions/focus-paragraph.ts` | — |
 | Mode sombre (thème) | `theme.ts`, fin de `styles.css` | — |
 | Sons de machine à écrire | `sounds.ts`, fichiers dans `public/sons/` (licence dans `LISEZMOI.md`) | — |

@@ -211,6 +211,11 @@ export interface LinkDeps {
   editLink: () => void;
   /** Vrai pendant un export (l'éditeur montre un document temporaire). */
   isBusy: () => boolean;
+  /**
+   * Lien vers une page Markdown qui n'existe pas encore : propose de la
+   * créer (avec ce titre) et rend vrai si elle a été créée.
+   */
+  createPage?: (path: string, title: string) => Promise<boolean>;
 }
 
 interface Place {
@@ -222,7 +227,10 @@ interface Place {
 export class Links {
   private bubble = document.getElementById("link-bubble")!;
   private backButton = document.getElementById("link-back") as HTMLButtonElement;
+  private forwardButton = document.getElementById("link-forward") as HTMLButtonElement;
   private history: Place[] = [];
+  /** Les endroits quittés par « Retour », pour « Suivant ». */
+  private future: Place[] = [];
   /** Fichiers déjà vérifiés : existent-ils ? */
   private exists = new Map<string, boolean>();
   private checking = new Set<string>();
@@ -243,14 +251,20 @@ export class Links {
       this.bubbleAction("open");
     });
     this.backButton.addEventListener("click", () => this.back());
-    // ⌘[ sur Mac, Alt+← ailleurs : comme « Précédent » dans un navigateur.
+    this.forwardButton.addEventListener("click", () => this.forward());
+    // ⌘[ / ⌘] sur Mac, Alt+← / Alt+→ ailleurs : comme dans un navigateur.
     window.addEventListener("keydown", (e) => {
-      if (!this.history.length) return;
-      const mac = isMac && e.metaKey && !e.altKey && !e.shiftKey && e.code === "BracketLeft";
-      const other = !isMac && e.altKey && !e.ctrlKey && !e.shiftKey && e.key === "ArrowLeft";
-      if (!mac && !other) return;
-      e.preventDefault();
-      void this.back();
+      const mac = isMac && e.metaKey && !e.altKey && !e.shiftKey;
+      const other = !isMac && e.altKey && !e.ctrlKey && !e.shiftKey;
+      if ((mac && e.code === "BracketLeft") || (other && e.key === "ArrowLeft")) {
+        if (!this.history.length) return;
+        e.preventDefault();
+        void this.back();
+      } else if ((mac && e.code === "BracketRight") || (other && e.key === "ArrowRight")) {
+        if (!this.future.length) return;
+        e.preventDefault();
+        void this.forward();
+      }
     });
 
     // ⌘ + clic (Ctrl + clic) : ouvre le lien sans passer par la bulle.
@@ -358,6 +372,8 @@ export class Links {
   private remember(place: Place) {
     this.history.push(place);
     if (this.history.length > 50) this.history.shift();
+    // Un nouveau saut : les « Suivant » d'avant n'ont plus de sens.
+    this.future = [];
     this.renderBack();
   }
 
@@ -396,7 +412,14 @@ export class Links {
     this.exists.set(path, found);
     if (!found) {
       refreshLinkCheck(this.deps.editor.view);
-      return this.toast(`Document introuvable : ${baseName(path)}. A-t-il été déplacé ou renommé ?`);
+      // Une page Markdown pas encore écrite (comme dans un wiki) : on propose
+      // de la créer, avec le texte du lien comme titre.
+      const created =
+        /\.(md|markdown)$/i.test(path) && this.deps.createPage
+          ? await this.deps.createPage(path, this.linkAtCursor()?.href === href ? this.linkText() : "")
+          : false;
+      if (!created) return this.toast(`Document introuvable : ${baseName(path)}. A-t-il été déplacé ou renommé ?`);
+      this.exists.set(path, true);
     }
     if (!OWN_FORMATS.test(path)) {
       await invoke("open_link", { target: path }).catch((e) => this.toast(String(e)));
@@ -422,8 +445,26 @@ export class Links {
   /** Revient là où l'on était avant le dernier lien suivi. */
   async back() {
     const place = this.history.pop();
+    if (place) this.future.push(this.here());
     this.renderBack();
-    if (!place) return;
+    if (place) await this.goTo(place);
+  }
+
+  /** Refait le saut défait par « Retour ». */
+  async forward() {
+    const place = this.future.pop();
+    if (place) this.history.push(this.here());
+    this.renderBack();
+    if (place) await this.goTo(place);
+  }
+
+  /** Le texte du lien sous le curseur. */
+  private linkText(): string {
+    const link = this.linkAtCursor();
+    return link ? this.deps.editor.state.doc.textBetween(link.from, link.to, " ").trim() : "";
+  }
+
+  private async goTo(place: Place) {
     const { editor, tabs, currentPath, openDocument } = this.deps;
     if (place.path !== currentPath()) {
       if (!place.path) return;
@@ -447,6 +488,12 @@ export class Links {
     if (last) {
       const where = last.path && last.path !== this.deps.currentPath() ? baseName(last.path) : "l'endroit précédent";
       this.backButton.title = `Revenir à ${where} (${isMac ? "⌘[" : "Alt+←"})`;
+    }
+    const next = this.future[this.future.length - 1];
+    this.forwardButton.hidden = !next;
+    if (next) {
+      const where = next.path && next.path !== this.deps.currentPath() ? baseName(next.path) : "l'endroit suivant";
+      this.forwardButton.title = `Aller à ${where} (${isMac ? "⌘]" : "Alt+→"})`;
     }
   }
 

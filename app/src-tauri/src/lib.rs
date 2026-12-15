@@ -105,6 +105,25 @@ fn create_wiki_page(folder: String, title: String) -> Result<String, String> {
     wiki::create_page(std::path::Path::new(&folder), &title)
 }
 
+/// Cherche un texte dans toutes les pages du dossier wiki.
+#[tauri::command]
+async fn search_wiki(folder: String, query: String) -> Vec<wiki::SearchHit> {
+    wiki::search(std::path::Path::new(&folder), &query)
+}
+
+/// Un fichier texte ou Markdown mal encodé ? (message à montrer, ou rien)
+#[tauri::command]
+fn text_encoding_issue(path: String) -> Option<String> {
+    let bytes = std::fs::read(&path).ok()?;
+    wiki::decode(&bytes).1
+}
+
+/// Crée la page visée par un lien cassé (`path`, avec ce titre).
+#[tauri::command]
+fn create_wiki_page_at(path: String, title: String) -> Result<(), String> {
+    wiki::create_page_at(std::path::Path::new(&path), &title)
+}
+
 /// Ajoute `path` en tête des fichiers récents (et comme dernier fichier).
 fn remember(app: &AppHandle, path: &str) {
     let mut s = session::load(app);
@@ -301,6 +320,9 @@ pub fn run() {
             text_stats,
             list_wiki_pages,
             create_wiki_page,
+            create_wiki_page_at,
+            search_wiki,
+            text_encoding_issue,
             list_system_fonts,
             list_imported_fonts,
             read_imported_font,
