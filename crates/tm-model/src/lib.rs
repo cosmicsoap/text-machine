@@ -870,8 +870,9 @@ pub enum StyleKind {
 }
 
 /// La feuille de styles du document : un style par type de paragraphe.
-/// Les titres de niveau 1 à 4 de l'éditeur sont « Titre », « Titre 1 »,
-/// « Titre 2 » et « Titre 3 ».
+/// Les titres de niveau 1 à 6 de l'éditeur sont « Titre », puis « Titre 1 »
+/// à « Titre 5 ». « Citation » s'applique aux paragraphes d'une citation,
+/// « Code » aux blocs de code.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct StyleSheet {
@@ -880,6 +881,10 @@ pub struct StyleSheet {
     pub heading1: ParagraphStyle,
     pub heading2: ParagraphStyle,
     pub heading3: ParagraphStyle,
+    pub heading4: ParagraphStyle,
+    pub heading5: ParagraphStyle,
+    pub quote: ParagraphStyle,
+    pub code: ParagraphStyle,
     /// Styles créés par l'utilisateur.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub custom: Vec<CustomStyle>,
@@ -888,6 +893,9 @@ pub struct StyleSheet {
 /// Police du texte normal d'un nouveau document : Lexend, fournie avec
 /// Text Machine (licence OFL), donc présente sur tous les ordinateurs.
 pub const DEFAULT_FONT: &str = "Lexend";
+
+/// Police du style « Code » : à chasse fixe.
+pub const CODE_FONT: &str = "Courier New";
 
 /// Graisse du texte normal d'un nouveau document : Light (300).
 pub const DEFAULT_WEIGHT: u16 = 300;
@@ -907,19 +915,43 @@ impl Default for StyleSheet {
                 color: Some("#434343".into()),
                 ..ParagraphStyle::heading(14.0, 14.0, 4.0)
             },
+            heading4: ParagraphStyle {
+                color: Some("#434343".into()),
+                font_weight: Some(500),
+                ..ParagraphStyle::heading(13.0, 12.0, 4.0)
+            },
+            heading5: ParagraphStyle {
+                color: Some("#666666".into()),
+                italic: true,
+                ..ParagraphStyle::heading(12.0, 10.0, 4.0)
+            },
+            quote: ParagraphStyle {
+                italic: true,
+                color: Some("#595959".into()),
+                ..ParagraphStyle::default()
+            },
+            code: ParagraphStyle {
+                font_family: Some(CODE_FONT.into()),
+                font_size: 10.5,
+                line_height: 1.4,
+                space_before: 6.0,
+                ..ParagraphStyle::default()
+            },
             custom: Vec::new(),
         }
     }
 }
 
 impl StyleSheet {
-    /// Le style d'un titre de niveau 1 à 4 (1 = « Titre »).
+    /// Le style d'un titre de niveau 1 à 6 (1 = « Titre », 2 = « Titre 1 »…).
     pub fn heading(&self, level: u8) -> &ParagraphStyle {
         match level {
             1 => &self.title,
             2 => &self.heading1,
             3 => &self.heading2,
-            _ => &self.heading3,
+            4 => &self.heading3,
+            5 => &self.heading4,
+            _ => &self.heading5,
         }
     }
 
@@ -928,7 +960,9 @@ impl StyleSheet {
             1 => &mut self.title,
             2 => &mut self.heading1,
             3 => &mut self.heading2,
-            _ => &mut self.heading3,
+            4 => &mut self.heading3,
+            5 => &mut self.heading4,
+            _ => &mut self.heading5,
         }
     }
 

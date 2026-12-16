@@ -72,6 +72,7 @@ import { WikiLink } from "./extensions/wiki-link";
 import {
   DEFAULT_STYLES,
   STYLE_KEYS,
+  STYLE_GROUPS,
   STYLE_LEVEL,
   customId,
   customRef,
@@ -628,10 +629,12 @@ function setStyles(next: StyleSheet, dirty = true) {
 
 /** Style du paragraphe où se trouve le curseur. */
 function currentStyleKey(): StyleRef {
-  const level = [1, 2, 3, 4].find((l) => editor.isActive("heading", { level: l }));
+  if (editor.isActive("codeBlock")) return "code";
+  const level = [1, 2, 3, 4, 5, 6].find((l) => editor.isActive("heading", { level: l }));
   if (level) return styleOfLevel(level);
   const custom = editor.getAttributes("paragraph").customStyle;
-  return custom && styles.custom.some((c) => c.id === custom && c.kind === "paragraph") ? customRef(custom) : "normal";
+  if (custom && styles.custom.some((c) => c.id === custom && c.kind === "paragraph")) return customRef(custom);
+  return editor.isActive("blockquote") ? "quote" : "normal";
 }
 
 /** Style de caractère du texte au curseur. */
@@ -647,9 +650,18 @@ function applyStyle(ref: StyleRef) {
     return;
   }
   if (custom) return void chain().setCustomParagraphStyle(custom.id).run();
+  // Citation et code sont d'autres types de blocs : on en sort d'abord pour
+  // tout autre style (un titre dans une citation n'a pas de sens).
+  if (ref === "code") return void chain().setCodeBlock().run();
+  if (ref === "quote") {
+    const c = chain().setParagraph();
+    return void (editor.isActive("blockquote") ? c.run() : c.setBlockquote().run());
+  }
+  let c = chain();
+  if (editor.isActive("blockquote")) c = c.lift("blockquote");
   const level = STYLE_LEVEL[ref as StyleKey];
-  if (level === 0) chain().setCustomParagraphStyle(null).run();
-  else chain().setHeading({ level: level as 1 | 2 | 3 | 4 }).run();
+  if (level === 0) c.setParagraph().setCustomParagraphStyle(null).run();
+  else c.setHeading({ level: level as 1 | 2 | 3 | 4 | 5 | 6 }).run();
 }
 
 /** Remplace un style de la feuille (intégré ou créé par l'utilisateur). */
@@ -799,9 +811,16 @@ function renderStyleDialog() {
   };
   const paras = styles.custom.filter((c) => c.kind === "paragraph").map((c) => customRef(c.id));
   const chars = styles.custom.filter((c) => c.kind === "character").map((c) => customRef(c.id));
+  const rule = () => {
+    const li = document.createElement("li");
+    li.className = "style-rule";
+    li.setAttribute("role", "separator");
+    return li;
+  };
   styleList.replaceChildren(
     heading("Styles de paragraphe"),
-    ...[...STYLE_KEYS, ...paras].map(item),
+    ...STYLE_GROUPS.flatMap((group, i) => [...(i ? [rule()] : []), ...group.map(item)]),
+    ...(paras.length ? [rule(), ...paras.map(item)] : []),
     ...(chars.length ? [heading("Styles de caractère"), ...chars.map(item)] : []),
   );
   const custom = findCustom(styles, editingStyle);
@@ -986,10 +1005,14 @@ function styleMenu(): MenuItem[] {
   ];
 }
 
+/** Le filet entre deux groupes de la liste « Style ». */
+const RULE = "──────────";
+
 /** La liste « Style » de la barre d'outils : intégrés, créés, caractère. */
 function renderStyleSelect() {
+  // Un filet (groupe sans nom) entre le texte, les titres, citation et code.
   const groups: [string, StyleRef[]][] = [
-    ["", [...STYLE_KEYS]],
+    ...STYLE_GROUPS.map((g, i): [string, StyleRef[]] => [i ? RULE : "", g]),
     ["Mes styles de paragraphe", styles.custom.filter((c) => c.kind === "paragraph").map((c) => customRef(c.id))],
     ["Styles de caractère", styles.custom.filter((c) => c.kind === "character").map((c) => customRef(c.id))],
   ];
@@ -1002,7 +1025,7 @@ function renderStyleSelect() {
     if (parent !== blockSelect) blockSelect.append(parent);
   }
   const more = document.createElement("optgroup");
-  more.label = "──────────";
+  more.label = RULE;
   more.append(new Option("Nouveau style de paragraphe…", "new:paragraph"));
   more.append(new Option("Nouveau style de caractère…", "new:character"));
   more.append(new Option("Modifier les styles…", "edit"));
@@ -2922,11 +2945,12 @@ window.addEventListener("keydown", (event) => {
   // doivent écrire le caractère, pas changer de style.
   if (event.getModifierState("AltGraph")) return;
   const key = event.key.toLowerCase();
-  // ⌘⌥0 : texte normal ; ⌘⌥1 à 3 : titres 1 à 3 (comme Google Docs).
-  if (event.altKey && /^Digit[0-4]$/.test(event.code)) {
+  // ⌘⌥0 : texte normal ; ⌘⌥1 à 5 : titres 1 à 5 (comme Google Docs) ;
+  // ⌘⌥6 : « Titre » (le titre du document).
+  if (event.altKey && /^Digit[0-6]$/.test(event.code)) {
     event.preventDefault();
     const n = Number(event.code.slice(5));
-    applyStyle(n === 0 ? "normal" : n === 4 ? "title" : styleOfLevel(n + 1));
+    applyStyle(n === 0 ? "normal" : n === 6 ? "title" : styleOfLevel(n + 1));
     return;
   }
   if (event.code === "KeyX" && event.altKey && event.shiftKey) {

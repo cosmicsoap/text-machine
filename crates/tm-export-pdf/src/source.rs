@@ -162,6 +162,8 @@ struct Ctx {
     fill: String,
     in_cell: bool,
     list_depth: u8,
+    /// Dans une citation : les paragraphes prennent le style « Citation ».
+    quote: bool,
 }
 
 impl Ctx {
@@ -174,6 +176,7 @@ impl Ctx {
                 .unwrap_or_else(|| "#000000".into()),
             in_cell: false,
             list_depth: 0,
+            quote: false,
         }
     }
 }
@@ -353,6 +356,7 @@ impl<'a> Writer<'a> {
                     .filter(|c| c.kind == StyleKind::Paragraph)
                 {
                     Some(c) => (resolved_custom(self.styles, &c.style), true),
+                    None if ctx.quote => (resolved_custom(self.styles, &self.styles.quote), true),
                     None => (self.styles.normal.clone(), false),
                 };
                 self.paragraph(&style, attrs, content, ctx, None, explicit, None);
@@ -381,6 +385,7 @@ impl<'a> Writer<'a> {
                 let _ = writeln!(self.out, "#set text(fill: {})", color(MUTED));
                 let inner = Ctx {
                     fill: MUTED.into(),
+                    quote: true,
                     ..ctx.clone()
                 };
                 for b in content {
@@ -405,9 +410,25 @@ impl<'a> Writer<'a> {
                         Inline::Footnote { .. } => {}
                     }
                 }
+                // Police et taille du style « Code » (à chasse fixe).
+                let code = &self.styles.code;
+                let fonts = fonts_expr(
+                    code.font_family
+                        .as_deref()
+                        .into_iter()
+                        .chain(MONO_FONTS.iter().copied())
+                        .chain([BUNDLED_SERIF]),
+                );
+                let fill = code.color.as_deref().unwrap_or("#000000");
                 let _ = writeln!(
                     self.out,
-                    "#block(above: 1em, below: 1em, width: 100%)[#raw(block: true, {})]",
+                    "#block(above: {}pt + 1em, below: {}pt + 1em, width: 100%)[\n#show raw: set text(font: {fonts}, size: {}pt, fill: {}, weight: {})\n#set par(leading: {}em)\n#raw(block: true, {})]",
+                    num(code.space_before),
+                    num(code.space_after),
+                    num(code.font_size),
+                    color(fill),
+                    code.weight(),
+                    num((code.line_height - 1.0).max(0.1) * 0.9),
                     string_keep_lines(&text)
                 );
             }

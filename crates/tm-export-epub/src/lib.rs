@@ -938,7 +938,7 @@ fn feuille_de_style(styles: &StyleSheet) -> String {
         "body { margin: 0 4%; line-height: 1.5; }\n\
          p { margin: 0 0 0.5em; }\n\
          h1, h2, h3, h4, h5, h6 { line-height: 1.25; page-break-after: avoid; break-after: avoid; }\n\
-         h1 { font-size: 1.8em; } h2 { font-size: 1.45em; } h3 { font-size: 1.2em; } h4 { font-size: 1.05em; }\n\
+         h1 { font-size: 1.8em; } h2 { font-size: 1.45em; } h3 { font-size: 1.2em; } h4 { font-size: 1.05em; } h5, h6 { font-size: 1em; }\n\
          h1.onglet { margin-top: 2em; text-align: center; }\n\
          blockquote { margin: 0.5em 1.5em; font-style: italic; }\n\
          pre { white-space: pre-wrap; font-size: 0.85em; }\n\
@@ -1008,10 +1008,15 @@ fn feuille_de_style(styles: &StyleSheet) -> String {
     if !corps.is_empty() {
         let _ = writeln!(css, "p {{ {corps} }}");
     }
-    for niveau in 1..=4u8 {
+    for niveau in 1..=6u8 {
         let r = regle(styles.heading(niveau), normal, true);
         let _ = writeln!(css, "h{niveau} {{ {r} }}");
     }
+    // Citation et code : les styles du même nom.
+    let r = regle(&styles.quote, normal, false);
+    let _ = writeln!(css, "blockquote p {{ {r} }}");
+    let r = regle(&styles.code, normal, false);
+    let _ = writeln!(css, "pre {{ {r} }}");
     for perso in &styles.custom {
         let classe = classe_de_style(&perso.id);
         let mut r = regle(&perso.style, normal, false);

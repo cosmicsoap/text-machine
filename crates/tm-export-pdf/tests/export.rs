@@ -61,6 +61,10 @@ fn le_texte_ne_peut_pas_casser_la_source() {
     ];
     let doc = Document::new(vec![
         Block::heading(2, nasty),
+        Block::heading(6, nasty),
+        Block::Blockquote {
+            content: vec![Block::paragraph(nasty)],
+        },
         Block::Paragraph {
             attrs: Default::default(),
             content: vec![

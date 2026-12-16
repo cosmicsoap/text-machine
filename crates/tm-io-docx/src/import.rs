@@ -104,7 +104,7 @@ fn read_styles(styles: &Value, headings: &HashMap<String, u8>, theme: &ThemeFont
         &defaults["runPropertyDefault"]["runProperty"],
         &defaults["paragraphPropertyDefault"]["paragraphProperty"],
     );
-    let mut seen = [false; 5];
+    let mut seen = [false; 7];
     for style in styles["styles"].as_array().into_iter().flatten() {
         let id = style["styleId"].as_str().unwrap_or_default();
         let (run, para) = (&style["runProperty"], &style["paragraphProperty"]);
@@ -127,6 +127,10 @@ fn read_styles(styles: &Value, headings: &HashMap<String, u8>, theme: &ThemeFont
             });
         } else if id == "Normal" {
             apply_word_style(theme, &mut sheet.normal, run, para);
+        } else if id == "Quote" {
+            apply_word_style(theme, &mut sheet.quote, run, para);
+        } else if id == "TMCode" {
+            apply_word_style(theme, &mut sheet.code, run, para);
         } else if let Some(&level) = headings.get(id) {
             // Plusieurs styles peuvent donner le même niveau : le premier gagne.
             if !std::mem::replace(&mut seen[level as usize], true) {
@@ -293,7 +297,7 @@ impl Reader {
             } else {
                 name.strip_prefix("heading ")
                     .and_then(|n| n.trim().parse::<u8>().ok())
-                    .map(|n| (n + 1).min(4))
+                    .map(|n| (n + 1).min(6))
             };
             if let Some(level) = level {
                 headings.insert(id, level);
