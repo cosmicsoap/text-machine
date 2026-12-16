@@ -6,6 +6,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 - **Mode page corrigé** : une liste ou un long paragraphe qui ne tient pas en bas d'une page continue maintenant sur la suivante, au lieu de passer en entier à la page d'après (en laissant une page presque vide) ou de déborder par-dessus l'espace entre deux pages. Un titre ne reste plus seul en bas d'une page : il descend avec le texte qui le suit.
 - **Lexend Light** devient le texte normal par défaut : un trait plus fin, plus léger à l'œil pour de longs textes. Les documents déjà écrits gardent leur police ; vos styles par défaut en Lexend passent en Light une fois (Format > Styles pour revenir à Regular).
+- **Nouveaux styles par défaut** : **Titre 4** et **Titre 5** (cinq niveaux de titres sous le « Titre » du document), **Citation** (en italique gris, avec le trait à gauche) et **Code** (police à chasse fixe, sur fond gris). Dans le menu de styles, un filet sépare le texte normal, les titres, et citation/code. Chacun se modifie dans les styles, et passe dans les exports Word, PDF et EPUB. Raccourcis : ⌘⌥1 à ⌘⌥5 pour les titres 1 à 5, ⌘⌥6 pour le « Titre » (avant : ⌘⌥4).
 - **Déplacer un onglet** (glisser-déposer) : un trait épais avec un rond montre clairement où l'onglet va aller, au-dessus ou en dessous ; un cadre bleu, quand il ira dedans.
 
 ## 15 décembre 2026

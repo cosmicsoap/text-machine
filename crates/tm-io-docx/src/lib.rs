@@ -37,6 +37,9 @@ pub enum DocxError {
 /// Citations : couleur du texte et du trait à gauche.
 const QUOTE_TEXT: &str = "5F6670";
 const QUOTE_BORDER: &str = "D6D9DE";
+/// Styles Word des paragraphes de citation et des blocs de code.
+const QUOTE_STYLE: &str = "Quote";
+const CODE_STYLE: &str = "TMCode";
 /// Police si la feuille de styles n'en donne aucune.
 const DEFAULT_FONT: &str = tm_model::DEFAULT_FONT;
 /// Styles Word des titres d'onglet (« TMTab1 » = onglet, « TMTab2 » =
@@ -341,10 +344,15 @@ impl Writer {
             (2, "Heading1", "heading 1", 0),
             (3, "Heading2", "heading 2", 1),
             (4, "Heading3", "heading 3", 2),
+            (5, "Heading4", "heading 4", 3),
+            (6, "Heading5", "heading 5", 4),
         ] {
             let style = word_style(id, name, sheet.heading(level)).outline_lvl(outline);
             docx = docx.add_style(style);
         }
+        // Citation et code : les paragraphes d'une citation, les blocs de code.
+        docx = docx.add_style(word_style(QUOTE_STYLE, "Quote", &sheet.quote));
+        docx = docx.add_style(word_style(CODE_STYLE, "TM Code", &sheet.code));
         // Styles créés par l'utilisateur.
         for custom in &sheet.custom {
             let style = match custom.kind {
@@ -418,6 +426,14 @@ impl Writer {
                         self.paragraph(attrs, content, &inner)
                             .style(&format!("{CUSTOM_PARA_PREFIX}{id}"))
                     }
+                    // Dans une citation : le style Word « Quote ».
+                    None if ctx.quote_level > 0 => {
+                        let inner = Ctx {
+                            heading: true,
+                            ..ctx.clone()
+                        };
+                        self.paragraph(attrs, content, &inner).style(QUOTE_STYLE)
+                    }
                     None => self.paragraph(attrs, content, ctx),
                 };
                 self.docx = std::mem::take(&mut self.docx).add_paragraph(p);
@@ -427,7 +443,9 @@ impl Writer {
                     1 => "Title",
                     2 => "Heading1",
                     3 => "Heading2",
-                    _ => "Heading3",
+                    4 => "Heading3",
+                    5 => "Heading4",
+                    _ => "Heading5",
                 };
                 let inner = Ctx {
                     heading: true,
@@ -484,7 +502,9 @@ impl Writer {
                     code: true,
                     ..ctx.clone()
                 };
-                let p = self.paragraph(&BlockStyle::default(), content, &inner);
+                let p = self
+                    .paragraph(&BlockStyle::default(), content, &inner)
+                    .style(CODE_STYLE);
                 self.docx = std::mem::take(&mut self.docx).add_paragraph(p);
             }
             Block::HorizontalRule => {
@@ -750,9 +770,6 @@ impl Writer {
                 run.add_text(line)
             };
         }
-        if ctx.code {
-            run = run.fonts(fonts("Courier New"));
-        }
         if ctx.bold {
             run = run.bold();
         }
@@ -776,7 +793,7 @@ impl Writer {
                 run = run.color(c);
             }
         }
-        if ctx.quote_level > 0 {
+        if ctx.quote_level > 0 && !ctx.heading && char_style.is_none() {
             run = run.color(QUOTE_TEXT);
         }
         for mark in marks {

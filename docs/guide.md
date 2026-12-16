@@ -157,7 +157,7 @@ Les post-it sont gardés dans tous les formats et retrouvés à la réouverture 
 
 ## Styles de paragraphe
 
-Le menu de styles de la barre d'outils (ou **Format > Styles**) applique **Texte normal**, **Titre**, **Titre 1**, **Titre 2** et **Titre 3**. Chacun se modifie dans **Outils > Modifier les styles…** : police, graisse, taille, couleur, interligne, espacements, retraits, alignement…
+Le menu de styles de la barre d'outils applique **Texte normal**, puis les titres (**Titre**, pour le titre du document, et **Titre 1** à **Titre 5**), puis **Citation** et **Code** ; un filet sépare ces trois groupes. Raccourcis : **⌘⌥0** pour le texte normal, **⌘⌥1** à **⌘⌥5** pour les titres 1 à 5, **⌘⌥6** pour le « Titre ». Chacun se modifie dans **Outils > Modifier les styles…** : police, graisse, taille, couleur, interligne, espacements, retraits, alignement…
 
 - **Mettre à jour selon la sélection** : le style prend la mise en forme du texte sélectionné.
 - **Styles par défaut** : enregistrez vos réglages pour tous les nouveaux documents.

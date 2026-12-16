@@ -59,7 +59,16 @@ export function faceName(weight: number, italic: boolean) {
   return w === "Regular" ? "Italique" : `${w} Italique`;
 }
 
-export type StyleKey = "normal" | "title" | "heading1" | "heading2" | "heading3";
+export type StyleKey =
+  | "normal"
+  | "title"
+  | "heading1"
+  | "heading2"
+  | "heading3"
+  | "heading4"
+  | "heading5"
+  | "quote"
+  | "code";
 
 /** Un style créé par l'utilisateur (même forme que `CustomStyle` en Rust). */
 export interface CustomStyle {
@@ -97,7 +106,17 @@ export function newStyleId() {
   return Math.random().toString(36).slice(2, 10);
 }
 
-export const STYLE_KEYS: StyleKey[] = ["normal", "title", "heading1", "heading2", "heading3"];
+/**
+ * Les styles intégrés, par groupes (séparés par un filet dans les menus) :
+ * le texte, les titres, puis citation et code.
+ */
+export const STYLE_GROUPS: StyleKey[][] = [
+  ["normal"],
+  ["title", "heading1", "heading2", "heading3", "heading4", "heading5"],
+  ["quote", "code"],
+];
+
+export const STYLE_KEYS: StyleKey[] = STYLE_GROUPS.flat();
 
 export const STYLE_NAMES: Record<StyleKey, string> = {
   normal: "Texte normal",
@@ -105,15 +124,26 @@ export const STYLE_NAMES: Record<StyleKey, string> = {
   heading1: "Titre 1",
   heading2: "Titre 2",
   heading3: "Titre 3",
+  heading4: "Titre 4",
+  heading5: "Titre 5",
+  quote: "Citation",
+  code: "Code",
 };
 
-/** Niveau de titre de l'éditeur (1 à 4) de chaque style ; 0 = paragraphe. */
+/**
+ * Niveau de titre de l'éditeur (1 à 6, comme h1 à h6) de chaque style ;
+ * 0 = paragraphe ; -1 = citation ou code (un autre type de bloc).
+ */
 export const STYLE_LEVEL: Record<StyleKey, number> = {
   normal: 0,
   title: 1,
   heading1: 2,
   heading2: 3,
   heading3: 4,
+  heading4: 5,
+  heading5: 6,
+  quote: -1,
+  code: -1,
 };
 
 export const styleOfLevel = (level: number): StyleKey =>
@@ -126,6 +156,13 @@ export const styleOfLevel = (level: number): StyleKey =>
  */
 export const DEFAULT_FONT = "Lexend";
 
+/**
+ * Police du style « Code » : à chasse fixe (toutes les lettres ont la même
+ * largeur). Sans elle sur l'ordinateur, le navigateur prend une autre police
+ * à chasse fixe (`monospace`).
+ */
+export const CODE_FONT = "Courier New";
+
 /** Graisse du texte normal d'un nouveau document : Light (300). */
 export const DEFAULT_WEIGHT = 300;
 
@@ -134,6 +171,9 @@ export const FALLBACK = ", Lexend, sans-serif";
 
 /** Une police pour `style.fontFamily`, avec ses polices de secours. */
 export const cssFamily = (font: string) => `"${font.replace(/"/g, "")}"${FALLBACK}`;
+
+/** Polices de secours d'un style (le code reste à chasse fixe). */
+const fallbackOf = (ref: StyleRef) => (ref === "code" ? ", monospace" : FALLBACK);
 
 /**
  * L'ancienne police par défaut (avant décembre 2026). Un texte normal en
@@ -168,6 +208,26 @@ export const DEFAULT_STYLES: StyleSheet = {
   heading1: heading(20, 20, 6),
   heading2: heading(16, 18, 4),
   heading3: { ...heading(14, 14, 4), color: "#434343" },
+  heading4: { ...heading(13, 12, 4), color: "#434343", fontWeight: 500 },
+  heading5: { ...heading(12, 10, 4), color: "#666666", italic: true },
+  quote: {
+    fontSize: 12,
+    bold: false,
+    italic: true,
+    color: "#595959",
+    lineHeight: 1.5,
+    spaceBefore: 0,
+    spaceAfter: 6,
+  },
+  code: {
+    fontFamily: CODE_FONT,
+    fontSize: 10.5,
+    bold: false,
+    italic: false,
+    lineHeight: 1.4,
+    spaceBefore: 6,
+    spaceAfter: 6,
+  },
 };
 
 /** Complète une feuille de styles incomplète (anciens fichiers). */
@@ -198,7 +258,7 @@ function declarations(sheet: StyleSheet, ref: StyleRef) {
   const size = s.verticalAlign ? s.fontSize * 0.65 : s.fontSize;
   return [
     // Un style de caractère sans police garde celle du paragraphe.
-    character && !s.fontFamily ? "" : `font-family: ${cssFont(fontOf(sheet, ref))}${FALLBACK}`,
+    character && !s.fontFamily ? "" : `font-family: ${cssFont(fontOf(sheet, ref))}${fallbackOf(ref)}`,
     `font-size: ${+size.toFixed(2)}pt`,
     `font-weight: ${weightOf(s)}`,
     `font-style: ${s.italic ? "italic" : "normal"}`,
@@ -233,6 +293,12 @@ export function stylesToCss(sheet: StyleSheet, scope = "#editor .tiptap") {
     `${scope} h2 { ${declarations(sheet, "heading1")} }`,
     `${scope} h3 { ${declarations(sheet, "heading2")} }`,
     `${scope} h4 { ${declarations(sheet, "heading3")} }`,
+    `${scope} h5 { ${declarations(sheet, "heading4")} }`,
+    `${scope} h6 { ${declarations(sheet, "heading5")} }`,
+    // Les paragraphes d'une citation (sauf un style choisi à la main).
+    `${scope} blockquote p:not([data-custom-style]) { ${declarations(sheet, "quote")} }`,
+    `${scope} pre { ${declarations(sheet, "code")} }`,
+    `${scope} pre code { font: inherit; }`,
     ...sheet.custom.map((c) =>
       c.kind === "paragraph"
         ? `${scope} p[data-custom-style="${attrValue(c.id)}"] { ${declarations(sheet, customRef(c.id))} }`
@@ -247,5 +313,5 @@ export function stylesToCss(sheet: StyleSheet, scope = "#editor .tiptap") {
 export function previewCss(sheet: StyleSheet, ref: StyleRef) {
   const s = getStyle(sheet, ref);
   const deco = [s.underline && "underline", s.strike && "line-through"].filter(Boolean).join(" ") || "none";
-  return `font-family: ${cssFont(fontOf(sheet, ref))}${FALLBACK}; font-size: ${Math.min(s.fontSize, 20)}pt; font-weight: ${weightOf(s)}; font-style: ${s.italic ? "italic" : "normal"}; color: ${s.color || "#000000"}; text-decoration: ${deco}; ${s.highlight ? `background-color: ${s.highlight};` : ""} ${s.smallCaps ? "font-variant-caps: small-caps;" : ""} ${s.textTransform ? `text-transform: ${s.textTransform};` : ""} ${s.letterSpacing ? `letter-spacing: ${s.letterSpacing}pt;` : ""}`;
+  return `font-family: ${cssFont(fontOf(sheet, ref))}${fallbackOf(ref)}; font-size: ${Math.min(s.fontSize, 20)}pt; font-weight: ${weightOf(s)}; font-style: ${s.italic ? "italic" : "normal"}; color: ${s.color || "#000000"}; text-decoration: ${deco}; ${s.highlight ? `background-color: ${s.highlight};` : ""} ${s.smallCaps ? "font-variant-caps: small-caps;" : ""} ${s.textTransform ? `text-transform: ${s.textTransform};` : ""} ${s.letterSpacing ? `letter-spacing: ${s.letterSpacing}pt;` : ""}`;
 }

@@ -1225,6 +1225,15 @@ dialog menu button.primary {
   overflow-y: auto;
 }
 
+/* Filet entre deux groupes de styles. */
+.style-list li.style-rule {
+  height: 0;
+  margin: 4px 8px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+
 .style-list li.style-group {
   padding: 10px 12px 2px;
   font-family: -apple-system, "Segoe UI", sans-serif;
@@ -1451,6 +1460,14 @@ dialog menu button.primary {
 :is(#editor, #compare-editor) .tiptap ul[data-type="taskList"] li[data-checked="true"] > div {
   color: var(--muted);
   text-decoration: line-through;
+}
+
+/* Bloc de code : un fond gris clair (la police vient du style « Code »). */
+:is(#editor, #compare-editor) .tiptap pre {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.1);
+  white-space: pre-wrap;
 }
 
 :is(#editor, #compare-editor) .tiptap blockquote {
@@ -2674,8 +2691,8 @@ body.focus-mode :is(.page-number, .margins-layer) {
   display: none;
 }
 
-body.focus-mode.focus-sepia #editor .tiptap :is(p, h1, h2, h3, h4, li, blockquote, td, th, pre),
-body.focus-mode.focus-dark #editor .tiptap :is(p, h1, h2, h3, h4, li, blockquote, td, th, pre) {
+body.focus-mode.focus-sepia #editor .tiptap :is(p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th, pre),
+body.focus-mode.focus-dark #editor .tiptap :is(p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th, pre) {
   color: var(--focus-ink) !important;
 }
 
@@ -2688,12 +2705,12 @@ body.focus-mode.focus-dark #editor .tiptap ::selection {
 }
 
 /* Paragraphe en cours : les autres s'estompent. */
-body.focus-paragraph #editor .tiptap :is(p, h1, h2, h3, h4, pre) {
+body.focus-paragraph #editor .tiptap :is(p, h1, h2, h3, h4, h5, h6, pre) {
   opacity: 0.28;
   transition: opacity 0.2s ease;
 }
 
-body.focus-paragraph #editor .tiptap :is(p, h1, h2, h3, h4, pre).is-current {
+body.focus-paragraph #editor .tiptap :is(p, h1, h2, h3, h4, h5, h6, pre).is-current {
   opacity: 1;
 }
 

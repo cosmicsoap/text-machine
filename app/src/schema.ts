@@ -27,7 +27,7 @@ import { Postit, PostitBoard, PostitGuard } from "./extensions/postits";
 export function documentExtensions(options: { pageOf?: TocOptions["pageOf"] } = {}): AnyExtension[] {
   return [
     StarterKit.configure({
-      heading: { levels: [1, 2, 3, 4] },
+      heading: { levels: [1, 2, 3, 4, 5, 6] },
       // Remplacé par TmLink (étiquettes, liens vers des fichiers).
       link: false,
     }),
