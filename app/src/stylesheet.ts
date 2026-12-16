@@ -230,6 +230,80 @@ export const DEFAULT_STYLES: StyleSheet = {
   },
 };
 
+/**
+ * Styles proposés d'office, rangés avec les styles intégrés dans les menus :
+ * ce sont des styles de paragraphe « créés » (même mécanisme, mêmes
+ * exports), avec un identifiant fixe. Ils se modifient, mais ne se
+ * suppriment pas.
+ */
+export const BUILTIN_CUSTOM: CustomStyle[] = [
+  {
+    id: "sous-titre",
+    name: "Sous-titre",
+    kind: "paragraph",
+    style: {
+      fontFamily: null,
+      fontSize: 15,
+      bold: false,
+      italic: false,
+      color: "#666666",
+      lineHeight: 1.25,
+      spaceBefore: 0,
+      spaceAfter: 12,
+      fontWeight: null,
+    },
+  },
+  {
+    id: "legende",
+    name: "Légende",
+    kind: "paragraph",
+    style: {
+      fontFamily: null,
+      fontSize: 10,
+      bold: false,
+      italic: true,
+      color: "#5f6368",
+      lineHeight: 1.3,
+      spaceBefore: 2,
+      spaceAfter: 10,
+      fontWeight: null,
+      textAlign: "center",
+    },
+  },
+  {
+    id: "note-retrait",
+    name: "Note en retrait",
+    kind: "paragraph",
+    style: {
+      fontFamily: null,
+      fontSize: 11,
+      bold: false,
+      italic: false,
+      color: "#434343",
+      lineHeight: 1.4,
+      spaceBefore: 6,
+      spaceAfter: 6,
+      fontWeight: null,
+      indentLeft: 1,
+      indentRight: 1,
+    },
+  },
+];
+
+DEFAULT_STYLES.custom = structuredClone(BUILTIN_CUSTOM);
+
+export const isBuiltinCustom = (id: string | null | undefined) => BUILTIN_CUSTOM.some((c) => c.id === id);
+
+/**
+ * Les styles de paragraphe des menus, par groupes séparés par un filet : le
+ * texte, les titres, puis les blocs particuliers.
+ */
+export const STYLE_MENU_GROUPS: StyleRef[][] = [
+  ["normal"],
+  ["title", customRef("sous-titre"), "heading1", "heading2", "heading3", "heading4", "heading5"],
+  ["quote", "code", customRef("legende"), customRef("note-retrait")],
+];
+
 /** Complète une feuille de styles incomplète (anciens fichiers). */
 export function normalizeStyles(styles?: Partial<StyleSheet> | null): StyleSheet {
   const out = structuredClone(DEFAULT_STYLES);
@@ -243,6 +317,9 @@ export function normalizeStyles(styles?: Partial<StyleSheet> | null): StyleSheet
     kind: c.kind === "character" ? "character" : "paragraph",
     style: { ...DEFAULT_STYLES.normal, fontFamily: null, fontWeight: null, ...c.style },
   }));
+  // Les styles proposés d'office sont toujours là (en tête de liste).
+  const missing = BUILTIN_CUSTOM.filter((b) => !out.custom.some((c) => c.id === b.id));
+  out.custom = [...structuredClone(missing), ...out.custom];
   return out;
 }
 

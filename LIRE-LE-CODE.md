@@ -110,7 +110,7 @@ text-machine/
 │   │   ├── grammar.ts        Correcteur Grammalecte : soulignements, bulle, installation
 │   │   ├── find-all.ts       Rechercher et remplacer dans tous les onglets
 │   │   ├── menus.ts          La barre de menus
-│   │   ├── stylesheet.ts     La feuille de styles (Texte normal, Titre 1 à 5, Citation, Code…)
+│   │   ├── stylesheet.ts     Feuille de styles (Texte normal, Titre 1 à 5, Citation, Code, Sous-titre…)
 │   │   ├── fonts.ts          Les polices
 │   │   ├── comments.ts       Les commentaires dans la marge
 │   │   ├── compare.ts        La comparaison côte à côte des versions

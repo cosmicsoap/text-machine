@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 16 décembre 2026
 
+- **Menu de styles façon Google Docs** : chaque style y apparaît avec sa mise en forme, et des filets sur toute la largeur séparent le texte, les titres, les blocs particuliers et vos styles. Trois nouveaux styles : **Sous-titre**, **Légende** (centrée, sous une image ou un tableau) et **Note en retrait**.
 - **Plus rien ne déborde des pages** : en mode page, un long tableau continue sur la page suivante entre deux de ses lignes, un long bloc de code entre deux lignes de code, et une image plus haute qu'une page est réduite pour tenir sur une page (à l'écran comme dans le PDF).
 - **Mode page corrigé** : une liste ou un long paragraphe qui ne tient pas en bas d'une page continue maintenant sur la suivante, au lieu de passer en entier à la page d'après (en laissant une page presque vide) ou de déborder par-dessus l'espace entre deux pages. Un titre ne reste plus seul en bas d'une page : il descend avec le texte qui le suit.
 - **Lexend Light** devient le texte normal par défaut : un trait plus fin, plus léger à l'œil pour de longs textes. Les documents déjà écrits gardent leur police ; vos styles par défaut en Lexend passent en Light une fois (Format > Styles pour revenir à Regular).

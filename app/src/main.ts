@@ -71,8 +71,8 @@ import { Wiki, searchPages } from "./wiki";
 import { WikiLink } from "./extensions/wiki-link";
 import {
   DEFAULT_STYLES,
-  STYLE_KEYS,
-  STYLE_GROUPS,
+  STYLE_MENU_GROUPS,
+  isBuiltinCustom,
   STYLE_LEVEL,
   customId,
   customRef,
@@ -97,7 +97,7 @@ import {
   type StyleSheet,
 } from "./stylesheet";
 import { ICONS } from "./icons";
-import { SEP, closeMenus, popup, setupMenubar, type MenuItem } from "./menus";
+import { SEP, closeMenus, isMenuOpen, popup, setupMenubar, type MenuItem } from "./menus";
 import { checkForUpdates } from "./updates";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
@@ -654,7 +654,7 @@ function applyStyle(ref: StyleRef) {
   // tout autre style (un titre dans une citation n'a pas de sens).
   if (ref === "code") return void chain().setCodeBlock().run();
   if (ref === "quote") {
-    const c = chain().setParagraph();
+    const c = chain().setParagraph().setCustomParagraphStyle(null);
     return void (editor.isActive("blockquote") ? c.run() : c.setBlockquote().run());
   }
   let c = chain();
@@ -785,11 +785,6 @@ function weightOptions(select: HTMLSelectElement, font: string, current: number)
   select.value = String(current);
 }
 
-/** Tous les styles, dans l'ordre des listes : intégrés, puis créés. */
-function allStyleRefs(): StyleRef[] {
-  return [...STYLE_KEYS, ...styles.custom.map((c) => customRef(c.id))];
-}
-
 function renderStyleDialog() {
   const item = (ref: StyleRef) => {
     const li = document.createElement("li");
@@ -809,7 +804,7 @@ function renderStyleDialog() {
     li.textContent = text;
     return li;
   };
-  const paras = styles.custom.filter((c) => c.kind === "paragraph").map((c) => customRef(c.id));
+  const paras = userParagraphStyles();
   const chars = styles.custom.filter((c) => c.kind === "character").map((c) => customRef(c.id));
   const rule = () => {
     const li = document.createElement("li");
@@ -819,7 +814,7 @@ function renderStyleDialog() {
   };
   styleList.replaceChildren(
     heading("Styles de paragraphe"),
-    ...STYLE_GROUPS.flatMap((group, i) => [...(i ? [rule()] : []), ...group.map(item)]),
+    ...STYLE_MENU_GROUPS.flatMap((group, i) => [...(i ? [rule()] : []), ...group.map(item)]),
     ...(paras.length ? [rule(), ...paras.map(item)] : []),
     ...(chars.length ? [heading("Styles de caractère"), ...chars.map(item)] : []),
   );
@@ -829,8 +824,9 @@ function renderStyleDialog() {
   $("#style-name-row").hidden = !custom;
   styleField("name").value = custom?.name ?? "";
   $("#style-paragraph").hidden = character;
-  $("#style-delete").hidden = !custom;
-  $("#style-reset").hidden = !!custom;
+  const builtin = !custom || isBuiltinCustom(custom.id);
+  $("#style-delete").hidden = builtin;
+  $("#style-reset").hidden = !builtin;
   // Police : celle du style, ou héritée (texte normal, ou paragraphe).
   const inherited = character ? "Celle du paragraphe" : `Comme le texte normal (${fontOf(styles, "normal")})`;
   const font = editingStyle === "normal" ? fontOf(styles, "normal") : s.fontFamily;
@@ -932,8 +928,16 @@ styleFont.addEventListener("click", () => {
 styleFontInherit.addEventListener("click", () => setStyleFont(null));
 styleForm.addEventListener("change", readStyleForm);
 $("#style-reset").addEventListener("click", () => {
-  const key = editingStyle as StyleKey;
-  setStyles({ ...styles, [key]: structuredClone((defaultStyles ?? DEFAULT_STYLES)[key]) });
+  const origin = normalizeStyles(defaultStyles ?? DEFAULT_STYLES);
+  const id = customId(editingStyle);
+  if (id) {
+    // Style proposé d'office (Sous-titre…) : réglages et nom d'origine.
+    const first = origin.custom.find((c) => c.id === id);
+    if (first) setStyles({ ...styles, custom: styles.custom.map((c) => (c.id === id ? structuredClone(first) : c)) });
+  } else {
+    const key = editingStyle as StyleKey;
+    setStyles({ ...styles, [key]: structuredClone(origin[key]) });
+  }
   renderStyleDialog();
 });
 $("#style-delete").addEventListener("click", () => deleteStyle(editingStyle));
@@ -965,10 +969,11 @@ function useDefaultStyles() {
 function styleMenu(): MenuItem[] {
   const current = currentStyleKey();
   const char = currentCharStyle();
-  const paras = allStyleRefs().filter((r) => findCustom(styles, r)?.kind !== "character");
   const chars = styles.custom.filter((c) => c.kind === "character");
+  const groups = [...STYLE_MENU_GROUPS, userParagraphStyles()].filter((g) => g.length);
+  const paras = groups.flatMap((g, i) => [...(i ? [null] : []), ...g]);
   return [
-    ...paras.map((ref) => ({
+    ...paras.map((ref): MenuItem => ref === null ? SEP : ({
       label: styleName(styles, ref),
       checked: ref === current,
       submenu: [
@@ -1005,31 +1010,46 @@ function styleMenu(): MenuItem[] {
   ];
 }
 
-/** Le filet entre deux groupes de la liste « Style ». */
-const RULE = "──────────";
+/** Les styles de paragraphe créés par l'utilisateur (sans ceux d'office). */
+function userParagraphStyles(): StyleRef[] {
+  return styles.custom.filter((c) => c.kind === "paragraph" && !isBuiltinCustom(c.id)).map((c) => customRef(c.id));
+}
 
-/** La liste « Style » de la barre d'outils : intégrés, créés, caractère. */
-function renderStyleSelect() {
-  // Un filet (groupe sans nom) entre le texte, les titres, citation et code.
-  const groups: [string, StyleRef[]][] = [
-    ...STYLE_GROUPS.map((g, i): [string, StyleRef[]] => [i ? RULE : "", g]),
-    ["Mes styles de paragraphe", styles.custom.filter((c) => c.kind === "paragraph").map((c) => customRef(c.id))],
-    ["Styles de caractère", styles.custom.filter((c) => c.kind === "character").map((c) => customRef(c.id))],
+/**
+ * Le menu « Style » de la barre d'outils, comme dans Google Docs : chaque
+ * style montré avec sa mise en forme, et des filets sur toute la largeur
+ * entre le texte, les titres, les blocs particuliers, vos styles et les
+ * commandes.
+ */
+function toolbarStyleMenu(): MenuItem[] {
+  const current = blockButton.dataset.value as StyleRef | undefined;
+  const entry = (ref: StyleRef): MenuItem => ({
+    label: styleName(styles, ref),
+    labelStyle: previewCss(styles, ref),
+    checked: ref === current,
+    action: () => {
+      applyStyle(ref);
+      refreshToolbar();
+    },
+  });
+  const groups: StyleRef[][] = [
+    ...STYLE_MENU_GROUPS,
+    userParagraphStyles(),
+    styles.custom.filter((c) => c.kind === "character").map((c) => customRef(c.id)),
+  ].filter((g) => g.length);
+  return [
+    ...groups.flatMap((g, i) => [...(i ? [SEP] : []), ...g.map(entry)]),
+    SEP,
+    { label: "Nouveau style de paragraphe…", action: () => createStyle("paragraph") },
+    { label: "Nouveau style de caractère…", action: () => createStyle("character") },
+    { label: "Modifier les styles…", action: () => openStylesDialog() },
   ];
-  blockSelect.replaceChildren();
-  for (const [label, refs] of groups) {
-    if (!refs.length) continue;
-    const parent = label ? document.createElement("optgroup") : blockSelect;
-    if (parent instanceof HTMLOptGroupElement) parent.label = label;
-    for (const ref of refs) parent.append(new Option(styleName(styles, ref), ref));
-    if (parent !== blockSelect) blockSelect.append(parent);
-  }
-  const more = document.createElement("optgroup");
-  more.label = RULE;
-  more.append(new Option("Nouveau style de paragraphe…", "new:paragraph"));
-  more.append(new Option("Nouveau style de caractère…", "new:character"));
-  more.append(new Option("Modifier les styles…", "edit"));
-  blockSelect.append(more);
+}
+
+/** Le nom du style au curseur, sur le bouton « Style ». */
+function renderStyleSelect() {
+  const ref = blockButton.dataset.value as StyleRef | undefined;
+  blockButtonName.textContent = ref ? styleName(styles, ref) : "Texte normal";
 }
 
 // --- Majuscules / minuscules ------------------------------------------------------
@@ -2543,7 +2563,8 @@ function toggleSpellcheck() {
 // --- Barre d'outils ---------------------------------------------------------
 
 const toolbar = $<HTMLElement>("#toolbar");
-const blockSelect = $<HTMLSelectElement>("#block-style");
+const blockButton = $<HTMLButtonElement>("#block-style");
+const blockButtonName = $<HTMLElement>("#block-style-name");
 const fontButton = $<HTMLButtonElement>("#font-button");
 const fontName = $<HTMLElement>("#font-name");
 const fontSizeInput = $<HTMLInputElement>("#font-size");
@@ -2689,12 +2710,11 @@ toolbar.addEventListener("click", (event) => {
   else if (action && actions[action]) actions[action]();
 });
 
-blockSelect.addEventListener("change", () => {
-  const value = blockSelect.value;
-  if (value === "new:paragraph" || value === "new:character") createStyle(value.slice(4) as CustomStyle["kind"]);
-  else if (value === "edit") openStylesDialog();
-  else applyStyle(value as StyleRef);
-  refreshToolbar();
+blockButton.addEventListener("mousedown", (e) => {
+  // Le curseur reste dans le texte.
+  e.preventDefault();
+  if (isMenuOpen()) return closeMenus();
+  popup(blockButton, toolbarStyleMenu(), { root: blockButton, className: "style-menu" });
 });
 
 /** La police et la graisse que donne le style au texte du curseur. */
@@ -2929,7 +2949,10 @@ function refreshToolbar() {
   // Un style de caractère au curseur passe avant le style du paragraphe.
   const char = currentCharStyle();
   const shown: StyleRef = char && styles.custom.some((c) => c.id === char) ? customRef(char) : key;
-  if (blockSelect.value !== shown) blockSelect.value = shown;
+  if (blockButton.dataset.value !== shown) {
+    blockButton.dataset.value = shown;
+    renderStyleSelect();
+  }
 
   const font = currentFont();
   fontName.textContent = choiceLabel({ family: font.family, weight: font.weight });
