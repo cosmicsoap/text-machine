@@ -13,6 +13,8 @@ export interface MenuItem {
   disabled?: boolean;
   submenu?: MenuItem[];
   separator?: true;
+  /** Mise en forme du libellé (aperçu d'un style). */
+  labelStyle?: string;
 }
 
 export const SEP: MenuItem = { separator: true };
@@ -48,6 +50,7 @@ function render(items: MenuItem[]): HTMLElement {
     const label = document.createElement("span");
     label.className = "label";
     label.textContent = item.label ?? "";
+    if (item.labelStyle) label.setAttribute("style", item.labelStyle);
     const right = document.createElement("span");
     right.className = "shortcut";
     right.textContent = item.submenu ? "›" : item.shortcut ? shortcutLabel(item.shortcut) : "";
@@ -82,11 +85,12 @@ function render(items: MenuItem[]): HTMLElement {
 export function popup(
   anchor: HTMLElement,
   items: MenuItem[],
-  options: { root?: HTMLElement; align?: "left" | "right"; onClose?: () => void } = {},
+  options: { root?: HTMLElement; align?: "left" | "right"; onClose?: () => void; className?: string } = {},
 ) {
   closeMenus();
   const el = render(items);
   el.classList.add("popup");
+  if (options.className) el.classList.add(options.className);
   document.body.append(el);
   const r = anchor.getBoundingClientRect();
   const width = el.offsetWidth;

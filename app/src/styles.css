@@ -325,6 +325,36 @@ input {
   font-size: 14px;
 }
 
+/* Bouton « Style » et son menu (aperçu de chaque style, filets entre les
+   groupes, comme dans Google Docs). */
+.toolbar .style-button {
+  width: 150px;
+}
+
+.style-button #block-style-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.style-menu {
+  min-width: 240px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+.style-menu .menu-item .label {
+  line-height: 1.3;
+  margin: 0;
+}
+
+/* En mode sombre, le menu est foncé : les aperçus gardent la couleur du
+   menu (le noir des styles serait illisible). */
+html[data-theme="dark"] .style-menu .menu-item .label {
+  color: inherit !important;
+  background: none !important;
+}
+
 .font-button #font-name {
   overflow: hidden;
   white-space: nowrap;
