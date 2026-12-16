@@ -3,13 +3,14 @@
 // ProseMirror, qui ne font pas partie du document) pour repousser à la page
 // suivante ce qui dépasserait du bas de sa page.
 //
-// Les listes et les citations sont découpées élément par élément, et un
-// paragraphe trop long pour finir sa page est coupé entre deux lignes :
-// l'espace est alors inséré au milieu du paragraphe, au début de la
-// première ligne qui ne tient plus.
+// Les listes et les citations sont découpées élément par élément, les
+// tableaux ligne par ligne, et un paragraphe (ou un bloc de code) trop long
+// pour finir sa page est coupé entre deux lignes : l'espace est alors
+// inséré au milieu du paragraphe, au début de la première ligne qui ne
+// tient plus. Une image plus haute qu'une page est réduite (styles.css).
 //
-// Limite connue : un tableau, une image ou un bloc de code n'est jamais
-// coupé ; s'il est plus haut qu'une page entière, il déborde.
+// Limite connue : une seule ligne de tableau plus haute qu'une page entière
+// déborde encore.
 
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -92,13 +93,28 @@ export const PageBreak = Node.create({
 
 const key = new PluginKey<{ decorations: DecorationSet; breaks: string }>("pagination");
 
+/**
+ * Une coupure : `line` au milieu d'un paragraphe, `row` entre deux lignes
+ * d'un tableau, `block` entre deux blocs.
+ */
+type BreakKind = "block" | "line" | "row";
+
+interface Break {
+  pos: number;
+  height: number;
+  kind: BreakKind;
+  /** Marges fondues avec l'espace (coupure entre deux blocs). */
+  collapsed: number;
+  /** Nombre de colonnes du tableau (coupure entre deux lignes). */
+  cols?: number;
+}
+
 interface Layout {
   /**
    * Où commence chaque nouvelle page : position (dans le document) avant
-   * laquelle insérer l'espace, hauteur de cet espace, et `inline` quand la
-   * coupure tombe au milieu d'un paragraphe.
+   * laquelle insérer l'espace, hauteur de cet espace, et sa sorte.
    */
-  breaks: { pos: number; height: number; inline: boolean; collapsed: number }[];
+  breaks: Break[];
   pages: number;
   /** Page (à partir de 0) de chaque note de bas de page, dans l'ordre. */
   notePages: number[];
@@ -115,7 +131,9 @@ function blockNotes(node: PMNode, noteHeight: PaginationOptions["noteHeight"], i
 }
 
 /** Blocs qu'on ouvre pour paginer leurs éléments un par un. */
-const CONTAINERS = new Set(["bulletList", "orderedList", "taskList", "listItem", "taskItem", "blockquote"]);
+const CONTAINERS = new Set(["bulletList", "orderedList", "taskList", "listItem", "taskItem", "blockquote", "table"]);
+/** Lignes de tableau : l'espace avant elles est lui-même une ligne vide. */
+const ROWS = new Set(["tableRow"]);
 /** Titres : jamais seuls en bas d'une page, ils suivent le paragraphe d'après. */
 const HEADINGS = new Set(["heading"]);
 
@@ -184,12 +202,12 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
   // Les espaces du calcul précédent sont cachés le temps de mesurer : le
   // texte retrouve sa place naturelle (il a pu changer depuis). Rien n'est
   // affiché entre-temps : tout se passe dans la même image.
-  const shown = [...root.querySelectorAll<HTMLElement>(".page-spacer")];
-  for (const el of shown) el.style.display = "none";
+  const shown = [...root.querySelectorAll<HTMLElement>(".page-spacer")].map((el) => ({ el, display: el.style.display }));
+  for (const { el } of shown) el.style.display = "none";
   try {
     return measure();
   } finally {
-    for (const el of shown) el.style.display = "block";
+    for (const { el, display } of shown) el.style.display = display;
   }
 
   function measure(): Layout {
@@ -208,9 +226,9 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
       const n = notesHeight + extraNotes;
       return usable - (n > 0 ? n + NOTE_SEPARATOR_PX : 0);
     };
-    const newPage = (pos: number, at: number, inline: boolean, collapsed = 0) => {
+    const newPage = (pos: number, at: number, kind: BreakKind, collapsed = 0) => {
       const height = Math.max(0, usable - (at - pageStart)) + bottom + top;
-      breaks.push({ pos, height, inline, collapsed });
+      breaks.push({ pos, height, kind, collapsed });
       pageStart = at;
       notesHeight = 0;
     };
@@ -235,7 +253,7 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
           notePage = breaks.length;
           let cut: { pos: number; top: number } | null = lines;
           while (cut) {
-            newPage(cut.pos, cut.top, true);
+            newPage(cut.pos, cut.top, "line");
             cut = blockBottom - pageStart > usable ? splitLines(view, item, flat, scale, pageStart + usable) : null;
           }
           pendingHeading = null;
@@ -246,11 +264,23 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
         }
         if (pendingHeading && pendingHeading.breaksBefore === breaks.length && pendingHeading.top > pageStart) {
           // Le titre juste au-dessus descend avec ce paragraphe.
-          newPage(pendingHeading.item.breakPos, pendingHeading.top, false, gapAbove(pendingHeading.item, scale));
+          newPage(pendingHeading.item.breakPos, pendingHeading.top, "block", gapAbove(pendingHeading.item, scale));
+        } else if (ROWS.has(item.node.type.name) && item.breakPos === item.pos) {
+          // Entre deux lignes d'un même tableau.
+          newPage(item.breakPos, blockTop, "row");
+          let cols = 0;
+          item.node.forEach((cell) => (cols += cell.attrs.colspan ?? 1));
+          breaks[breaks.length - 1].cols = cols;
         } else {
-          newPage(item.breakPos, blockTop, false, gapAbove(item, scale));
+          newPage(item.breakPos, blockTop, "block", gapAbove(item, scale));
         }
         notePage = breaks.length;
+        // Encore plus haut que toute la nouvelle page : coupé entre deux lignes.
+        let cut = blockBottom - pageStart > room(own) ? splitLines(view, item, flat, scale, pageStart + room(own)) : null;
+        while (cut) {
+          newPage(cut.pos, cut.top, "line");
+          cut = blockBottom - pageStart > usable ? splitLines(view, item, flat, scale, pageStart + usable) : null;
+        }
       }
       notesHeight += own;
       for (let i = 0; i < notes.length; i++) notePages.push(notePage);
@@ -293,8 +323,8 @@ function splitLines(
   limit: number,
 ): { pos: number; top: number } | null {
   const { node, pos } = item;
-  // Un titre ne se coupe pas ; un bloc de code non plus (pour l'instant).
-  if (!node.isTextblock || HEADINGS.has(node.type.name) || node.type.spec.code) return null;
+  // Un titre ne se coupe pas.
+  if (!node.isTextblock || HEADINGS.has(node.type.name)) return null;
   if (node.content.size === 0) return null;
   const start = pos + 1;
   const end = pos + node.nodeSize - 1;
@@ -340,7 +370,19 @@ function splitLines(
  * 0 à l'impression) : l'impression découpe ainsi exactement aux mêmes
  * endroits qu'à l'écran, sans recalcul.
  */
-function spacer(height: number, inline: boolean, collapsed: number) {
+function spacer(height: number, kind: BreakKind, collapsed: number, cols = 1) {
+  if (kind === "row") {
+    // Dans un tableau : une ligne vide, d'une seule case sans bordure.
+    const row = document.createElement("tr");
+    row.className = "page-spacer";
+    row.contentEditable = "false";
+    const cell = document.createElement("td");
+    cell.colSpan = cols;
+    cell.style.cssText = `height: calc(${height}px + var(--page-gap)); padding: 0; border: none; background: none;`;
+    row.append(cell);
+    return row;
+  }
+  const inline = kind === "line";
   const el = document.createElement(inline ? "span" : "div");
   el.className = "page-spacer";
   el.contentEditable = "false";
@@ -393,8 +435,7 @@ export const Pagination = Extension.create<PaginationOptions>({
       frame = requestAnimationFrame(() => {
         if (view.isDestroyed) return;
         const layout = computeLayout(view, options.getSetup(), options);
-        const signature = (b: { pos: number; height: number; inline: boolean; collapsed: number }) =>
-          `${b.inline ? "l" : ""}${b.pos}:${Math.round(b.height)}:${Math.round(b.collapsed)}`;
+        const signature = (b: Break) => `${b.kind}${b.pos}:${Math.round(b.height)}:${Math.round(b.collapsed)}:${b.cols ?? ""}`;
         const wanted = layout.breaks.map(signature).join(",");
         options.onLayout(layout.pages, layout.notePages);
         // Les espaces déjà affichés ont suivi le texte (positions décalées
@@ -410,12 +451,12 @@ export const Pagination = Extension.create<PaginationOptions>({
         const decorations = DecorationSet.create(
           view.state.doc,
           layout.breaks.map((b) =>
-            Decoration.widget(b.pos, () => spacer(b.height, b.inline, b.collapsed), {
+            Decoration.widget(b.pos, () => spacer(b.height, b.kind, b.collapsed, b.cols), {
               side: -1,
               // Sans la position : un espace qui a seulement suivi le texte
               // garde le même élément à l'écran (pas besoin de le redessiner).
-              key: `page-${b.inline ? "l" : "b"}-${Math.round(b.height)}-${Math.round(b.collapsed)}`,
-              page: { height: b.height, inline: b.inline, collapsed: b.collapsed },
+              key: `page-${b.kind}-${Math.round(b.height)}-${Math.round(b.collapsed)}-${b.cols ?? ""}`,
+              page: { height: b.height, kind: b.kind, collapsed: b.collapsed, cols: b.cols },
               ignoreSelection: true,
             }),
           ),

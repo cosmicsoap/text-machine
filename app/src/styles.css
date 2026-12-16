@@ -1536,6 +1536,13 @@ dialog menu button.primary {
   height: auto;
 }
 
+/* En mode page, une image n'est jamais plus haute qu'une page : elle est
+   réduite (sans être déformée) pour tenir entre les marges. */
+.paper:not(.pageless) :is(#editor, #compare-editor) .tiptap img {
+  max-height: calc(var(--page-h) - var(--m-top) - var(--m-bottom) - 4px);
+  object-fit: contain;
+}
+
 :is(#editor, #compare-editor) .tiptap img.ProseMirror-selectednode,
 :is(#editor, #compare-editor) .tiptap [data-resize-wrapper].ProseMirror-selectednode {
   outline: 2px solid #1a73e8;

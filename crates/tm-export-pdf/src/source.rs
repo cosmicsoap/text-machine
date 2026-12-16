@@ -52,6 +52,8 @@ const BORDER: &str = "#9aa0a6";
 
 /// 1 pixel CSS = 0,75 point.
 const PT_PER_PX: f64 = 0.75;
+/// Points par millimètre (72 points par pouce).
+const PT_PER_MM: f64 = 72.0 / 25.4;
 /// Un cran de retrait (bouton « Augmenter le retrait »), en centimètres.
 const INDENT_STEP_CM: f64 = 1.27;
 /// Retrait des listes (`padding-left: 40px` des navigateurs), en points.
@@ -193,6 +195,9 @@ struct Writer<'a> {
     heading_count: usize,
     /// Titres et onglets que visent les liens `#…` : (texte, étiquette).
     anchors: Vec<(String, String)>,
+    /// Hauteur du texte d'une page (sans les marges), en points : une
+    /// image plus haute est réduite pour tenir sur une page.
+    body_height_pt: f64,
 }
 
 impl<'a> Writer<'a> {
@@ -205,6 +210,7 @@ impl<'a> Writer<'a> {
             toc_offset: 0,
             heading_count: 0,
             anchors: Vec::new(),
+            body_height_pt: f64::INFINITY,
         }
     }
 
@@ -215,6 +221,7 @@ impl<'a> Writer<'a> {
         let n = &s.normal;
         let (w_mm, h_mm) = page.dimensions_mm();
         let m = &page.margins;
+        self.body_height_pt = ((h_mm - m.top - m.bottom) * PT_PER_MM).max(36.0);
         let normal_fonts = font_list(s.font_of(n));
         let o = &mut self.out;
         let _ = writeln!(o, "#set document(title: {})", string(title));
@@ -835,10 +842,16 @@ impl<'a> Writer<'a> {
             Some(px) if px > 0.0 => format!("{}pt", num(px * PT_PER_PX)),
             _ => format!("measure(image({})).width * {PT_PER_PX}", string(&path)),
         };
+        // Plus haute qu'une page : réduite pour y tenir (sans la déformer).
+        let max_h = if self.body_height_pt.is_finite() {
+            format!("{}pt", num(self.body_height_pt * 0.98))
+        } else {
+            "100000pt".into()
+        };
+        let p = string(&path);
         let _ = writeln!(
             self.out,
-            "#block(width: 100%, layout(size => image({}, width: calc.min({natural}, size.width))))",
-            string(&path)
+            "#block(width: 100%, layout(size => {{ let w = calc.min({natural}, size.width); let m = measure(image({p})); let h = w * (m.height / m.width); if h > {max_h} {{ image({p}, height: {max_h}) }} else {{ image({p}, width: w) }} }}))",
         );
     }
 
