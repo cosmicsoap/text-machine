@@ -126,6 +126,9 @@ export const styleOfLevel = (level: number): StyleKey =>
  */
 export const DEFAULT_FONT = "Lexend";
 
+/** Graisse du texte normal d'un nouveau document : Light (300). */
+export const DEFAULT_WEIGHT = 300;
+
 /** Polices de secours en CSS, après la police demandée. */
 export const FALLBACK = ", Lexend, sans-serif";
 
@@ -152,6 +155,8 @@ export const DEFAULT_STYLES: StyleSheet = {
   custom: [],
   normal: {
     fontFamily: DEFAULT_FONT,
+    // Lexend Light : plus léger à l'œil pour de longs textes.
+    fontWeight: DEFAULT_WEIGHT,
     fontSize: 12,
     bold: false,
     italic: false,
@@ -169,12 +174,14 @@ export const DEFAULT_STYLES: StyleSheet = {
 export function normalizeStyles(styles?: Partial<StyleSheet> | null): StyleSheet {
   const out = structuredClone(DEFAULT_STYLES);
   for (const key of STYLE_KEYS) {
-    if (styles?.[key]) out[key] = { ...out[key], ...styles[key] };
+    // Une graisse absente veut dire « normale » (400), pas celle par défaut
+    // d'un nouveau document.
+    if (styles?.[key]) out[key] = { ...out[key], fontWeight: null, ...styles[key] };
   }
   out.custom = (styles?.custom ?? []).map((c) => ({
     ...c,
     kind: c.kind === "character" ? "character" : "paragraph",
-    style: { ...DEFAULT_STYLES.normal, fontFamily: null, ...c.style },
+    style: { ...DEFAULT_STYLES.normal, fontFamily: null, fontWeight: null, ...c.style },
   }));
   return out;
 }

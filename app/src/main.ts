@@ -79,6 +79,7 @@ import {
   findCustom,
   fontOf,
   OLD_DEFAULT_FONT,
+  DEFAULT_FONT,
   getStyle,
   newStyleId,
   styleName,
@@ -413,6 +414,8 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
   row.className = "tab-row";
   row.classList.toggle("active", node.id === tabs.activeId);
   row.style.paddingLeft = `${8 + depth * 16}px`;
+  // Pour le trait du glisser-déposer, au niveau de l'onglet.
+  row.style.setProperty("--indent", `${8 + depth * 16}px`);
   row.title = node.title;
 
   const caret = document.createElement("button");
@@ -1708,7 +1711,14 @@ function stylesForFile(file: NativeFile, path: string | null): StyleSheet {
   if (!file.styles) return structuredClone(fallback);
   const font = file.styles.normal?.fontFamily;
   if (font && font !== OLD_DEFAULT_FONT) return file.styles;
-  return { ...file.styles, normal: { ...file.styles.normal, fontFamily: fallback.normal.fontFamily } };
+  return {
+    ...file.styles,
+    normal: {
+      ...file.styles.normal,
+      fontFamily: fallback.normal.fontFamily,
+      fontWeight: file.styles.normal?.fontWeight ?? fallback.normal.fontWeight,
+    },
+  };
 }
 
 /**
@@ -2078,6 +2088,15 @@ async function restoreSession() {
     defaultStyles = session.defaultStyles ? normalizeStyles(session.defaultStyles) : null;
     // Ancienne police par défaut (Georgia) : remplacée par Lexend.
     if (defaultStyles?.normal.fontFamily === OLD_DEFAULT_FONT) defaultStyles.normal.fontFamily = DEFAULT_STYLES.normal.fontFamily;
+    // Décembre 2026 : Lexend Light devient le texte normal par défaut. Une
+    // seule fois, des styles par défaut en Lexend normal passent en Light
+    // (ensuite, un choix « Regular » est respecté).
+    if (!localStorage.getItem("tm.lexendLight")) {
+      localStorage.setItem("tm.lexendLight", "1");
+      if (defaultStyles?.normal.fontFamily === DEFAULT_FONT && !defaultStyles.normal.fontWeight) {
+        defaultStyles.normal.fontWeight = DEFAULT_STYLES.normal.fontWeight;
+      }
+    }
     // Pas de question « enregistrer ? » ici : le document d'accueil n'est
     // pas celui de l'utilisateur.
     if (session.lastFile) {

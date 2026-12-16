@@ -2,6 +2,12 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 16 décembre 2026
+
+- **Mode page corrigé** : une liste ou un long paragraphe qui ne tient pas en bas d'une page continue maintenant sur la suivante, au lieu de passer en entier à la page d'après (en laissant une page presque vide) ou de déborder par-dessus l'espace entre deux pages. Un titre ne reste plus seul en bas d'une page : il descend avec le texte qui le suit.
+- **Lexend Light** devient le texte normal par défaut : un trait plus fin, plus léger à l'œil pour de longs textes. Les documents déjà écrits gardent leur police ; vos styles par défaut en Lexend passent en Light une fois (Format > Styles pour revenir à Regular).
+- **Déplacer un onglet** (glisser-déposer) : un trait épais avec un rond montre clairement où l'onglet va aller, au-dessus ou en dessous ; un cadre bleu, quand il ira dedans.
+
 ## 15 décembre 2026
 
 - **Rechercher et remplacer dans tous les onglets** (⌘F, case « Tous les onglets ») : la liste des résultats de chaque onglet, avec l'aperçu du remplacement (avant → après) ; décochez ceux à garder, puis remplacez tout d'un coup.

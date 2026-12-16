@@ -889,11 +889,15 @@ pub struct StyleSheet {
 /// Text Machine (licence OFL), donc présente sur tous les ordinateurs.
 pub const DEFAULT_FONT: &str = "Lexend";
 
+/// Graisse du texte normal d'un nouveau document : Light (300).
+pub const DEFAULT_WEIGHT: u16 = 300;
+
 impl Default for StyleSheet {
     fn default() -> Self {
         Self {
             normal: ParagraphStyle {
                 font_family: Some(DEFAULT_FONT.into()),
+                font_weight: Some(DEFAULT_WEIGHT),
                 ..ParagraphStyle::default()
             },
             title: ParagraphStyle::heading(26.0, 0.0, 6.0),
