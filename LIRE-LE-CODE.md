@@ -213,7 +213,8 @@ passe, étape par étape :
    ajoute la marque « ajouté » au « a ». La pagination
    ([extensions/pagination.ts](app/src/extensions/pagination.ts)) mesure
    de nouveau les paragraphes et décale à la page suivante ceux qui ne
-   tiennent plus.
+   tiennent plus : les listes et les citations élément par élément, et un
+   long paragraphe coupé entre deux lignes (fonction `splitLines`).
 
 3. **L'éditeur prévient `main.ts`.** Dans [main.ts](app/src/main.ts),
    l'option `onUpdate` de `new Editor({ … })` est appelée. Elle lance

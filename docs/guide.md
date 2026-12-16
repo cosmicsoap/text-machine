@@ -168,7 +168,7 @@ En plus des styles intégrés, créez vos styles de **paragraphe** (« Dialogue 
 
 ## Polices
 
-La police par défaut est **Lexend**, une police libre (licence OFL) fournie avec Text Machine : elle est donc là sur tous les ordinateurs, sans rien installer. Pour en choisir une autre pour tous vos nouveaux documents, changez la police du style « Texte normal » puis faites **Format > Styles > Enregistrer comme styles par défaut**.
+La police par défaut est **Lexend Light** (Lexend en graisse légère), une police libre (licence OFL) fournie avec Text Machine : elle est donc là sur tous les ordinateurs, sans rien installer. Pour en choisir une autre pour tous vos nouveaux documents, changez la police du style « Texte normal » puis faites **Format > Styles > Enregistrer comme styles par défaut**.
 
 La liste des polices montre **Mes polices** : Lexend, celles que vous avez importées (fichiers .ttf, .otf, .ttc ou un dossier entier) et celles de l'ordinateur marquées d'une étoile. Les autres s'affichent sur demande ou par la recherche (**Outils > Polices…**). Chaque famille donne accès à ses graisses et italiques (Light, Medium, SemiBold…).
 
@@ -248,7 +248,7 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Pages ou défilement continu
 
-**Affichage > Mode page** montre le document en feuilles (A4 ou Lettre US, marges, orientation : **Fichier > Mise en page…**). **Sans pagination** donne un défilement continu, plus confortable pour écrire. Le zoom se règle dans la barre d'outils ou **Affichage > Zoom**.
+**Affichage > Mode page** montre le document en feuilles (A4 ou Lettre US, marges, orientation : **Fichier > Mise en page…**). **Sans pagination** donne un défilement continu, plus confortable pour écrire. En mode page, un paragraphe ou une liste trop longs pour finir leur page continuent sur la suivante, comme dans Word ; un titre ne reste jamais seul en bas d'une page, ni une ligne seule d'un paragraphe. Seuls un tableau, une image ou un bloc de code plus hauts qu'une page entière débordent. Le zoom se règle dans la barre d'outils ou **Affichage > Zoom**.
 
 ## Mode sombre
 
@@ -297,7 +297,7 @@ Les dossiers cachés (`.git`, `.obsidian`…) et les dossiers d'images sont igno
 
 Les polices utilisées sont celles de votre ordinateur et celles importées dans Text Machine. Si une police manque, le PDF prend **Lexend**, la police par défaut fournie avec Text Machine (et **Libertinus Serif** pour les rares caractères que Lexend n'a pas).
 
-Différences possibles avec l'écran : un très long paragraphe (plus d'une page) peut être coupé entre deux pages, alors qu'à l'écran il passe en entier sur la suivante. Sur Mac et Windows, **PDF tel qu'à l'écran** (dans le même menu) fait l'ancien export, une copie exacte des pages affichées.
+Différences possibles avec l'écran : les pages peuvent être coupées à des endroits un peu différents. Sur Mac et Windows, **PDF tel qu'à l'écran** (dans le même menu) fait l'ancien export, une copie exacte des pages affichées.
 
 ## Livre numérique (EPUB)
 

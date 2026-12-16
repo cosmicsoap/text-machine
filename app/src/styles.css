@@ -2199,16 +2199,50 @@ body.suggesting[data-revision="5"] .toolbar select.edit-mode {
 .tab-row.dragging {
   opacity: 0.4;
 }
-.tab-row.drop-before {
-  box-shadow: inset 0 2px 0 var(--accent);
+/* Au-dessus ou en dessous : un trait épais entre deux onglets, avec un rond
+   au début, comme dans Google Docs. Dans un onglet : il s'encadre. */
+.tab-row:is(.drop-before, .drop-after) {
+  position: relative;
 }
-.tab-row.drop-after {
-  box-shadow: inset 0 -2px 0 var(--accent);
+.tab-row:is(.drop-before, .drop-after)::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--indent, 8px) + 4px);
+  right: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 2;
+}
+.tab-row.drop-before::after {
+  top: -2px;
+}
+.tab-row.drop-after::after {
+  bottom: -2px;
+}
+.tab-row:is(.drop-before, .drop-after)::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--indent, 8px) - 6px);
+  width: 8px;
+  height: 8px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: var(--page);
+  pointer-events: none;
+  z-index: 3;
+}
+.tab-row.drop-before::before {
+  top: -7px;
+}
+.tab-row.drop-after::before {
+  bottom: -7px;
 }
 .tab-row.drop-inside {
   background: var(--active);
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
 }
 
 .compare-label,
