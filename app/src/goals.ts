@@ -10,7 +10,13 @@
 // la session en cours. Changer d'onglet ou de fichier ne compte pas comme
 // de l'écriture : on repart simplement du nouveau nombre.
 //
+// Le temps passé à écrire : entre deux modifications rapprochées (moins de
+// 5 minutes), le temps écoulé compte ; après une plus longue pause, on
+// considère qu'on faisait autre chose.
+//
 // Tout est gardé sur l'ordinateur, dans les préférences de l'application.
+// Les statistiques (Outils > Statistiques d'écriture, stats.ts) se calculent
+// à partir de ces données.
 
 /** Une session d'écriture : des modifications sans pause de plus de 10 minutes. */
 export interface WritingSession {
@@ -25,6 +31,8 @@ export interface WritingSession {
 
 /** Après cette pause sans écrire, une nouvelle session commence. */
 const SESSION_GAP_MS = 10 * 60 * 1000;
+/** Une pause plus longue ne compte pas dans le temps passé à écrire. */
+const ACTIVE_GAP_MS = 5 * 60 * 1000;
 /** On garde les 200 dernières sessions et 400 jours. */
 const MAX_SESSIONS = 200;
 const MAX_DAYS = 400;
@@ -58,8 +66,12 @@ export class WritingLog {
   private days: Record<string, number> = read("writingDays", {});
   /** Les sessions, la plus récente en premier. */
   private list: WritingSession[] = read("writingSessions", []);
+  /** Temps passé à écrire par jour, en millisecondes. */
+  private time: Record<string, number> = read("writingTime", null as Record<string, number> | null) ?? timeFromSessions(this.list);
   /** Dernier nombre de mots vu, et de quel onglet de quel fichier. */
   private last: { key: string; words: number } | null = null;
+  /** Moment de la dernière modification comptée. */
+  private lastEdit = 0;
 
   /** Objectif de mots par jour (0 = aucun). */
   get dailyGoal(): number {
@@ -91,6 +103,16 @@ export class WritingLog {
     return this.list;
   }
 
+  /** Mots écrits chaque jour ({ "2026-12-15": 812, … }), effacements déduits. */
+  wordsByDay(): Record<string, number> {
+    return { ...this.days };
+  }
+
+  /** Temps passé à écrire chaque jour, en millisecondes. */
+  timeByDay(): Record<string, number> {
+    return { ...this.time };
+  }
+
   /** On oublie le dernier nombre vu (un autre fichier vient d'être ouvert). */
   reset() {
     this.last = null;
@@ -100,8 +122,10 @@ export class WritingLog {
   clear() {
     this.days = {};
     this.list = [];
+    this.time = {};
     write("writingDays", this.days);
     write("writingSessions", this.list);
+    write("writingTime", this.time);
   }
 
   /**
@@ -119,6 +143,13 @@ export class WritingLog {
     this.days[day] = (this.days[day] ?? 0) + delta;
     const keep = Object.keys(this.days).sort().slice(-MAX_DAYS);
     this.days = Object.fromEntries(keep.map((d) => [d, this.days[d]]));
+    // Temps passé : depuis la modification précédente, si elle est récente.
+    if (this.lastEdit && now - this.lastEdit < ACTIVE_GAP_MS && now > this.lastEdit) {
+      this.time[day] = (this.time[day] ?? 0) + (now - this.lastEdit);
+      const keepTime = Object.keys(this.time).sort().slice(-MAX_DAYS);
+      this.time = Object.fromEntries(keepTime.map((d) => [d, this.time[d]]));
+    }
+    this.lastEdit = now;
 
     const current = this.list[0];
     if (current && now - current.end < SESSION_GAP_MS && current.document === documentName && dayKey(current.start) === day) {
@@ -130,6 +161,7 @@ export class WritingLog {
     }
     write("writingDays", this.days);
     write("writingSessions", this.list);
+    write("writingTime", this.time);
     return delta;
   }
 }
@@ -138,4 +170,17 @@ export class WritingLog {
 export function percent(words: number, goal: number): number {
   if (goal <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round((words / goal) * 100)));
+}
+
+/**
+ * Temps passé par jour, retrouvé dans les sessions (pour l'historique
+ * d'avant le compte du temps).
+ */
+function timeFromSessions(sessions: WritingSession[]): Record<string, number> {
+  const time: Record<string, number> = {};
+  for (const s of sessions) {
+    const day = dayKey(s.start);
+    time[day] = (time[day] ?? 0) + Math.max(0, s.end - s.start);
+  }
+  return time;
 }

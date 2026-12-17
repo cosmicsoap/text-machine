@@ -20,6 +20,7 @@
 //   Images                         insérer une image depuis un fichier
 //   Nombre de mots …               compteur (calculé par le cœur Rust)
 //   Objectifs d'écriture           objectif par onglet et par jour, sessions (goals.ts)
+//   Statistiques d'écriture        série, temps passé, graphiques (stats.ts)
 //   Dossier wiki                   pages Markdown d'un dossier, ⌘P (wiki.ts)
 //   Fichiers                       ouvrir, enregistrer, brouillon, enregistrement auto
 //   Impression, PDF, export        impression et copies dans d'autres formats
@@ -110,6 +111,7 @@ import { Dictation, DICTATION_SHORTCUT } from "./dictation";
 import { Grammar, grammarExtension } from "./grammar";
 import { FindAll } from "./find-all";
 import { Backups } from "./backups";
+import { StatsView } from "./stats";
 import { initSounds, soundsEnabled, setSoundsEnabled, soundsBell, setSoundsBell, soundsVolume, setSoundsVolume, VOLUME_LEVELS } from "./sounds";
 import { Links, normalizeTyped, anchorHref, relativePath, linkKind, baseName } from "./links";
 import { LinkCheck, CHIP_COLORS, chipColor, chipInk } from "./extensions/link";
@@ -1486,6 +1488,11 @@ wordBox.addEventListener("click", openCountDialog);
 // goals.ts).
 
 const writingLog = new WritingLog();
+const statsView = new StatsView({
+  words: () => writingLog.wordsByDay(),
+  time: () => writingLog.timeByDay(),
+  goal: () => writingLog.dailyGoal,
+});
 /** Nombre de mots des onglets qui ont un objectif (pour le panneau de gauche). */
 const goalWords = new Map<string, number>();
 /** Jour où l'on a déjà fêté l'objectif du jour (pour ne le dire qu'une fois). */
@@ -2489,6 +2496,7 @@ setupMenubar($("#menubar"), [
     items: () => [
       { label: "Nombre de mots…", shortcut: "⇧⌘C", action: openCountDialog },
       { label: "Objectifs d'écriture…", action: () => openGoalsDialog() },
+      { label: "Statistiques d'écriture…", action: () => statsView.open() },
       {
         label: "Correcteur du système",
         checked: spellcheckOn(),
