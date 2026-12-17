@@ -4312,3 +4312,28 @@ body.exporting .gl-fault {
   opacity: 1;
   text-decoration: underline;
 }
+
+/* Aide > Préparer la désinstallation… */
+.uninstall-folders {
+  white-space: pre-line;
+  font-size: 12px;
+}
+
+#uninstall-dialog .hint.warning {
+  color: #c5221f;
+  white-space: pre-line;
+}
+
+#uninstall-dialog [hidden] {
+  display: none;
+}
+
+dialog menu button.danger {
+  color: #fff;
+  background: #b3261e;
+  border-color: #b3261e;
+}
+
+dialog menu button.danger:disabled {
+  opacity: 0.45;
+}
