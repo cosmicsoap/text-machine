@@ -111,6 +111,7 @@ import { Dictation, DICTATION_SHORTCUT } from "./dictation";
 import { Grammar, grammarExtension } from "./grammar";
 import { FindAll } from "./find-all";
 import { Backups } from "./backups";
+import { Uninstall } from "./uninstall";
 import { StatsView } from "./stats";
 import { initSounds, soundsEnabled, setSoundsEnabled, soundsBell, setSoundsBell, soundsVolume, setSoundsVolume, VOLUME_LEVELS } from "./sounds";
 import { Links, normalizeTyped, anchorHref, relativePath, linkKind, baseName } from "./links";
@@ -1926,6 +1927,13 @@ async function openBackupCopy(path: string, label: string) {
 }
 
 const backups = new Backups({ currentPath: () => currentPath, openCopy: openBackupCopy });
+const uninstall = new Uninstall({
+  prepare: async () => {
+    if (guide) await closeGuide();
+    await flush();
+    return !currentPath && hasText();
+  },
+});
 
 // --- Impression, PDF, export ---------------------------------------------------
 
@@ -2562,6 +2570,7 @@ setupMenubar($("#menubar"), [
       ...(guide ? [{ label: "Fermer le guide", action: closeGuide }] : []),
       SEP,
       { label: "Rechercher des mises à jour…", action: () => updateApp(true) },
+      { label: "Préparer la désinstallation…", action: () => void uninstall.openDialog() },
     ],
   },
 ]);

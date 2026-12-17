@@ -271,6 +271,25 @@
       </form>
     </dialog>
 
+    <dialog id="uninstall-dialog">
+      <form method="dialog" class="folder-form backups-form">
+        <h2>Préparer la désinstallation</h2>
+        <p class="hint">Supprimer l'application ne retire pas tout : Text Machine garde aussi sur l'ordinateur des modules téléchargés, vos polices importées, l'historique des versions et ses réglages. Ici, vous pouvez tout effacer avant de supprimer l'application.</p>
+        <h3>Ce que Text Machine garde sur l'ordinateur</h3>
+        <ul id="uninstall-list" class="backups-list"></ul>
+        <p id="uninstall-folders" class="folder-path uninstall-folders"></p>
+        <p class="hint"><strong>Jamais effacés :</strong> vos documents et le dossier des sauvegardes de sécurité (Documents/Text Machine/Sauvegardes). Supprimez-les vous-même si vous n'en voulez plus.</p>
+        <p id="uninstall-draft" class="hint warning" hidden>Le document ouvert n'a pas de nom : il serait perdu. Enregistrez-le d'abord avec « Enregistrer sous… ».</p>
+        <label class="inline"><input type="checkbox" id="uninstall-confirm" /> J'ai compris : l'historique des versions, le brouillon et les réglages seront effacés pour de bon.</label>
+        <p id="uninstall-error" class="hint warning uninstall-error" hidden></p>
+        <p id="uninstall-steps" class="hint"></p>
+        <menu>
+          <button type="button" id="uninstall-erase" class="danger" disabled>Tout effacer et quitter</button>
+          <button value="cancel" type="submit" class="primary">Annuler</button>
+        </menu>
+      </form>
+    </dialog>
+
     <dialog id="text-dialog">
       <form method="dialog">
         <h2 id="text-title"></h2>

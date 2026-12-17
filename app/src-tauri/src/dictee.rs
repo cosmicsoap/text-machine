@@ -44,6 +44,16 @@ pub struct Dictee {
     perime: Arc<AtomicBool>,
 }
 
+impl Dictee {
+    /// Arrête la dictée et libère le modèle (avant d'effacer ses fichiers).
+    pub fn liberer(&self) {
+        if let Some(arret) = self.ecoute.lock().unwrap().as_ref() {
+            arret.store(true, Ordering::Relaxed);
+        }
+        *self.moteur.lock().unwrap() = None;
+    }
+}
+
 fn dossier(app: &AppHandle) -> Result<Dossier, String> {
     let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
     Ok(Dossier(base.join("dictee")))

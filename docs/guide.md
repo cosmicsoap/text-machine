@@ -336,7 +336,7 @@ Différences possibles avec l'écran : les pages peuvent être coupées à des e
 Text Machine ouvre les fichiers **.docx** et **.md** d'un double-clic. Pour qu'il soit l'application par défaut : sur Mac, clic droit sur un fichier > **Lire les informations** > « Ouvrir avec » > Text Machine > **Tout modifier…** ; sur Windows, clic droit > **Ouvrir avec** > **Choisir une autre application** > Text Machine > **Toujours**.
 
 <!-- text-machine:onglet niveau=2 -->
-## Mises à jour
+## Mises à jour et désinstallation
 
 ## Automatiques
 
@@ -345,3 +345,17 @@ Au lancement, Text Machine regarde s'il existe une version plus récente et prop
 On peut aussi vérifier à la main : **Aide > Rechercher des mises à jour…**.
 
 Après chaque mise à jour, ce guide s'ouvre sur l'onglet **Nouveautés**, qui résume ce qui a changé.
+
+## Désinstaller proprement
+
+Supprimer l'application ne retire pas tout : Text Machine garde aussi sur l'ordinateur les modules téléchargés (dictée vocale, correcteur Grammalecte), vos polices importées, l'historique des versions, le brouillon et ses réglages.
+
+1. **Aide > Préparer la désinstallation…** montre ce qui est gardé et sa taille. Cochez la case, puis **Tout effacer et quitter**.
+2. Supprimez ensuite l'application :
+   - **Mac** : glissez Text Machine du dossier Applications vers la Corbeille ;
+   - **Windows** : Paramètres > Applications > Text Machine > **Désinstaller**, et cochez « Supprimer les données de l'application » ;
+   - **Linux** : supprimez le fichier Text-Machine-linux.AppImage.
+
+**Vos documents** et le dossier des **sauvegardes de sécurité** (Documents/Text Machine/Sauvegardes) ne sont jamais effacés : supprimez-les vous-même si vous n'en voulez plus.
+
+Pour ne retirer qu'un module, il y a plus simple : **Réglages de la dictée… > Désinstaller** ou **Réglages du correcteur… > Désinstaller**.
