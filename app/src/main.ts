@@ -1791,6 +1791,8 @@ function loadFile(file: NativeFile, path: string | null) {
   loading = false;
   dirty = false;
   setPath(path);
+  // Copie du fichier tel qu'il était avant que Text Machine ne le réécrive.
+  if (path) backups.afterOpen(path);
   refreshVersions();
   setSaveStatus(path ? savedLabel(path) : "");
   updateCounts();
