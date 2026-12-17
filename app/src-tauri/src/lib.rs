@@ -24,6 +24,7 @@ mod dictee;
 mod fonts;
 mod formats;
 mod guide;
+mod nettoyage;
 mod pdf;
 mod sauvegardes;
 mod session;
@@ -387,7 +388,9 @@ pub fn run() {
             dictee::dictee_commandes,
             dictee::dictee_enregistrer_vocabulaire,
             dictee::dictee_demarrer,
-            dictee::dictee_arreter
+            dictee::dictee_arreter,
+            nettoyage::nettoyage_etat,
+            nettoyage::nettoyage_tout_effacer
         ])
         .build(tauri::generate_context!())
         .expect("erreur au lancement de Text Machine")
