@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 17 décembre 2026
 
+- **Statistiques d'écriture** (Outils > Statistiques d'écriture…) : mots écrits aujourd'hui, en 7 et en 30 jours, temps passé à écrire, série de jours d'écriture d'affilée et record, avec un graphique des 30 derniers jours et un calendrier des six derniers mois.
 - **Sauvegardes de sécurité** : à chaque enregistrement, une copie du fichier part aussi dans un dossier à part (Documents/Text Machine/Sauvegardes), une par jour, vérifiée avant d'être gardée. Si un document s'abîme ou qu'un passage disparaît, **Fichier > Sauvegardes de sécurité…** montre les copies des jours précédents et en ouvre une. On garde les 14 derniers jours, puis un jour par mois pendant un an.
 - **En-tête des tableaux répété sur chaque page** : en mode page, quand un tableau commence par une ligne d'en-tête (Format > Tableau > Première ligne en en-tête), elle réapparaît en haut de chaque page où le tableau continue, à l'écran, à l'impression et dans le PDF. Et elle ne reste jamais seule en bas d'une page.
 

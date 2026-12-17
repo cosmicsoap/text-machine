@@ -96,6 +96,12 @@ Grammalecte est l'œuvre d'Olivier R., sous licence GPL 3 (voir **Licences**).
 
 Dès qu'un objectif existe, la boîte en bas à gauche affiche les barres de progression. La même fenêtre montre les 14 derniers jours (en vert, les jours où l'objectif est atteint) et les **sessions d'écriture** : jour, heure, durée, document et mots écrits. Une session s'arrête après 10 minutes sans écrire. Cet historique reste sur votre ordinateur ; **Effacer l'historique** le remet à zéro. Pour retirer un objectif, videz sa case.
 
+## Statistiques d'écriture
+
+**Outils > Statistiques d'écriture…** fait le point : mots écrits aujourd'hui, ces 7 jours et ces 30 jours, avec le **temps passé à écrire** (le temps entre deux modifications rapprochées ; une pause de plus de 5 minutes ne compte pas), et votre **série** de jours d'écriture d'affilée, avec votre record. Un jour compte dans la série dès que vous avez écrit, ou, si vous avez un objectif du jour, quand il est atteint. Tant que la journée n'est pas finie, la série d'hier n'est pas perdue.
+
+Dessous, une colonne par jour sur les 30 derniers jours (la ligne pointillée est l'objectif du jour), puis un calendrier des six derniers mois : plus la case est foncée, plus vous avez écrit ce jour-là. Passez la souris sur une colonne ou une case pour voir le détail. Tout reste sur votre ordinateur.
+
 ## Sons de machine à écrire
 
 **Outils > Sons de machine à écrire > Activer les sons** : chaque touche fait le bruit d'une machine à écrire, et **Entrée** celui du retour chariot, avec la petite sonnette « ding » (décochez **Sonnette au retour à la ligne** pour l'enlever). Trois volumes au choix : faible, moyen, fort. C'est désactivé au départ. Les raccourcis (⌘B, ⌘S…) restent silencieux.

@@ -105,7 +105,8 @@ text-machine/
 │   │   ├── schema.ts         Ce qu'un document peut contenir (liste des extensions TipTap)
 │   │   ├── extensions/       Les ajouts à TipTap : pagination, notes, suggestions, commentaires…
 │   │   ├── tabs.ts           Les onglets du document
-│   │   ├── goals.ts          Objectifs d'écriture et sessions
+│   │   ├── goals.ts          Objectifs d'écriture et sessions (le carnet : mots et temps par jour)
+│   │   ├── stats.ts          Statistiques d'écriture : série, temps passé, graphiques
 │   │   ├── wiki.ts           Dossier wiki : liste des pages Markdown, ⌘P
 │   │   ├── grammar.ts        Correcteur Grammalecte : soulignements, bulle, installation
 │   │   ├── find-all.ts       Rechercher et remplacer dans tous les onglets
@@ -336,6 +337,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Rechercher / remplacer | `extensions/search.ts` (onglet affiché), `find-all.ts` (case « Tous les onglets » : liste des résultats, aperçu, remplacement onglet par onglet avec `tabs.updateHidden`) | — |
 | Nombre de mots | `main.ts` (« Nombre de mots ») | `TextStats` dans `tm-model` |
 | Objectifs d'écriture, sessions | `goals.ts` (objectif du jour, carnet des sessions), `main.ts` (« Objectifs d'écriture »), `tabs.ts` (`goal`, `setGoal`) | champ `goal` de `Tab` dans `tm-model` |
+| Statistiques d'écriture | `stats.ts` (calculs et fenêtre), `goals.ts` (`wordsByDay`, `timeByDay`) | — |
 | Dossier wiki (pages Markdown, ⌘P, nouvelle page, `[[`, créer une page depuis un lien cassé) | `wiki.ts`, `extensions/wiki-link.ts` (`[[`), `links.ts` (`createPage`, Retour / Suivant), `main.ts` (« Dossier wiki ») | `src-tauri/src/wiki.rs` (`list_pages`, `create_page`, `create_page_at`, `search`, `decode` : UTF-8 ou Windows-1252) |
 | Plein écran, sans distraction | `focus.ts`, `extensions/focus-paragraph.ts` | — |
 | Mode sombre (thème) | `theme.ts`, fin de `styles.css` | — |

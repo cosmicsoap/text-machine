@@ -510,6 +510,28 @@
       </form>
     </dialog>
 
+    <!-- Outils > Statistiques d'écriture (voir stats.ts). -->
+    <dialog id="stats-dialog" class="stats-dialog">
+      <form method="dialog">
+        <h2>Statistiques d'écriture</h2>
+        <div class="stats-tiles" id="stats-tiles"></div>
+        <p class="stats-rule hint" id="stats-rule"></p>
+        <h3>Les 30 derniers jours</h3>
+        <div class="stats-chart" id="stats-chart"></div>
+        <h3>Les six derniers mois</h3>
+        <div class="stats-calendar-wrap">
+          <div class="stats-weekdays"><span>lun.</span><span></span><span>mer.</span><span></span><span>ven.</span><span></span><span></span></div>
+          <div class="stats-calendar" id="stats-calendar"></div>
+        </div>
+        <p class="stats-legend">Moins <span class="stats-cell l0"></span><span class="stats-cell l1"></span><span class="stats-cell l2"></span><span class="stats-cell l3"></span><span class="stats-cell l4"></span> Plus</p>
+        <p class="stats-total hint" id="stats-total"></p>
+        <div class="stats-tip" id="stats-tip" hidden></div>
+        <menu>
+          <button value="ok" type="submit" class="primary">OK</button>
+        </menu>
+      </form>
+    </dialog>
+
     <!-- ⌘P dans un dossier wiki : aller à une page (voir wiki.ts). -->
     <dialog id="quick-open" class="quick-open">
       <input type="search" id="quick-open-input" placeholder="Aller à une page…" autocomplete="off" spellcheck="false" />
