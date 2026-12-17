@@ -1648,6 +1648,12 @@ interface Session {
 /** Modifications pas encore écrites sur le disque. */
 let dirty = false;
 /**
+ * Compteur de modifications : un enregistrement ne vaut que pour celles
+ * faites avant qu'il commence. Ce qu'on tape pendant qu'il écrit reste
+ * « non enregistré » et part au suivant.
+ */
+let edits = 0;
+/**
  * Guide intégré ouvert (Aide > Guide de Text Machine) : rien n'est
  * enregistré tant qu'il est affiché, et « Fermer le guide » rouvre le
  * document d'avant (`previousPath`, ou le brouillon s'il n'avait pas de nom).
@@ -1683,6 +1689,7 @@ function setSaveStatus(text: string) {
 function markDirty() {
   if (loading) return;
   dirty = true;
+  edits++;
   setSaveStatus(guide ? GUIDE_STATUS : "Modifications non enregistrées");
   window.clearTimeout(autosaveTimer);
   autosaveTimer = window.setTimeout(autosave, AUTOSAVE_DELAY_MS);
@@ -1710,9 +1717,9 @@ async function autosave() {
     if (currentPath) {
       await writeFile(currentPath);
     } else {
+      const at = edits;
       await invoke("save_draft", { file: fileData() });
-      dirty = false;
-      setSaveStatus("Brouillon enregistré");
+      if (!stillDirty(at)) setSaveStatus("Brouillon enregistré");
     }
   } catch (e) {
     setSaveStatus(`Échec de l'enregistrement : ${e}`);
@@ -1724,8 +1731,24 @@ async function autosave() {
  * par la commande Rust `save_document` (app/src-tauri/src/lib.rs) : `invoke`
  * lui envoie le document et attend qu'elle ait fini (`await`).
  */
+/**
+ * Après un enregistrement commencé au compteur `at` : s'il y a eu des
+ * modifications pendant qu'il écrivait, elles restent à enregistrer (et un
+ * nouvel enregistrement est prévu). Renvoie vrai dans ce cas.
+ */
+function stillDirty(at: number) {
+  dirty = edits !== at;
+  if (dirty) {
+    setSaveStatus("Modifications non enregistrées");
+    window.clearTimeout(autosaveTimer);
+    autosaveTimer = window.setTimeout(autosave, AUTOSAVE_DELAY_MS);
+  }
+  return dirty;
+}
+
 async function writeFile(path: string) {
   setSaveStatus("Enregistrement…");
+  const at = edits;
   await invoke("save_document", { path, file: fileData() });
   if (guide) {
     // « Enregistrer sous » depuis le guide : c'en est une copie, qui devient
@@ -1737,9 +1760,8 @@ async function writeFile(path: string) {
     await invoke("copy_versions", { from: currentPath, to: path }).catch(() => {});
     window.setTimeout(refreshVersions, 0);
   }
-  dirty = false;
   setPath(path);
-  setSaveStatus(savedLabel(path));
+  if (!stillDirty(at)) setSaveStatus(savedLabel(path));
   refreshRecent();
   // Copie de sécurité dans le dossier des sauvegardes (une par jour).
   backups.afterSave(path);
@@ -3736,6 +3758,17 @@ refreshToolbar();
 toolbar.querySelector('[data-action="spellcheck"]')?.classList.add("active");
 updateCounts();
 void listen("open-files", () => openRequestedFiles()).catch(() => {});
+// Fermeture de la fenêtre ou ⌘Q : Text Machine attend qu'on ait enregistré
+// les dernières modifications (voir `request_close` dans src-tauri/src/lib.rs).
+void listen("before-close", async () => {
+  try {
+    await flush();
+    // Tapé pendant l'enregistrement : encore une fois.
+    if (dirty) await flush();
+  } finally {
+    await invoke("close_now");
+  }
+}).catch(() => {});
 wiki = new Wiki({
   openPage: (path) => openPath(path),
   currentPath: () => currentPath,

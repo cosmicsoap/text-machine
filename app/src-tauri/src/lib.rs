@@ -277,6 +277,103 @@ fn remove_imported_font(app: AppHandle, family: String) -> Result<(), String> {
     fonts::remove(&fonts::fonts_dir(&app)?, &family)
 }
 
+// --- Fermeture sans perdre les derniers mots ---------------------------------
+//
+// L'enregistrement automatique attend 1,5 s après la dernière frappe. Si l'on
+// ferme la fenêtre (ou ⌘Q sur Mac) juste après avoir tapé, ces derniers mots
+// seraient perdus. Alors on retient la fermeture, on prévient l'éditeur
+// (« before-close »), il enregistre, puis il appelle `close_now`. Si
+// l'éditeur ne répond pas (bloqué), on ferme quand même au bout de 10 s.
+
+static CLOSING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Demande à l'éditeur d'enregistrer avant de quitter. Renvoie `true` si la
+/// fermeture doit être retenue en attendant.
+fn request_close(app: &AppHandle) -> bool {
+    use std::sync::atomic::Ordering;
+    if CLOSING.load(Ordering::SeqCst) {
+        return false;
+    }
+    if app.emit("before-close", ()).is_err() {
+        return false;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(10));
+        CLOSING.store(true, Ordering::SeqCst);
+        app.exit(0);
+    });
+    true
+}
+
+/// L'éditeur a tout enregistré : on quitte pour de bon.
+#[tauri::command]
+fn close_now(app: AppHandle) {
+    CLOSING.store(true, std::sync::atomic::Ordering::SeqCst);
+    app.exit(0);
+}
+
+/// Sur Mac : le menu habituel de Tauri, mais « Quitter » (⌘Q) passe par
+/// `request_close` au lieu d'arrêter l'application d'un coup.
+#[cfg(target_os = "macos")]
+fn mac_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
+    let info = app.package_info();
+    let about = AboutMetadata {
+        name: Some(info.name.clone()),
+        version: Some(info.version.to_string()),
+        ..Default::default()
+    };
+    let sep = || PredefinedMenuItem::separator(app);
+    Menu::with_items(
+        app,
+        &[
+            &Submenu::with_items(
+                app,
+                info.name.clone(),
+                true,
+                &[
+                    &PredefinedMenuItem::about(app, None, Some(about))?,
+                    &sep()?,
+                    &PredefinedMenuItem::services(app, None)?,
+                    &sep()?,
+                    &PredefinedMenuItem::hide(app, None)?,
+                    &PredefinedMenuItem::hide_others(app, None)?,
+                    &sep()?,
+                    &MenuItem::with_id(app, "quitter", format!("Quit {}", info.name), true, Some("CmdOrCtrl+Q"))?,
+                ],
+            )?,
+            &Submenu::with_items(app, "File", true, &[&PredefinedMenuItem::close_window(app, None)?])?,
+            &Submenu::with_items(
+                app,
+                "Edit",
+                true,
+                &[
+                    &PredefinedMenuItem::undo(app, None)?,
+                    &PredefinedMenuItem::redo(app, None)?,
+                    &sep()?,
+                    &PredefinedMenuItem::cut(app, None)?,
+                    &PredefinedMenuItem::copy(app, None)?,
+                    &PredefinedMenuItem::paste(app, None)?,
+                    &PredefinedMenuItem::select_all(app, None)?,
+                ],
+            )?,
+            &Submenu::with_items(app, "View", true, &[&PredefinedMenuItem::fullscreen(app, None)?])?,
+            &Submenu::with_items(
+                app,
+                "Window",
+                true,
+                &[
+                    &PredefinedMenuItem::minimize(app, None)?,
+                    &PredefinedMenuItem::maximize(app, None)?,
+                    &sep()?,
+                    &PredefinedMenuItem::close_window(app, None)?,
+                ],
+            )?,
+        ],
+    )
+}
+
 // --- Fichiers ouverts d'un double-clic --------------------------------------
 //
 // Windows et Linux passent le fichier en argument au lancement ; macOS
@@ -343,6 +440,26 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
+        .setup(|_app| {
+            #[cfg(target_os = "macos")]
+            {
+                let menu = mac_menu(_app.handle())?;
+                _app.set_menu(menu)?;
+            }
+            Ok(())
+        })
+        .on_menu_event(|app, event| {
+            if event.id() == "quitter" && !request_close(app) {
+                app.exit(0);
+            }
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if request_close(window.app_handle()) {
+                    api.prevent_close();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             text_stats,
             list_wiki_pages,
@@ -371,6 +488,7 @@ pub fn run() {
             export_pdf,
             export_pdf_typst,
             take_opened_files,
+            close_now,
             sauvegardes::sauvegardes_dossier,
             sauvegardes::sauvegarder,
             sauvegardes::sauvegarder_original,
