@@ -109,6 +109,7 @@ text-machine/
 │   │   ├── wiki.ts           Dossier wiki : liste des pages Markdown, ⌘P
 │   │   ├── grammar.ts        Correcteur Grammalecte : soulignements, bulle, installation
 │   │   ├── find-all.ts       Rechercher et remplacer dans tous les onglets
+│   │   ├── backups.ts        Fenêtre des sauvegardes de sécurité (Fichier > Sauvegardes…)
 │   │   ├── menus.ts          La barre de menus
 │   │   ├── stylesheet.ts     Feuille de styles (Texte normal, Titre 1 à 5, Citation, Code, Sous-titre…)
 │   │   ├── fonts.ts          Les polices
@@ -126,6 +127,7 @@ text-machine/
 │           ├── wiki.rs       Dossier wiki : liste les pages Markdown, crée une page
 │           ├── session.rs    Fichiers récents, dernier fichier, brouillon
 │           ├── versions.rs   Versions enregistrées (Fichier > Versions)
+│           ├── sauvegardes.rs Sauvegardes de sécurité : une copie du fichier par jour
 │           ├── fonts.rs      Polices de l'ordinateur et polices importées
 │           ├── pdf.rs        Export PDF (avec Typst, ou « tel qu'à l'écran » sur Mac/Windows)
 │           ├── dictee.rs     Dictée vocale : le micro et les commandes de la dictée
@@ -330,6 +332,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Notes de travail (jamais exportées) | `extensions/annotations.ts`, `main.ts` (« Notes de travail ») | `tm-model/src/annotations.rs` (retrait des notes), marque `Annotation` |
 | Mode suggestion | `extensions/suggestions.ts`, `main.ts` (« Mode suggestion ») | marques `Insertion`/`Deletion` |
 | Versions et comparaison | `compare.ts`, `diff.ts`, `extensions/diff-highlight.ts` | `src-tauri/src/versions.rs` |
+| Sauvegardes de sécurité | `backups.ts`, `main.ts` (`writeFile`) | `src-tauri/src/sauvegardes.rs` |
 | Rechercher / remplacer | `extensions/search.ts` (onglet affiché), `find-all.ts` (case « Tous les onglets » : liste des résultats, aperçu, remplacement onglet par onglet avec `tabs.updateHidden`) | — |
 | Nombre de mots | `main.ts` (« Nombre de mots ») | `TextStats` dans `tm-model` |
 | Objectifs d'écriture, sessions | `goals.ts` (objectif du jour, carnet des sessions), `main.ts` (« Objectifs d'écriture »), `tabs.ts` (`goal`, `setGoal`) | champ `goal` de `Tab` dans `tm-model` |

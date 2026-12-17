@@ -2889,6 +2889,51 @@ body.exporting .guide-bar {
   gap: 16px;
 }
 
+.backups-form {
+  width: min(520px, 86vw);
+}
+
+.backups-form h3 {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.backups-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  border-radius: 6px;
+}
+
+.backups-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.backups-list li + li {
+  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}
+
+.backups-date {
+  flex: 1;
+}
+
+.backups-size {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.backups-list li.backups-empty {
+  color: var(--muted);
+}
+
 /* --- Mode sombre (voir theme.ts) ------------------------------------------------------
    Les couleurs de l'interface sont redéfinies ; en mode sans distraction
    « Blanc » ou « Sépia », l'interface garde ses couleurs claires. */

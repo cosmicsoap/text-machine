@@ -109,6 +109,7 @@ import { setupToolbarOverflow } from "./toolbar-overflow";
 import { Dictation, DICTATION_SHORTCUT } from "./dictation";
 import { Grammar, grammarExtension } from "./grammar";
 import { FindAll } from "./find-all";
+import { Backups } from "./backups";
 import { initSounds, soundsEnabled, setSoundsEnabled, soundsBell, setSoundsBell, soundsVolume, setSoundsVolume, VOLUME_LEVELS } from "./sounds";
 import { Links, normalizeTyped, anchorHref, relativePath, linkKind, baseName } from "./links";
 import { LinkCheck, CHIP_COLORS, chipColor, chipInk } from "./extensions/link";
@@ -1731,6 +1732,8 @@ async function writeFile(path: string) {
   setPath(path);
   setSaveStatus(savedLabel(path));
   refreshRecent();
+  // Copie de sécurité dans le dossier des sauvegardes (une par jour).
+  backups.afterSave(path);
   // Le titre de la page a peut-être changé : la liste du wiki suit.
   if (wiki?.contains(path)) wiki.scheduleRefresh();
 }
@@ -1893,6 +1896,28 @@ async function newFile() {
   await invoke("save_draft", { file: fileData() }).catch(() => {});
   editor.commands.focus();
 }
+
+/**
+ * Ouvre une sauvegarde de sécurité comme un nouveau document sans nom : le
+ * document d'origine n'est pas touché, on garde la copie avec « Enregistrer
+ * sous… » (ou on recopie le passage voulu).
+ */
+async function openBackupCopy(path: string, label: string) {
+  if (!(await leaveUntitled())) return;
+  try {
+    const file = await invoke<NativeFile>("ouvrir_sauvegarde", { path });
+    loadFile(file, null);
+    await invoke("forget_last_file").catch(() => {});
+    await invoke("clear_versions", { path: null }).catch(() => {});
+    await refreshVersions();
+    await invoke("save_draft", { file: fileData() }).catch(() => {});
+    setSaveStatus(`Copie de la sauvegarde (${label}) : « Enregistrer sous… » pour la garder`);
+  } catch (e) {
+    alert(String(e));
+  }
+}
+
+const backups = new Backups({ currentPath: () => currentPath, openCopy: openBackupCopy });
 
 // --- Impression, PDF, export ---------------------------------------------------
 
@@ -2311,6 +2336,7 @@ setupMenubar($("#menubar"), [
       { label: "Exporter", submenu: exportMenu() },
       SEP,
       { label: "Versions", submenu: versionsMenu() },
+      { label: "Sauvegardes de sécurité…", action: () => backups.openDialog() },
       SEP,
       { label: "Dossier d'enregistrement…", action: openFolderDialog },
       { label: "Mise en page…", action: openPageDialog },
