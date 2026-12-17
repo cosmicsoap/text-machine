@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 17 décembre 2026
+
+- **En-tête des tableaux répété sur chaque page** : en mode page, quand un tableau commence par une ligne d'en-tête (Format > Tableau > Première ligne en en-tête), elle réapparaît en haut de chaque page où le tableau continue, à l'écran, à l'impression et dans le PDF. Et elle ne reste jamais seule en bas d'une page.
+
 ## 16 décembre 2026
 
 - **Menu de styles façon Google Docs** : chaque style y apparaît avec sa mise en forme, et des filets sur toute la largeur séparent le texte, les titres, les blocs particuliers et vos styles. Trois nouveaux styles : **Sous-titre**, **Légende** (centrée, sous une image ou un tableau) et **Note en retrait**.
