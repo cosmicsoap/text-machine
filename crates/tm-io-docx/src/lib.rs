@@ -9,6 +9,7 @@
 mod comments;
 mod import;
 mod notes;
+mod prepare;
 
 pub use import::{import, open, Imported};
 
@@ -38,8 +39,8 @@ pub enum DocxError {
 const QUOTE_TEXT: &str = "5F6670";
 const QUOTE_BORDER: &str = "D6D9DE";
 /// Styles Word des paragraphes de citation et des blocs de code.
-const QUOTE_STYLE: &str = "Quote";
-const CODE_STYLE: &str = "TMCode";
+pub(crate) const QUOTE_STYLE: &str = "Quote";
+pub(crate) const CODE_STYLE: &str = "TMCode";
 /// Police si la feuille de styles n'en donne aucune.
 const DEFAULT_FONT: &str = tm_model::DEFAULT_FONT;
 /// Styles Word des titres d'onglet (« TMTab1 » = onglet, « TMTab2 » =
@@ -72,6 +73,7 @@ pub fn export(doc: &Document, page: &PageSetup, styles: &StyleSheet) -> Result<V
         w.block(block, &Ctx::default());
     }
     let has_notes = w.has_notes;
+    let has_header_rows = w.has_header_rows;
     let resolved = w.comments.resolved_paragraphs();
     let mut out = std::io::Cursor::new(Vec::new());
     w.docx
@@ -85,7 +87,23 @@ pub fn export(doc: &Document, page: &PageSetup, styles: &StyleSheet) -> Result<V
     if !resolved.is_empty() {
         bytes = comments::mark_resolved(&bytes, &resolved)?;
     }
+    if has_header_rows {
+        bytes = repeat_header_rows(&bytes)?;
+    }
     Ok(bytes)
+}
+
+/// Lignes d'en-tête de tableau : le repère `<w:cantSplit />` posé à
+/// l'écriture devient « ne pas couper + répéter en haut de chaque page ».
+fn repeat_header_rows(bytes: &[u8]) -> Result<Vec<u8>, DocxError> {
+    let mut parts = notes::read_parts(bytes)?;
+    if let Some((_, xml)) = parts.iter_mut().find(|(n, _)| n == "word/document.xml") {
+        let text = String::from_utf8_lossy(xml)
+            .replace("<w:cantSplit />", "<w:cantSplit /><w:tblHeader />")
+            .replace("<w:cantSplit/>", "<w:cantSplit/><w:tblHeader/>");
+        *xml = text.into_bytes();
+    }
+    notes::write_parts(&parts)
 }
 
 /// Exporte le document dans un fichier `.docx`.
@@ -130,6 +148,8 @@ struct Writer {
     /// Onglet en cours (index dans `headings`).
     section: usize,
     has_notes: bool,
+    /// Lignes d'en-tête de tableau à marquer « répéter » après coup.
+    has_header_rows: bool,
     /// Commentaires dans la marge : début et fin de chaque plage.
     comments: comments::CommentWriter,
     /// Signets déjà posés (un seul par nom : le premier titre l'emporte).
@@ -278,8 +298,13 @@ impl Writer {
                     .header(twips(m.top / 2.0))
                     .footer(twips(m.bottom / 2.0)),
             )
+            // Police du texte normal, avec sa graisse (« Lexend Light »).
             .default_fonts(fonts(
-                sheet.normal.font_family.as_deref().unwrap_or(DEFAULT_FONT),
+                &word_font(
+                    sheet.normal.font_family.as_deref().unwrap_or(DEFAULT_FONT),
+                    sheet.normal.weight(),
+                )
+                .0,
             ))
             .default_size((sheet.normal.font_size * 2.0).round() as usize)
             .default_line_spacing(spacing(&sheet.normal));
@@ -404,6 +429,7 @@ impl Writer {
             headings: Vec::new(),
             section: 0,
             has_notes: false,
+            has_header_rows: false,
             comments: comments::CommentWriter::default(),
             bookmarks: Default::default(),
         }
@@ -872,26 +898,95 @@ impl Writer {
     }
 
     fn table(&mut self, rows: &[Block]) -> Table {
-        let cols = rows
-            .iter()
-            .map(|r| match r {
-                Block::TableRow { content } => content.len(),
-                _ => 0,
-            })
-            .max()
-            .unwrap_or(1)
-            .max(1);
-        let total_twips = (self.content_width_px * 15.0) as usize;
-        let rows = rows
+        let cell_attrs = |cell: &Block| match cell {
+            Block::TableCell { attrs, .. } | Block::TableHeader { attrs, .. } => attrs.clone(),
+            _ => tm_model::CellAttrs::default(),
+        };
+        let rows: Vec<&Vec<Block>> = rows
             .iter()
             .filter_map(|row| match row {
-                Block::TableRow { content } => Some(TableRow::new(
-                    content.iter().map(|cell| self.cell(cell)).collect(),
-                )),
+                Block::TableRow { content } => Some(content),
                 _ => None,
             })
             .collect();
-        Table::new(rows).set_grid(vec![total_twips / cols; cols])
+        // Nombre de colonnes de la grille : la plus large des lignes, en
+        // comptant les cases fusionnées.
+        let cols = rows
+            .first()
+            .map(|r| r.iter().map(|c| cell_attrs(c).colspan.max(1) as usize).sum::<usize>())
+            .unwrap_or(1)
+            .max(1);
+        // Largeurs réglées à la souris (première ligne), sinon parts égales.
+        let total_twips = (self.content_width_px * 15.0) as usize;
+        let mut grid = vec![total_twips / cols; cols];
+        if let Some(first) = rows.first() {
+            let widths: Vec<Option<u32>> = first
+                .iter()
+                .flat_map(|c| {
+                    let a = cell_attrs(c);
+                    (0..a.colspan.max(1) as usize)
+                        .map(move |i| a.colwidth.as_ref().and_then(|w| w.get(i).copied()).filter(|w| *w > 0))
+                })
+                .collect();
+            if widths.len() == cols && widths.iter().all(Option::is_some) {
+                grid = widths.iter().map(|w| w.unwrap() as usize * 15).collect();
+            }
+        }
+
+        // Cases fusionnées verticalement : Word veut une case « suite » à la
+        // même place dans chaque ligne couverte.
+        let mut covered: Vec<Vec<Option<usize>>> = vec![vec![None; cols]; rows.len()];
+        let mut out = Vec::new();
+        for (r, row) in rows.iter().enumerate() {
+            let mut cells = Vec::new();
+            let mut col = 0;
+            let mut iter = row.iter().peekable();
+            let header_row = !row.is_empty() && row.iter().all(|c| matches!(c, Block::TableHeader { .. }));
+            loop {
+                // D'abord les cases couvertes par une fusion d'au-dessus.
+                while col < cols {
+                    let Some(span) = covered[r][col] else { break };
+                    let mut tc = TableCell::new()
+                        .vertical_merge(docx_rs::VMergeType::Continue)
+                        .width(grid[col..(col + span).min(cols)].iter().sum(), docx_rs::WidthType::Dxa)
+                        .add_paragraph(Paragraph::new());
+                    if span > 1 {
+                        tc = tc.grid_span(span);
+                    }
+                    cells.push(tc);
+                    col += span;
+                }
+                let Some(cell) = iter.next() else { break };
+                let a = cell_attrs(cell);
+                let span = (a.colspan.max(1) as usize).min(cols.saturating_sub(col).max(1));
+                let mut tc = self.cell(cell).width(
+                    grid[col.min(cols - 1)..(col + span).min(cols)].iter().sum(),
+                    docx_rs::WidthType::Dxa,
+                );
+                if span > 1 {
+                    tc = tc.grid_span(span);
+                }
+                if a.rowspan > 1 {
+                    tc = tc.vertical_merge(docx_rs::VMergeType::Restart);
+                    for below in covered.iter_mut().skip(r + 1).take(a.rowspan as usize - 1) {
+                        if col < cols {
+                            below[col] = Some(span);
+                        }
+                    }
+                }
+                cells.push(tc);
+                col += span;
+            }
+            let mut tr = TableRow::new(cells);
+            if header_row {
+                // Repère remplacé par « répéter en haut de chaque page »
+                // (`<w:tblHeader/>`, que docx-rs ne sait pas écrire).
+                tr = tr.cant_split();
+                self.has_header_rows = true;
+            }
+            out.push(tr);
+        }
+        Table::new(out).set_grid(grid)
     }
 
     fn cell(&mut self, cell: &Block) -> TableCell {

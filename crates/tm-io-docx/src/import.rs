@@ -28,18 +28,51 @@ pub type Imported = (Document, PageSetup, StyleSheet);
 /// Lit un fichier `.docx` : le document (avec ses titres d'onglet), sa mise
 /// en page et ses styles de paragraphe.
 pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
-    let (bytes, notes) =
+    let (mut bytes, notes) =
         crate::notes::extract_notes(bytes).unwrap_or_else(|_| (bytes.to_vec(), HashMap::new()));
+    // Lignes d'en-tête des tableaux et commentaires sans plage : lus dans le
+    // texte du fichier (voir prepare.rs).
+    let mut header_rows = Vec::new();
+    if let Ok(mut parts) = crate::notes::read_parts(&bytes) {
+        if let Some((_, xml)) = parts.iter_mut().find(|(n, _)| n == "word/document.xml") {
+            let text = String::from_utf8_lossy(xml).into_owned();
+            header_rows = crate::prepare::header_rows(&text);
+            if let Some(fixed) = crate::prepare::anchor_point_comments(&text) {
+                *xml = fixed.into_bytes();
+                bytes = crate::notes::write_parts(&parts)?;
+            }
+        }
+    }
     let docx = docx_rs::read_docx(&bytes).map_err(|e| DocxError::Docx(e.to_string()))?;
     let json: Value =
         serde_json::from_str(&docx.json()).map_err(|e| DocxError::Docx(e.to_string()))?;
     let mut reader = Reader::new(&json);
     reader.notes = notes;
+    reader.header_rows = header_rows;
+    let page = reader.page_setup(&json["document"]["sectionProperty"]);
+    let (width, _) = page_size_mm(&page);
+    reader.content_width_px = (width - page.margins.left - page.margins.right) * 96.0 / 25.4;
     let mut out = Vec::new();
     reader.blocks(&json["document"]["children"], &mut out);
     let content = tm_model::postits::group_postits(group_lists(out));
-    let page = reader.page_setup(&json["document"]["sectionProperty"]);
-    let styles = read_styles(&json["styles"], &reader.headings, &reader.theme);
+    let mut styles = read_styles(&json["styles"], &reader.headings, &reader.theme);
+    // Styles de paragraphe du fichier (ni titres, ni texte normal…) utilisés
+    // dans le texte : ils deviennent des styles personnalisés.
+    for style in json["styles"]["styles"].as_array().into_iter().flatten() {
+        let id = style["styleId"].as_str().unwrap_or_default();
+        if !reader.used_styles.borrow().contains(id) {
+            continue;
+        }
+        // Il part du texte normal du fichier (sur lequel il est presque toujours basé).
+        let mut st = styles.normal.clone();
+        apply_word_style(&reader.theme, &mut st, &style["runProperty"], &style["paragraphProperty"]);
+        styles.custom.push(CustomStyle {
+            id: foreign_style_id(id),
+            name: style["name"].as_str().unwrap_or(id).to_string(),
+            kind: StyleKind::Paragraph,
+            style: st,
+        });
+    }
     Ok((Document::new(content), page, styles))
 }
 
@@ -155,11 +188,13 @@ pub(crate) fn split_weight(font: &str) -> (String, Option<u16>) {
 
 fn apply_word_style(theme: &ThemeFonts, style: &mut ParagraphStyle, run: &Value, para: &Value) {
     if let Some(font) = theme.font(&run["fonts"]) {
+        // La graisse est dans le nom (« Lexend Light »). Une autre police
+        // sans graisse dans son nom : graisse normale.
         let (family, weight) = split_weight(&font);
-        style.font_family = Some(family);
-        if weight.is_some() {
+        if weight.is_some() || style.font_family.as_deref() != Some(family.as_str()) {
             style.font_weight = weight;
         }
+        style.font_family = Some(family);
     }
     if let Some(sz) = run["sz"].as_u64() {
         style.font_size = sz as f64 / 2.0;
@@ -233,6 +268,62 @@ fn apply_word_style(theme: &ThemeFonts, style: &mut ParagraphStyle, run: &Value,
     }
 }
 
+/// Largeur et hauteur de la page, en millimètres.
+fn page_size_mm(page: &PageSetup) -> (f64, f64) {
+    let (w, h) = match page.size {
+        PageSize::Letter => (215.9, 279.4),
+        _ => (210.0, 297.0),
+    };
+    if page.landscape {
+        (h, w)
+    } else {
+        (w, h)
+    }
+}
+
+/// Identifiant Text Machine d'un style venu d'un autre logiciel.
+fn foreign_style_id(word_id: &str) -> String {
+    let clean: String = word_id
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+        .collect();
+    format!("w-{clean}")
+}
+
+/// Ce que devient un style de paragraphe d'un autre logiciel (Word,
+/// LibreOffice, Google Docs) d'après son nom.
+enum ForeignStyle {
+    /// Texte normal (pas de style à part).
+    Normal,
+    /// Citation : un bloc de citation.
+    Quote,
+    /// Un style déjà dans Text Machine (« sous-titre », « legende »).
+    Builtin(&'static str),
+    /// Un style à lui : style personnalisé.
+    Custom,
+}
+
+fn foreign_style(name: &str) -> ForeignStyle {
+    let name = name.trim().to_lowercase();
+    match name.as_str() {
+        "quote" | "intense quote" | "quotations" | "block quotation" | "block text" | "citation" => {
+            ForeignStyle::Quote
+        }
+        "subtitle" | "sous-titre" => ForeignStyle::Builtin("sous-titre"),
+        "caption" | "légende" | "legende" => ForeignStyle::Builtin("legende"),
+        "normal" | "standard" | "default" | "default style" | "body text" | "text body"
+        | "corps de texte" | "list paragraph" | "paragraphe de liste" | "header" | "footer"
+        | "header and footer" | "footnote text" | "endnote text" | "table contents"
+        | "table heading" | "index" | "list" | "heading" | "no spacing" | "sans interligne"
+        | "frame contents" | "comment text" | "balloon text" | "normal (web)" | "contents heading"
+        | "toc heading" | "first paragraph" | "compact" => ForeignStyle::Normal,
+        n if n.starts_with("toc ") || n.starts_with("contents ") || n.starts_with("list ") => {
+            ForeignStyle::Normal
+        }
+        _ => ForeignStyle::Custom,
+    }
+}
+
 /// Lit un fichier `.docx` sur le disque.
 pub fn open(path: impl AsRef<std::path::Path>) -> Result<Imported, DocxError> {
     import(&std::fs::read(path)?)
@@ -259,6 +350,16 @@ struct Reader {
     reply_of: HashMap<u64, u64>,
     /// Discussions dont la plage est ouverte à l'endroit lu.
     open_comments: RefCell<Vec<CommentAttrs>>,
+    /// Lignes d'en-tête de chaque tableau (voir prepare.rs), et numéro du
+    /// prochain tableau lu.
+    header_rows: crate::prepare::HeaderRows,
+    tables_read: Cell<usize>,
+    /// Largeur du texte entre les marges, en pixels.
+    content_width_px: f64,
+    /// Style Word → nom, pour les paragraphes.
+    style_names: HashMap<String, String>,
+    /// Styles d'autres logiciels utilisés : ils deviennent des styles personnalisés.
+    used_styles: RefCell<std::collections::BTreeSet<String>>,
 }
 
 /// Un bloc lu, avant de regrouper les éléments de liste.
@@ -282,8 +383,12 @@ impl Reader {
     fn new(json: &Value) -> Self {
         let mut headings = HashMap::new();
         let mut tab_styles = HashMap::new();
+        let mut style_names = HashMap::new();
         for style in json["styles"]["styles"].as_array().into_iter().flatten() {
             let id = style["styleId"].as_str().unwrap_or_default().to_string();
+            if style["styleType"].as_str() == Some("paragraph") {
+                style_names.insert(id.clone(), style["name"].as_str().unwrap_or(&id).to_string());
+            }
             if let Some(level) = id
                 .strip_prefix(crate::TAB_STYLE_PREFIX)
                 .and_then(|n| n.parse::<u8>().ok())
@@ -353,6 +458,11 @@ impl Reader {
             comments: HashMap::new(),
             reply_of: HashMap::new(),
             open_comments: RefCell::new(Vec::new()),
+            header_rows: Vec::new(),
+            tables_read: Cell::new(0),
+            content_width_px: 624.0,
+            style_names,
+            used_styles: RefCell::new(Default::default()),
         }
         .with_comments(json)
     }
@@ -565,24 +675,46 @@ impl Reader {
             .as_str()
             .and_then(|s| self.headings.get(s))
             .copied();
+        let mut quote_style = false;
         if heading.is_none() {
             style.custom_style = prop["style"]
                 .as_str()
                 .and_then(|s| s.strip_prefix(crate::CUSTOM_PARA_PREFIX))
                 .filter(|s| !s.is_empty())
                 .map(str::to_string);
+            // Style d'un autre logiciel : citation, sous-titre, légende, ou
+            // style personnalisé.
+            let word_style = prop["style"].as_str().filter(|s| {
+                !s.starts_with(crate::CUSTOM_PARA_PREFIX) && *s != crate::QUOTE_STYLE && *s != crate::CODE_STYLE
+            });
+            if let (None, Some(id)) = (&style.custom_style, word_style) {
+                let name = self.style_names.get(id).map(String::as_str).unwrap_or(id);
+                match foreign_style(name) {
+                    ForeignStyle::Quote => quote_style = true,
+                    ForeignStyle::Builtin(builtin) => style.custom_style = Some(builtin.to_string()),
+                    ForeignStyle::Custom if self.style_names.contains_key(id) => {
+                        self.used_styles.borrow_mut().insert(id.to_string());
+                        style.custom_style = Some(foreign_style_id(id));
+                    }
+                    _ => {}
+                }
+            }
         }
-        // Une citation : trait à gauche, sans numérotation ni titre.
+        // Une citation : trait à gauche (ou style de citation), sans
+        // numérotation ni titre.
         let quote = numbering.is_none()
             && heading.is_none()
-            && prop["borders"]["left"]["val"]
-                .as_str()
-                .is_some_and(|v| !matches!(v, "nil" | "none"));
+            && (quote_style
+                || prop["borders"]["left"]["val"]
+                    .as_str()
+                    .is_some_and(|v| !matches!(v, "nil" | "none")));
         if quote {
-            style.indent = style
-                .indent
-                .and_then(|n| n.checked_sub(1))
-                .filter(|n| *n > 0);
+            style.indent = if quote_style {
+                // Le retrait vient du style de citation.
+                None
+            } else {
+                style.indent.and_then(|n| n.checked_sub(1)).filter(|n| *n > 0)
+            };
         }
 
         // Le texte, découpé aux images et aux sauts de page (qui sont des blocs).
@@ -888,12 +1020,70 @@ impl Reader {
     }
 
     fn table(&self, data: &Value) -> Block {
+        let index = self.tables_read.get();
+        self.tables_read.set(index + 1);
+        let rows_json: Vec<&Value> = data["rows"].as_array().into_iter().flatten().collect();
+        // Lignes « répéter en haut de chaque page » (si le compte des lignes
+        // correspond bien à ce tableau).
+        let header_rows = self
+            .header_rows
+            .get(index)
+            .filter(|h| h.len() == rows_json.len());
+        // Largeur des colonnes de la grille (en vingtièmes de point).
+        let grid: Vec<f64> = data["grid"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_f64)
+            .collect();
+        let total: f64 = grid.iter().sum();
+        let uneven = grid.iter().any(|w| (w - total / grid.len() as f64).abs() > total * 0.02 / grid.len() as f64 + 1.0);
+        // Plus large que la page : ramené à la largeur du texte.
+        let scale = if total / 15.0 > self.content_width_px && total > 0.0 {
+            self.content_width_px / (total / 15.0)
+        } else {
+            1.0
+        };
+
+        // Position de chaque case dans la grille, pour les fusions verticales.
+        struct Pos {
+            col: usize,
+            merge: Option<String>,
+        }
+        let layout: Vec<Vec<Pos>> = rows_json
+            .iter()
+            .map(|row| {
+                let mut col = row["data"]["property"]["gridBefore"].as_u64().unwrap_or(0) as usize;
+                row["data"]["cells"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|cell| {
+                        let p = &cell["data"]["property"];
+                        let pos = Pos {
+                            col,
+                            merge: p["verticalMerge"].as_str().map(str::to_string),
+                        };
+                        col += p["gridSpan"].as_u64().unwrap_or(1).max(1) as usize;
+                        pos
+                    })
+                    .collect()
+            })
+            .collect();
+        let continues_at = |r: usize, col: usize| {
+            layout
+                .get(r)
+                .is_some_and(|row| row.iter().any(|p| p.col == col && p.merge.as_deref() == Some("continue")))
+        };
+
         let mut rows = Vec::new();
-        for (r, row) in data["rows"].as_array().into_iter().flatten().enumerate() {
+        for (r, row) in rows_json.iter().enumerate() {
             let mut cells = Vec::new();
-            for cell in row["data"]["cells"].as_array().into_iter().flatten() {
+            let marked_header = header_rows.is_some_and(|h| h[r]);
+            for (c, cell) in row["data"]["cells"].as_array().into_iter().flatten().enumerate() {
                 let d = &cell["data"];
-                // Cellules fusionnées verticalement : seule la première est gardée.
+                // Cellules fusionnées verticalement : seule la première est
+                // gardée, elle s'étend sur les lignes suivantes.
                 if d["property"]["verticalMerge"].as_str() == Some("continue") {
                     continue;
                 }
@@ -906,14 +1096,31 @@ impl Reader {
                         content: vec![],
                     });
                 }
+                let colspan = d["property"]["gridSpan"].as_u64().unwrap_or(1).max(1) as u32;
+                let col = layout[r].get(c).map_or(0, |p| p.col);
+                let mut rowspan = 1;
+                if d["property"]["verticalMerge"].as_str() == Some("restart") {
+                    while continues_at(r + rowspan as usize, col) {
+                        rowspan += 1;
+                    }
+                }
+                let colwidth = (uneven && col + colspan as usize <= grid.len()).then(|| {
+                    grid[col..col + colspan as usize]
+                        .iter()
+                        .map(|w| ((w / 15.0) * scale).round().max(20.0) as u32)
+                        .collect()
+                });
                 let attrs = CellAttrs {
-                    colspan: d["property"]["gridSpan"].as_u64().unwrap_or(1).max(1) as u32,
+                    colspan,
+                    rowspan,
+                    colwidth,
                     ..CellAttrs::default()
                 };
-                let header = r == 0
-                    && d["property"]["shading"]["fill"]
-                        .as_str()
-                        .is_some_and(|f| f != "auto");
+                let header = marked_header
+                    || (r == 0
+                        && d["property"]["shading"]["fill"]
+                            .as_str()
+                            .is_some_and(|f| f != "auto"));
                 cells.push(if header {
                     // Le gras de l'en-tête vient du style de la cellule.
                     Block::TableHeader {

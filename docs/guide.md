@@ -180,6 +180,10 @@ La liste des polices montre **Mes polices** : Lexend, celles que vous avez impor
 
 Le PDF contient les polices utilisées. Un fichier Word ne cite que leur nom : sur un autre ordinateur, il faut qu'elles y soient installées.
 
+## Échanger avec Word, LibreOffice et Google Docs
+
+Un fichier Word (.docx) fait avec Text Machine s'ouvre dans Word, LibreOffice ou Google Docs avec ses titres, styles, listes, tableaux (cases fusionnées, largeurs des colonnes, ligne d'en-tête répétée sur chaque page), images, notes de bas de page, commentaires et suggestions (« modifications suivies »). Dans l'autre sens, un fichier venu de ces logiciels garde tout cela aussi ; ses styles de paragraphe à lui (« Dialogue », « Encadré »…) deviennent vos styles personnalisés, avec leur nom, et « Citation », « Sous-titre » et « Légende » retrouvent les styles de Text Machine.
+
 <!-- text-machine:onglet niveau=2 -->
 ## Relecture
 
