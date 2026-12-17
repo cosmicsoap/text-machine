@@ -33,6 +33,9 @@ pub enum DocxError {
     Io(#[from] std::io::Error),
     #[error("impossible de créer le document Word : {0}")]
     Docx(String),
+    /// Fichier coupé ou mal formé (téléchargement interrompu, disque plein…).
+    #[error("ce fichier Word est abîmé ({0}). Ouvrez plutôt une sauvegarde, ou faites-le réparer par Word.")]
+    Abime(String),
 }
 
 /// Citations : couleur du texte et du trait à gauche.

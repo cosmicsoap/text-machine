@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 17 décembre 2026
 
+- **Fichiers Word abîmés** : un fichier .docx coupé ou mal formé (téléchargement interrompu, clé USB retirée trop tôt…) ne fige plus Text Machine et ne la ferme plus. Un message dit que le fichier est abîmé et propose d'ouvrir une sauvegarde. L'ouverture d'un gros fichier ne bloque plus la fenêtre.
 - **Statistiques d'écriture, graphique plus lisible** : plus de bande grise coupée par la bulle au survol (la barre survolée fonce simplement), la bulle se pose juste au-dessus de la barre, et le nombre de mots du jour le plus fort est écrit en haut du graphique pour donner l'échelle.
 - **Désinstaller proprement** (Aide > Préparer la désinstallation…) : montre ce que Text Machine garde sur l'ordinateur en dehors de vos documents (modules téléchargés, polices importées, historique des versions, réglages), avec leur taille, et efface tout en un clic avant de supprimer l'application. Vos documents et vos sauvegardes de sécurité ne sont jamais touchés.
 - **Fichiers LibreOffice (.odt)** : Text Machine ouvre et enregistre maintenant le format de LibreOffice et OpenOffice, avec les onglets, les styles, les listes, les tableaux, les images, les notes, les commentaires et les suggestions. Pour en faire un : Fichier > Enregistrer sous (« Document LibreOffice ») ou Fichier > Exporter > LibreOffice (.odt).

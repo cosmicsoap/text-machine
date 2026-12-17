@@ -105,3 +105,45 @@ fn tableau_fusions_largeurs_et_en_tete_aller_retour() {
     let (back, _, _) = tm_io_docx::import(&bytes).unwrap();
     assert_eq!(back, doc);
 }
+
+/// Un fichier Word abîmé (XML coupé en plein milieu, contenu inattendu) est
+/// refusé avec un message, sans bloquer ni arrêter l'application.
+#[test]
+fn fichier_abime_refuse_sans_bloquer() {
+    use std::io::{Read, Write};
+    let original = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/libreoffice.docx")).unwrap();
+    let abimer = |partie: &str, couper: &dyn Fn(&mut Vec<u8>)| {
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(&original)).unwrap();
+        let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for i in 0..zip.len() {
+            let mut f = zip.by_index(i).unwrap();
+            let name = f.name().to_string();
+            let mut data = Vec::new();
+            f.read_to_end(&mut data).unwrap();
+            if name == partie {
+                couper(&mut data);
+            }
+            out.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            out.write_all(&data).unwrap();
+        }
+        out.finish().unwrap().into_inner()
+    };
+    // XML coupé (docx-rs tournait sans fin dessus).
+    let coupe = abimer("word/numbering.xml", &|d| d.truncate(d.len() / 2));
+    let err = tm_io_docx::import(&coupe).unwrap_err().to_string();
+    assert!(err.contains("abîmé"), "{err}");
+    // Lettre accentuée coupée en deux.
+    let coupe = abimer("word/document.xml", &|d| {
+        let at = d.iter().rposition(|&b| b >= 0xC0).unwrap();
+        d.truncate(at + 1);
+    });
+    assert!(tm_io_docx::import(&coupe).is_err());
+    // Attribut manquant là où docx-rs l'attend (il s'arrêtait net).
+    let bizarre = abimer("[Content_Types].xml", &|d| {
+        let text = String::from_utf8(d.clone()).unwrap();
+        *d = text.replacen("<Override PartName=", "<Override Autre=", 1).into_bytes();
+    });
+    let _ = tm_io_docx::import(&bizarre);
+    // Pas un fichier Word du tout.
+    assert!(tm_io_docx::import(b"pas un vrai docx").is_err());
+}

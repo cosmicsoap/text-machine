@@ -47,9 +47,15 @@ fn text_stats(doc: Document) -> TextStats {
 
 /// Ouvre un fichier (Word, Markdown, texte ou .tmd) et le renvoie à
 /// l'éditeur. Le `?` arrête tout et renvoie l'erreur si la lecture échoue.
+/// La lecture se fait à part : un gros fichier ne fige pas la fenêtre.
 #[tauri::command]
-fn open_document(app: AppHandle, path: String) -> Result<NativeFile, String> {
-    let file = formats::read(&path)?;
+async fn open_document(app: AppHandle, path: String) -> Result<NativeFile, String> {
+    let file = {
+        let path = path.clone();
+        tauri::async_runtime::spawn_blocking(move || formats::read(&path))
+            .await
+            .map_err(|e| e.to_string())??
+    };
     remember(&app, &path);
     Ok(file)
 }
