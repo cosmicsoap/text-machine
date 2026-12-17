@@ -24,7 +24,7 @@ import { isMac } from "./platform";
 import type { TabNode, TabTree } from "./tabs";
 
 /** Formats que Text Machine ouvre lui-même. */
-const OWN_FORMATS = /\.(docx|md|markdown|txt|tmd)$/i;
+const OWN_FORMATS = /\.(docx|odt|md|markdown|txt|tmd)$/i;
 
 // --- Reconnaître un lien --------------------------------------------------------
 

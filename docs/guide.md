@@ -184,6 +184,8 @@ Le PDF contient les polices utilisées. Un fichier Word ne cite que leur nom : s
 
 Un fichier Word (.docx) fait avec Text Machine s'ouvre dans Word, LibreOffice ou Google Docs avec ses titres, styles, listes, tableaux (cases fusionnées, largeurs des colonnes, ligne d'en-tête répétée sur chaque page), images, notes de bas de page, commentaires et suggestions (« modifications suivies »). Dans l'autre sens, un fichier venu de ces logiciels garde tout cela aussi ; ses styles de paragraphe à lui (« Dialogue », « Encadré »…) deviennent vos styles personnalisés, avec leur nom, et « Citation », « Sous-titre » et « Légende » retrouvent les styles de Text Machine.
 
+Text Machine ouvre et enregistre aussi les fichiers **LibreOffice (.odt)**, le format libre d'OpenOffice et LibreOffice : **Fichier > Ouvrir**, ou **Enregistrer sous** en choisissant « Document LibreOffice », ou **Fichier > Exporter > LibreOffice (.odt)**. On y retrouve la même chose qu'en Word : onglets, styles, listes, tableaux, images, notes, commentaires (avec leurs réponses) et suggestions.
+
 <!-- text-machine:onglet niveau=2 -->
 ## Relecture
 

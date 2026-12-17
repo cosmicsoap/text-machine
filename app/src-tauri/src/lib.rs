@@ -287,7 +287,7 @@ fn openable_files(args: impl IntoIterator<Item = String>) -> Vec<String> {
         .filter(|a| {
             let path = std::path::Path::new(a);
             let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_lowercase();
-            matches!(ext.as_str(), "docx" | "md" | "markdown" | "txt" | "tmd") && path.is_file()
+            matches!(ext.as_str(), "docx" | "odt" | "md" | "markdown" | "txt" | "tmd") && path.is_file()
         })
         .collect()
 }

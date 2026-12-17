@@ -90,6 +90,7 @@ text-machine/
 │   ├── tm-ops/               Opérations sur un document + annuler/rétablir (pas encore branché à l'éditeur)
 │   ├── tm-io-native/         Le format interne .tmd (utilisé pour le brouillon)
 │   ├── tm-io-docx/           Lecture et écriture des fichiers Word (.docx)
+│   ├── tm-io-odt/            Lecture et écriture des fichiers LibreOffice (.odt)
 │   ├── tm-io-markdown/       Lecture et écriture Markdown (.md) et texte brut (.txt)
 │   ├── tm-export-pdf/        Export PDF : traduit le document pour Typst, qui fait les pages
 │   ├── tm-export-epub/       Export EPUB (livre numérique) : pages XHTML, table des matières, images
@@ -124,7 +125,7 @@ text-machine/
 │       └── src/
 │           ├── main.rs       Le point de départ du programme (3 lignes)
 │           ├── lib.rs        Toutes les « commandes » que l'éditeur peut appeler
-│           ├── formats.rs    Choisit Word, Markdown ou texte d'après l'extension du fichier
+│           ├── formats.rs    Choisit Word, LibreOffice, Markdown ou texte d'après l'extension du fichier
 │           ├── wiki.rs       Dossier wiki : liste les pages Markdown, crée une page
 │           ├── session.rs    Fichiers récents, dernier fichier, brouillon
 │           ├── versions.rs   Versions enregistrées (Fichier > Versions)
@@ -266,6 +267,9 @@ passe, étape par étape :
    traduit chaque paragraphe, chaque mise en forme, chaque style en XML
    Word, avec l'aide de la bibliothèque `docx-rs`. Notes de bas de page et
    commentaires sont ajoutés ensuite (`notes.rs`, `comments.rs`).
+   Un `.odt` (LibreOffice) est aussi un ZIP de XML : [tm-io-odt](crates/tm-io-odt/src/lib.rs)
+   écrit ce XML lui-même (pas de bibliothèque toute faite), et
+   [import.rs](crates/tm-io-odt/src/import.rs) le relit avec `roxmltree`.
 
 10. **On écrit sur le disque, sans risque.** Le fichier est d'abord écrit
     sous un nom temporaire (`Roman.docx.tm-tmp`), puis renommé. Si

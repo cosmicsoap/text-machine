@@ -68,6 +68,19 @@
       },
       {
         "ext": [
+          "odt"
+        ],
+        "name": "Document LibreOffice",
+        "description": "Document LibreOffice",
+        "role": "Editor",
+        "mimeType": "application/vnd.oasis.opendocument.text",
+        "contentTypes": [
+          "org.oasis-open.opendocument.text"
+        ],
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
           "md",
           "markdown"
         ],

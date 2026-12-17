@@ -20,6 +20,7 @@ tm-ops = { path = "crates/tm-ops" }
 tm-io-native = { path = "crates/tm-io-native" }
 tm-io-markdown = { path = "crates/tm-io-markdown" }
 tm-io-docx = { path = "crates/tm-io-docx" }
+tm-io-odt = { path = "crates/tm-io-odt" }
 tm-export-pdf = { path = "crates/tm-export-pdf" }
 tm-dictee = { path = "crates/tm-dictee" }
 tm-correcteur = { path = "crates/tm-correcteur" }
