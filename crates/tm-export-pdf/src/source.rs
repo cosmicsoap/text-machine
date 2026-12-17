@@ -801,7 +801,15 @@ impl<'a> Writer<'a> {
             list_depth: 0,
             ..ctx.clone()
         };
-        for row in rows {
+        // Première ligne faite de cases d'en-tête : `table.header`, que Typst
+        // répète en haut de chaque page où le tableau continue.
+        let first_cells = cells_of(first);
+        let header_row = !first_cells.is_empty() && first_cells.iter().all(|(h, _, _)| *h);
+        for (i, row) in rows.iter().enumerate() {
+            let in_header = header_row && i == 0;
+            if in_header {
+                self.out.push_str("table.header(\n");
+            }
             for (header, attrs, content) in cells_of(row) {
                 let mut args = vec![
                     format!("colspan: {}", attrs.colspan.max(1)),
@@ -818,6 +826,9 @@ impl<'a> Writer<'a> {
                     self.block(b, &inner);
                 }
                 self.out.push_str("],\n");
+            }
+            if in_header {
+                self.out.push_str("),\n");
             }
         }
         self.out.push_str(")]\n");

@@ -248,7 +248,7 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Pages ou défilement continu
 
-**Affichage > Mode page** montre le document en feuilles (A4 ou Lettre US, marges, orientation : **Fichier > Mise en page…**). **Sans pagination** donne un défilement continu, plus confortable pour écrire. En mode page, un paragraphe ou une liste trop longs pour finir leur page continuent sur la suivante, comme dans Word ; un titre ne reste jamais seul en bas d'une page, ni une ligne seule d'un paragraphe. Un tableau continue sur la page suivante entre deux de ses lignes, un bloc de code entre deux lignes de code, et une image plus haute qu'une page est réduite pour y tenir (aussi dans le PDF). Le zoom se règle dans la barre d'outils ou **Affichage > Zoom**.
+**Affichage > Mode page** montre le document en feuilles (A4 ou Lettre US, marges, orientation : **Fichier > Mise en page…**). **Sans pagination** donne un défilement continu, plus confortable pour écrire. En mode page, un paragraphe ou une liste trop longs pour finir leur page continuent sur la suivante, comme dans Word ; un titre ne reste jamais seul en bas d'une page, ni une ligne seule d'un paragraphe. Un tableau continue sur la page suivante entre deux de ses lignes (sa ligne d'en-tête, réglée par Format > Tableau > Première ligne en en-tête, se répète alors en haut de chaque nouvelle page), un bloc de code entre deux lignes de code, et une image plus haute qu'une page est réduite pour y tenir (aussi dans le PDF). Le zoom se règle dans la barre d'outils ou **Affichage > Zoom**.
 
 ## Mode sombre
 

@@ -199,3 +199,32 @@ fn lexend_par_defaut_dans_le_pdf() {
     assert!(text.contains("Lexend"), "Lexend n'est pas dans le PDF");
     assert!(!text.contains("Libertinus"), "Libertinus a remplacé Lexend");
 }
+
+#[test]
+fn l_en_tete_d_un_tableau_se_repete_sur_chaque_page() {
+    let cell = |kind: &str, text: &str| {
+        format!(r#"{{"type":"{kind}","content":[{{"type":"paragraph","content":[{{"type":"text","text":"{text}"}}]}}]}}"#)
+    };
+    let mut rows = vec![format!(
+        r#"{{"type":"tableRow","content":[{},{}]}}"#,
+        cell("tableHeader", "Nom"),
+        cell("tableHeader", "Âge")
+    )];
+    for i in 0..80 {
+        rows.push(format!(
+            r#"{{"type":"tableRow","content":[{},{}]}}"#,
+            cell("tableCell", &format!("Ligne {i}")),
+            cell("tableCell", "42")
+        ));
+    }
+    let json = format!(r#"{{"type":"doc","content":[{{"type":"table","content":[{}]}}]}}"#, rows.join(","));
+    let doc: Document = serde_json::from_str(&json).unwrap();
+    let tabs = vec![Tab::new("Tableau", doc)];
+    let src = source::build(&tabs, &PageSetup::default(), &StyleSheet::default(), "Essai");
+    assert_eq!(src.main.matches("table.header(").count(), 1);
+    let pdf = pdf_of(&tabs, &PageSetup::default(), &StyleSheet::default());
+    assert!(pdf.starts_with(b"%PDF-"));
+    if let Ok(path) = std::env::var("TM_DUMP_PDF") {
+        std::fs::write(path, &pdf).unwrap();
+    }
+}

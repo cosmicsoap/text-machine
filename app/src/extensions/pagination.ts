@@ -9,6 +9,11 @@
 // inséré au milieu du paragraphe, au début de la première ligne qui ne
 // tient plus. Une image plus haute qu'une page est réduite (styles.css).
 //
+// Quand un tableau commence par une ligne d'en-tête (cases d'en-tête
+// partout), elle est répétée en haut de chaque page où il continue : une
+// copie affichée, qui ne fait pas partie du document. Et l'en-tête ne reste
+// jamais seul en bas d'une page : il suit la première ligne.
+//
 // Limite connue : une seule ligne de tableau plus haute qu'une page entière
 // déborde encore.
 
@@ -107,6 +112,8 @@ interface Break {
   collapsed: number;
   /** Nombre de colonnes du tableau (coupure entre deux lignes). */
   cols?: number;
+  /** Hauteur de la ligne d'en-tête répétée en haut de la page (0 : aucune). */
+  header?: number;
 }
 
 interface Layout {
@@ -136,6 +143,27 @@ const CONTAINERS = new Set(["bulletList", "orderedList", "taskList", "listItem",
 const ROWS = new Set(["tableRow"]);
 /** Titres : jamais seuls en bas d'une page, ils suivent le paragraphe d'après. */
 const HEADINGS = new Set(["heading"]);
+
+/**
+ * La ligne d'en-tête du tableau qui contient la ligne `rowPos` : sa
+ * position, si la première ligne n'a que des cases d'en-tête.
+ */
+function headerRowOf(doc: PMNode, rowPos: number): { pos: number; node: PMNode } | null {
+  const $row = doc.resolve(rowPos);
+  const table = $row.parent;
+  if (table.type.name !== "table") return null;
+  const first = table.firstChild;
+  if (!first || first.childCount === 0) return null;
+  let allHeaders = true;
+  first.forEach((cell) => {
+    if (cell.type.name !== "tableHeader") allHeaders = false;
+  });
+  return allHeaders ? { pos: $row.start(), node: first } : null;
+}
+
+/** Une ligne d'en-tête de tableau (comme un titre, elle suit la ligne d'après). */
+const isHeaderRow = (doc: PMNode, item: Item) =>
+  ROWS.has(item.node.type.name) && headerRowOf(doc, item.pos)?.pos === item.pos;
 
 /** Un bloc « feuille » à placer sur les pages (paragraphe, titre, image…). */
 interface Item {
@@ -226,12 +254,15 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
       const n = notesHeight + extraNotes;
       return usable - (n > 0 ? n + NOTE_SEPARATOR_PX : 0);
     };
-    const newPage = (pos: number, at: number, kind: BreakKind, collapsed = 0) => {
+    // `repeated` : hauteur de l'en-tête de tableau recopié en haut de la
+    // nouvelle page, avant le bloc qui y passe.
+    const newPage = (pos: number, at: number, kind: BreakKind, collapsed = 0, repeated = 0) => {
       const height = Math.max(0, usable - (at - pageStart)) + bottom + top;
       breaks.push({ pos, height, kind, collapsed });
-      pageStart = at;
+      pageStart = at - repeated;
       notesHeight = 0;
     };
+    const doc = view.state.doc;
 
     for (const item of collectItems(view)) {
       const rect = item.dom.getBoundingClientRect();
@@ -266,11 +297,16 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
           // Le titre juste au-dessus descend avec ce paragraphe.
           newPage(pendingHeading.item.breakPos, pendingHeading.top, "block", gapAbove(pendingHeading.item, scale));
         } else if (ROWS.has(item.node.type.name) && item.breakPos === item.pos) {
-          // Entre deux lignes d'un même tableau.
-          newPage(item.breakPos, blockTop, "row");
+          // Entre deux lignes d'un même tableau, avec sa ligne d'en-tête
+          // recopiée en haut de la nouvelle page.
+          const header = headerRowOf(doc, item.pos);
+          const headerDom = header ? view.nodeDOM(header.pos) : null;
+          const repeated = headerDom instanceof HTMLElement ? headerDom.getBoundingClientRect().height / scale : 0;
+          newPage(item.breakPos, blockTop, "row", 0, repeated);
           let cols = 0;
           item.node.forEach((cell) => (cols += cell.attrs.colspan ?? 1));
           breaks[breaks.length - 1].cols = cols;
+          breaks[breaks.length - 1].header = repeated;
         } else {
           newPage(item.breakPos, blockTop, "block", gapAbove(item, scale));
         }
@@ -284,7 +320,7 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
       }
       notesHeight += own;
       for (let i = 0; i < notes.length; i++) notePages.push(notePage);
-      pendingHeading = HEADINGS.has(item.node.type.name)
+      pendingHeading = HEADINGS.has(item.node.type.name) || isHeaderRow(doc, item)
         ? { item, top: blockTop, breaksBefore: breaks.length }
         : null;
       first = false;
@@ -400,6 +436,32 @@ function spacer(height: number, kind: BreakKind, collapsed: number, cols = 1) {
   return el;
 }
 
+/**
+ * Copie de la ligne d'en-tête du tableau où se trouve `pos`, pour le haut
+ * d'une nouvelle page. Elle n'est pas modifiable : on change l'en-tête dans
+ * la vraie première ligne, et la copie suit au calcul suivant.
+ */
+function headerCopy(view: EditorView, pos: number) {
+  const header = headerRowOf(view.state.doc, pos);
+  const dom = header ? view.nodeDOM(header.pos) : null;
+  const row = dom instanceof HTMLElement ? (dom.cloneNode(true) as HTMLElement) : document.createElement("tr");
+  row.classList.add("page-spacer", "repeated-header");
+  row.contentEditable = "false";
+  row.setAttribute("aria-hidden", "true");
+  row.querySelectorAll(".selectedCell").forEach((el) => el.classList.remove("selectedCell"));
+  row.querySelectorAll(".column-resize-handle").forEach((el) => el.remove());
+  return row;
+}
+
+/** Texte de la ligne d'en-tête : s'il change, la copie est refaite. */
+function headerText(doc: PMNode, pos: number) {
+  try {
+    return headerRowOf(doc, pos)?.node.textContent ?? "";
+  } catch {
+    return "";
+  }
+}
+
 /** Place du trait au-dessus des notes de bas de page. */
 export const NOTE_SEPARATOR_PX = 18;
 
@@ -435,7 +497,10 @@ export const Pagination = Extension.create<PaginationOptions>({
       frame = requestAnimationFrame(() => {
         if (view.isDestroyed) return;
         const layout = computeLayout(view, options.getSetup(), options);
-        const signature = (b: Break) => `${b.kind}${b.pos}:${Math.round(b.height)}:${Math.round(b.collapsed)}:${b.cols ?? ""}`;
+        const doc = view.state.doc;
+        const signature = (b: Break) =>
+          `${b.kind}${b.pos}:${Math.round(b.height)}:${Math.round(b.collapsed)}:${b.cols ?? ""}:${Math.round(b.header ?? 0)}` +
+          (b.header ? `:${headerText(doc, b.pos)}` : "");
         const wanted = layout.breaks.map(signature).join(",");
         options.onLayout(layout.pages, layout.notePages);
         // Les espaces déjà affichés ont suivi le texte (positions décalées
@@ -444,22 +509,34 @@ export const Pagination = Extension.create<PaginationOptions>({
         const shown = current.breaks
           ? current.decorations
               .find()
+              .filter((d) => !d.spec.headerCopy)
               .map((d) => signature({ pos: d.from, ...(d.spec.page as Omit<Layout["breaks"][number], "pos">) }))
               .join(",")
           : null;
         if (wanted === shown) return;
         const decorations = DecorationSet.create(
           view.state.doc,
-          layout.breaks.map((b) =>
+          layout.breaks.flatMap((b) => [
             Decoration.widget(b.pos, () => spacer(b.height, b.kind, b.collapsed, b.cols), {
-              side: -1,
+              side: -2,
               // Sans la position : un espace qui a seulement suivi le texte
               // garde le même élément à l'écran (pas besoin de le redessiner).
               key: `page-${b.kind}-${Math.round(b.height)}-${Math.round(b.collapsed)}-${b.cols ?? ""}`,
-              page: { height: b.height, kind: b.kind, collapsed: b.collapsed, cols: b.cols },
+              page: { height: b.height, kind: b.kind, collapsed: b.collapsed, cols: b.cols, header: b.header },
               ignoreSelection: true,
             }),
-          ),
+            // L'en-tête du tableau recopié, juste après l'espace.
+            ...(b.header
+              ? [
+                  Decoration.widget(b.pos, (v, getPos) => headerCopy(v, getPos() ?? b.pos), {
+                    side: -1,
+                    key: `header-${Math.round(b.header)}-${headerText(doc, b.pos)}`,
+                    headerCopy: true,
+                    ignoreSelection: true,
+                  }),
+                ]
+              : []),
+          ]),
         );
         view.dispatch(
           view.state.tr.setMeta(key, { decorations, breaks: wanted || "-" }).setMeta("addToHistory", false),
