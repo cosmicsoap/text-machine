@@ -3866,6 +3866,8 @@ body.link-modifier #editor .tiptap a[href] {
 }
 
 .stats-value {
+  /* Un nombre immense passe à la ligne au lieu de sortir de la case. */
+  overflow-wrap: anywhere;
   font-size: 22px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -3909,8 +3911,19 @@ body.link-modifier #editor .tiptap a[href] {
   position: relative;
 }
 
-.stats-col:hover {
-  background: var(--hover);
+.stats-col:hover .stats-bar {
+  filter: brightness(0.8);
+}
+
+/* Le chiffre le plus haut du graphique (l'échelle), en haut à gauche. */
+.stats-scale {
+  position: absolute;
+  left: 0;
+  margin-bottom: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 .stats-bar {

@@ -116,12 +116,17 @@ export class StatsView {
       if (!el) return this.hideTip();
       this.tip.textContent = el.dataset.tip!;
       this.tip.hidden = false;
-      const box = el.getBoundingClientRect();
+      // Pour une colonne du graphique : la bulle se pose au-dessus de la
+      // barre elle-même (pas en haut de la colonne, qui touche le titre).
+      const bar = el.querySelector<HTMLElement>(".stats-bar");
+      const box = (bar && bar.offsetHeight > 0 ? bar : el).getBoundingClientRect();
       const host = this.dialog.getBoundingClientRect();
       const tipBox = this.tip.getBoundingClientRect();
       const left = Math.min(Math.max(8, box.left + box.width / 2 - host.left - tipBox.width / 2), host.width - tipBox.width - 8);
       this.tip.style.left = `${left}px`;
-      this.tip.style.top = `${box.top - host.top - tipBox.height - 6}px`;
+      // Pas de place au-dessus (barre très haute) : la bulle passe dessous.
+      const above = box.top - host.top - tipBox.height - 6;
+      this.tip.style.top = `${above >= 4 ? above : box.bottom - host.top + 6}px`;
     });
     this.dialog.addEventListener("pointerleave", () => this.hideTip());
   }
@@ -156,7 +161,11 @@ export class StatsView {
 
     // 30 derniers jours : une colonne par jour.
     const last30 = Array.from({ length: 30 }, (_, i) => shift(today, i - 29));
-    const max = Math.max(goal, ...last30.map((d) => words[d] ?? 0), 1);
+    // L'échelle suit le jour le plus fort (ou l'objectif) : une très grosse
+    // journée ne dépasse jamais, elle prend toute la hauteur et les autres
+    // barres rapetissent. Le chiffre en haut à gauche donne l'échelle.
+    const top = Math.max(goal, ...last30.map((d) => words[d] ?? 0), 1);
+    const max = top * 1.15;
     const bars = last30
       .map((day) => {
         const w = Math.max(0, words[day] ?? 0);
@@ -170,7 +179,8 @@ export class StatsView {
       })
       .join("");
     const chart = document.querySelector<HTMLElement>("#stats-chart")!;
-    chart.innerHTML = bars;
+    chart.innerHTML = bars + `<span class="stats-scale">${n(top)} mots</span>`;
+    chart.querySelector<HTMLElement>(".stats-scale")!.style.bottom = `${(top / max) * 100}%`;
     if (goal > 0) {
       const line = document.createElement("div");
       line.className = "stats-goal";
