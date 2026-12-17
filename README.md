@@ -25,7 +25,8 @@ au premier lancement et après chaque mise à jour. Rien n'y est enregistré :
 > rechercher/remplacer (⌘F) et correcteur orthographique du Mac.
 > Enregistrement automatique, fichiers récents, et l'application rouvre
 > le dernier document au lancement. Les documents s'ouvrent et
-> s'enregistrent directement en **Word (.docx)** ou en **Markdown (.md)**.
+> s'enregistrent directement en **Word (.docx)**, **LibreOffice (.odt)** ou en
+> **Markdown (.md)**.
 > Export PDF mis en pages par Text Machine lui-même (avec Typst), le même
 > sur Mac, Windows et Linux ; impression à part.
 >
@@ -129,7 +130,8 @@ text-machine/
 │   ├── tm-ops/           Les modifications du document et annuler / rétablir
 │   ├── tm-io-native/     Format interne .tmd (brouillon, anciens fichiers)
 │   ├── tm-io-markdown/   Import et export Markdown / texte brut
-│   └── tm-io-docx/       Lecture et écriture Word (.docx)
+│   ├── tm-io-docx/       Lecture et écriture Word (.docx)
+│   └── tm-io-odt/        Lecture et écriture LibreOffice (.odt)
 └── app/
     ├── index.html        La fenêtre : barre d'outils, page, barre d'état
     ├── src/              Le code de l'éditeur web (TypeScript)

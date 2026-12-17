@@ -123,10 +123,11 @@ initSounds();
 
 /** Formats que l'application ouvre et enregistre directement. */
 const OPEN_FILTERS = [
-  { name: "Documents", extensions: ["docx", "md", "markdown", "txt", "tmd"] },
+  { name: "Documents", extensions: ["docx", "odt", "md", "markdown", "txt", "tmd"] },
 ];
 const SAVE_FILTERS = [
   { name: "Document Word", extensions: ["docx"] },
+  { name: "Document LibreOffice", extensions: ["odt"] },
   { name: "Markdown", extensions: ["md"] },
   { name: "Texte brut", extensions: ["txt"] },
 ];
@@ -1827,7 +1828,7 @@ async function saveFileAs() {
     defaultPath: currentPath?.replace(/\.tmd$/i, ".docx") ?? inSaveFolder(`${suggestedName()}.docx`),
   });
   if (!path) return;
-  path = withExtension(path, "docx", ["docx", "md", "markdown", "txt", "tmd"]);
+  path = withExtension(path, "docx", ["docx", "odt", "md", "markdown", "txt", "tmd"]);
   try {
     await writeFile(path);
   } catch (e) {
@@ -1960,13 +1961,14 @@ async function printDocument() {
   }
 }
 
-const EXPORTS: Record<"docx" | "md" | "txt", { name: string; extensions: string[] }> = {
+const EXPORTS: Record<"docx" | "odt" | "md" | "txt", { name: string; extensions: string[] }> = {
   docx: { name: "Document Word", extensions: ["docx"] },
+  odt: { name: "Document LibreOffice", extensions: ["odt"] },
   md: { name: "Markdown", extensions: ["md"] },
   txt: { name: "Texte brut", extensions: ["txt"] },
 };
 
-/** Word, Markdown et texte : tous les onglets, chacun avec son titre. */
+/** Word, LibreOffice, Markdown et texte : tous les onglets, chacun avec son titre. */
 async function exportAs(kind: keyof typeof EXPORTS) {
   const filter = EXPORTS[kind];
   const chosen = await save({ filters: [filter], defaultPath: inSaveFolder(`${suggestedName()}.${filter.extensions[0]}`) });
@@ -2138,6 +2140,7 @@ function exportMenu(): MenuItem[] {
       ? [{ label: "PDF tel qu'à l'écran (.pdf)…", action: () => exportScreenPdf(several) }]
       : []),
     { label: "Word (.docx)…", action: () => exportAs("docx") },
+    { label: "LibreOffice (.odt)…", action: () => exportAs("odt") },
     { label: "Livre numérique EPUB (.epub)…", action: exportEpub },
     { label: "Markdown (.md)…", action: () => exportAs("md") },
     { label: "Texte brut (.txt)…", action: () => exportAs("txt") },

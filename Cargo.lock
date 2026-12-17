@@ -5938,6 +5938,7 @@ dependencies = [
  "tm-io-docx",
  "tm-io-markdown",
  "tm-io-native",
+ "tm-io-odt",
  "tm-model",
  "ttf-parser",
  "webview2-com",
@@ -6157,6 +6158,19 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "tm-model",
+]
+
+[[package]]
+name = "tm-io-odt"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "image",
+ "roxmltree 0.21.2",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tm-model",
+ "zip 2.6.1",
 ]
 
 [[package]]

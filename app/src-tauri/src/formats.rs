@@ -5,6 +5,7 @@
 //! commentaire Markdown), et redécoupés à l'ouverture.
 //!
 //! - `.docx` : format principal (Word), lu et écrit.
+//! - `.odt` : LibreOffice (OpenDocument), lu et écrit (`tm_io_odt`).
 //! - `.md` / `.markdown` : Markdown, lu et écrit (sans couleurs ni polices).
 //!   Les images sont enregistrées à côté, dans un dossier
 //!   « <nom>_images », comme le font les autres éditeurs Markdown.
@@ -36,6 +37,7 @@ fn remember_source(path: &str, source: tm_io_markdown::Source) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
     Docx,
+    Odt,
     Markdown,
     Text,
     Native,
@@ -52,6 +54,7 @@ impl Format {
             "md" | "markdown" => Format::Markdown,
             "txt" | "text" => Format::Text,
             "tmd" => Format::Native,
+            "odt" => Format::Odt,
             _ => Format::Docx,
         }
     }
@@ -64,6 +67,10 @@ pub fn read(path: &str) -> Result<NativeFile, String> {
     match Format::of(path) {
         Format::Docx => {
             let (document, page, styles) = tm_io_docx::open(path).map_err(|e| e.to_string())?;
+            Ok(NativeFile::from_flat(document, page, styles))
+        }
+        Format::Odt => {
+            let (document, page, styles) = tm_io_odt::open(path).map_err(|e| e.to_string())?;
             Ok(NativeFile::from_flat(document, page, styles))
         }
         Format::Markdown | Format::Text => {
@@ -94,6 +101,8 @@ pub fn read(path: &str) -> Result<NativeFile, String> {
 pub fn write(path: &str, file: &NativeFile) -> Result<(), String> {
     let bytes = match Format::of(path) {
         Format::Docx => tm_io_docx::export(&file.flattened(), &file.page, &file.styles)
+            .map_err(|e| e.to_string())?,
+        Format::Odt => tm_io_odt::export(&file.flattened(), &file.page, &file.styles)
             .map_err(|e| e.to_string())?,
         Format::Markdown => {
             let mut doc = file.flattened();
@@ -208,13 +217,14 @@ mod tests {
         assert_eq!(Format::of("notes.md"), Format::Markdown);
         assert_eq!(Format::of("x.txt"), Format::Text);
         assert_eq!(Format::of("ancien.tmd"), Format::Native);
+        assert_eq!(Format::of("libre.odt"), Format::Odt);
     }
 
     #[test]
     fn enregistre_et_rouvre_dans_chaque_format() {
         let doc = Document::new(vec![Block::heading(1, "Titre"), Block::paragraph("Texte")]);
         let file = NativeFile::new(doc.clone());
-        for ext in ["docx", "md", "txt", "tmd"] {
+        for ext in ["docx", "odt", "md", "txt", "tmd"] {
             let path = std::env::temp_dir()
                 .join(format!("tm-format-{}.{ext}", std::process::id()))
                 .to_string_lossy()
@@ -245,7 +255,7 @@ mod tests {
             page: PageSetup::default(),
             styles: StyleSheet::default(),
         };
-        for ext in ["docx", "md", "tmd"] {
+        for ext in ["docx", "odt", "md", "tmd"] {
             let path = std::env::temp_dir()
                 .join(format!("tm-onglets-{}.{ext}", std::process::id()))
                 .to_string_lossy()
