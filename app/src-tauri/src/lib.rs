@@ -88,17 +88,61 @@ fn open_link(app: AppHandle, target: String) -> Result<(), String> {
     if !path.is_absolute() || !path.exists() {
         return Err(format!("Fichier introuvable : {target}"));
     }
+    // Un lien dans un document reçu ne doit pas pouvoir lancer un programme.
+    if is_program(path) {
+        return Err(format!(
+            "Par sécurité, Text Machine n'ouvre pas de programme depuis un lien ({}). Ouvrez-le vous-même si vous lui faites confiance.",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        ));
+    }
     app.opener()
         .open_path(target, None::<&str>)
         .map_err(|e| e.to_string())
 }
 
+/// Programmes et scripts : un clic sur un lien ne les lance pas.
+const PROGRAMS: &[&str] = &[
+    "app", "appimage", "applescript", "bat", "cmd", "com", "command", "cpl", "desktop", "exe",
+    "hta", "jar", "js", "jse", "lnk", "msi", "msix", "pif", "pkg", "ps1", "reg", "scpt", "scr",
+    "sh", "terminal", "tool", "url", "vb", "vbe", "vbs", "workflow", "ws", "wsf", "wsh",
+];
+
+/// Ce chemin est-il un programme (ou un script) qu'on lancerait en l'ouvrant ?
+fn is_program(path: &std::path::Path) -> bool {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default()
+        .to_lowercase();
+    if PROGRAMS.contains(&ext.as_str()) {
+        return true;
+    }
+    // Mac et Linux : un fichier exécutable sans extension se lancerait aussi.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if ext.is_empty() && path.is_file() {
+            return std::fs::metadata(path).is_ok_and(|m| m.permissions().mode() & 0o111 != 0);
+        }
+    }
+    false
+}
+
+/// Chemin sur un autre ordinateur (« \\serveur\partage », « //serveur ») :
+/// le vérifier contacterait cet ordinateur, et Windows lui enverrait
+/// l'identité de l'utilisateur.
+fn is_network_path(path: &str) -> bool {
+    path.starts_with("\\\\") || path.starts_with("//") || path.starts_with("\\/") || path.starts_with("/\\")
+}
+
 /// Ces fichiers existent-ils ? (pour signaler les liens cassés)
+/// Les chemins réseau ne sont pas vérifiés (on les dit présents) : cette
+/// vérification se fait toute seule, sans clic, dès qu'on ouvre un document.
 #[tauri::command]
 fn paths_exist(paths: Vec<String>) -> Vec<bool> {
     paths
         .iter()
-        .map(|p| std::path::Path::new(p).exists())
+        .map(|p| is_network_path(p) || std::path::Path::new(p).exists())
         .collect()
 }
 
@@ -241,6 +285,25 @@ async fn export_pdf(
     pages: u32,
 ) -> Result<(), String> {
     pdf::export(&window, &path, &page, pages).await
+}
+
+#[cfg(test)]
+mod tests_liens {
+    use super::*;
+
+    #[test]
+    fn programmes_et_chemins_reseau() {
+        assert!(is_program(std::path::Path::new("/tmp/x/Setup.EXE")));
+        assert!(is_program(std::path::Path::new("/Applications/Calculator.app")));
+        assert!(is_program(std::path::Path::new("/tmp/lancer.command")));
+        assert!(!is_program(std::path::Path::new("/tmp/x/Roman.docx")));
+        assert!(!is_program(std::path::Path::new("/tmp/x/plan.pdf")));
+        assert!(is_network_path(r"\\serveur\partage\a.docx"));
+        assert!(is_network_path("//serveur/partage/a.docx"));
+        assert!(!is_network_path(r"C:\Users\moi\a.docx"));
+        assert!(!is_network_path("/Users/moi/a.docx"));
+        assert_eq!(paths_exist(vec![r"\\serveur\x.docx".into()]), vec![true]);
+    }
 }
 
 // --- Polices --------------------------------------------------------------------
