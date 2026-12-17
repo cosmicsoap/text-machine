@@ -213,6 +213,12 @@ Selon vos goûts et votre écran, choisissez la disposition dans l'en-tête : **
 
 Le bouton **Couleurs…** choisit les couleurs des corrections, ou les affiche sans couleur. On peut aussi comparer avec un autre fichier.
 
+## Sauvegardes de sécurité
+
+À chaque enregistrement d'un document qui a un nom, Text Machine en copie aussi le fichier dans un dossier à part : **une copie par jour**, vérifiée avant d'être gardée (un fichier abîmé ne remplace jamais la bonne copie). Si le document s'abîme, est effacé par erreur ou qu'un gros passage a disparu, vous retrouvez celui d'un jour précédent. On garde les 14 derniers jours, puis un jour par mois pendant un an.
+
+**Fichier > Sauvegardes de sécurité…** montre les copies du document ouvert. **Ouvrir une copie** l'affiche comme un nouveau document sans nom (l'original n'est pas touché) : gardez-la avec **Enregistrer sous…**, ou recopiez-en le passage voulu. Les copies sont aussi de vrais fichiers Word (ou Markdown, texte…), rangés par défaut dans **Documents/Text Machine/Sauvegardes**, un dossier par document : on peut les ouvrir sans Text Machine. Choisissez un autre dossier (clé USB, autre disque, dossier synchronisé) pour vous protéger aussi d'une panne de l'ordinateur, ou décochez la case pour ne plus en faire.
+
 <!-- text-machine:onglet niveau=2 -->
 ## Notes, sommaire, en-têtes
 

@@ -250,6 +250,27 @@
       </form>
     </dialog>
 
+    <dialog id="backups-dialog">
+      <form method="dialog" class="folder-form backups-form">
+        <h2>Sauvegardes de sécurité</h2>
+        <p class="hint">À chaque enregistrement, Text Machine copie aussi le fichier dans un dossier à part : une copie par jour, vérifiée avant d'être gardée. Si le document s'abîme ou disparaît, vous retrouvez celui d'un jour précédent. On garde les 14 derniers jours, puis un jour par mois pendant un an.</p>
+        <label class="inline"><input type="checkbox" id="backups-enabled" /> Faire des sauvegardes de sécurité</label>
+        <h3>Copies de ce document</h3>
+        <ul id="backups-list" class="backups-list"></ul>
+        <h3>Dossier des sauvegardes</h3>
+        <p id="backups-folder" class="folder-path"></p>
+        <div class="folder-row">
+          <button type="button" id="backups-show">Afficher le dossier</button>
+          <button type="button" id="backups-choose">Choisir un autre dossier…</button>
+          <button type="button" id="backups-reset" class="link-button">Revenir au dossier habituel</button>
+        </div>
+        <p class="hint">Astuce : un dossier sur une clé USB, un autre disque ou un dossier synchronisé (Nextcloud, iCloud…) protège aussi d'une panne de l'ordinateur.</p>
+        <menu>
+          <button value="ok" type="submit" class="primary">OK</button>
+        </menu>
+      </form>
+    </dialog>
+
     <dialog id="text-dialog">
       <form method="dialog">
         <h2 id="text-title"></h2>

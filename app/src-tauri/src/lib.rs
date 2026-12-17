@@ -25,6 +25,7 @@ mod fonts;
 mod formats;
 mod guide;
 mod pdf;
+mod sauvegardes;
 mod session;
 mod versions;
 mod wiki;
@@ -363,6 +364,10 @@ pub fn run() {
             export_pdf,
             export_pdf_typst,
             take_opened_files,
+            sauvegardes::sauvegardes_dossier,
+            sauvegardes::sauvegarder,
+            sauvegardes::lister_sauvegardes,
+            sauvegardes::ouvrir_sauvegarde,
             versions::list_versions,
             versions::read_version,
             versions::save_version,

@@ -45,7 +45,7 @@ struct Store {
 }
 
 /// FNV-1a : un nom de fichier stable pour un chemin.
-fn hash(text: &str) -> String {
+pub(crate) fn hash(text: &str) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
     for b in text.as_bytes() {
         h ^= *b as u64;
