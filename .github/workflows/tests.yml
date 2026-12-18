@@ -28,3 +28,9 @@ jobs:
       - name: Compiler l'éditeur web
         working-directory: app
         run: npm ci && npm run build
+      - name: Installer Chromium pour le test des pages
+        working-directory: app
+        run: npx playwright install --with-deps chromium
+      - name: Mode page, aucune ligne à cheval sur deux pages
+        working-directory: app
+        run: npm run test:pages

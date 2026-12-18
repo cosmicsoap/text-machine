@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:pages": "node tests/pagination.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.0",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.0",
+    "playwright": "^1.63.0",
     "typescript": "~5.9.0",
     "vite": "^7.0.0"
   }
