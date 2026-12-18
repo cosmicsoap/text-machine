@@ -28,6 +28,9 @@ pub type Imported = (Document, PageSetup, StyleSheet);
 /// Lit un fichier `.docx` : le document (avec ses titres d'onglet), sa mise
 /// en page et ses styles de paragraphe.
 pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
+    // Un fichier abîmé peut faire tourner `docx-rs` sans fin : on vérifie
+    // d'abord que chaque partie XML du fichier se lit.
+    verifier(bytes)?;
     let (mut bytes, notes) =
         crate::notes::extract_notes(bytes).unwrap_or_else(|_| (bytes.to_vec(), HashMap::new()));
     // Lignes d'en-tête des tableaux et commentaires sans plage : lus dans le
@@ -43,7 +46,11 @@ pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
             }
         }
     }
-    let docx = docx_rs::read_docx(&bytes).map_err(|e| DocxError::Docx(e.to_string()))?;
+    // `docx-rs` s'arrête net (panique) sur certains fichiers abîmés : on
+    // rattrape l'arrêt et on le rend comme une erreur ordinaire.
+    let docx = std::panic::catch_unwind(|| docx_rs::read_docx(&bytes))
+        .map_err(|_| DocxError::Abime("contenu inattendu".into()))?
+        .map_err(|e| DocxError::Docx(e.to_string()))?;
     let json: Value =
         serde_json::from_str(&docx.json()).map_err(|e| DocxError::Docx(e.to_string()))?;
     let mut reader = Reader::new(&json);
@@ -325,6 +332,32 @@ fn foreign_style(name: &str) -> ForeignStyle {
 }
 
 /// Lit un fichier `.docx` sur le disque.
+/// Le fichier est-il un vrai .docx, aux parties XML bien formées ?
+/// (`docx-rs` peut boucler sans fin sur un XML coupé en plein milieu.)
+pub(crate) fn verifier(bytes: &[u8]) -> Result<(), DocxError> {
+    let parts = crate::notes::read_parts(bytes)
+        .map_err(|_| DocxError::Abime("ce n'est pas un fichier Word lisible".into()))?;
+    if !parts.iter().any(|(name, _)| name == "word/document.xml") {
+        return Err(DocxError::Abime("le texte du document est introuvable".into()));
+    }
+    for (name, data) in &parts {
+        if !(name.ends_with(".xml") || name.ends_with(".rels")) {
+            continue;
+        }
+        // UTF-16 (rare, avec sa marque au début) : on laisse `docx-rs` décider.
+        if data.starts_with(&[0xFF, 0xFE]) || data.starts_with(&[0xFE, 0xFF]) {
+            continue;
+        }
+        let text = std::str::from_utf8(data)
+            .map_err(|_| DocxError::Abime(format!("partie {name} : texte coupé")))?;
+        let text = text.trim_start_matches('\u{feff}');
+        if let Err(e) = roxmltree::Document::parse(text) {
+            return Err(DocxError::Abime(format!("partie {name} : {e}")));
+        }
+    }
+    Ok(())
+}
+
 pub fn open(path: impl AsRef<std::path::Path>) -> Result<Imported, DocxError> {
     import(&std::fs::read(path)?)
 }

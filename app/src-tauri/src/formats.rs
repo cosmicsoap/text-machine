@@ -64,6 +64,17 @@ impl Format {
 /// a son crate (`tm_io_docx`, `tm_io_markdown`, `tm_io_native`) ; ici, on
 /// ne fait qu'aiguiller. `from_flat` redécoupe le document en onglets.
 pub fn read(path: &str) -> Result<NativeFile, String> {
+    // Un fichier abîmé ne doit jamais fermer l'application : si un lecteur
+    // s'arrête net (panique), on le dit comme une erreur ordinaire.
+    std::panic::catch_unwind(|| read_unchecked(path)).unwrap_or_else(|_| {
+        Err(format!(
+            "Ce fichier semble abîmé : Text Machine n'a pas pu le lire ({}).",
+            Path::new(path).file_name().unwrap_or_default().to_string_lossy()
+        ))
+    })
+}
+
+fn read_unchecked(path: &str) -> Result<NativeFile, String> {
     match Format::of(path) {
         Format::Docx => {
             let (document, page, styles) = tm_io_docx::open(path).map_err(|e| e.to_string())?;
@@ -99,6 +110,11 @@ pub fn read(path: &str) -> Result<NativeFile, String> {
 /// `flattened()` met tous les onglets à la suite dans un seul document,
 /// pour les formats qui ne connaissent pas les onglets.
 pub fn write(path: &str, file: &NativeFile) -> Result<(), String> {
+    std::panic::catch_unwind(|| write_unchecked(path, file))
+        .unwrap_or_else(|_| Err("Erreur inattendue pendant l'enregistrement : le fichier n'a pas été modifié.".into()))
+}
+
+fn write_unchecked(path: &str, file: &NativeFile) -> Result<(), String> {
     let bytes = match Format::of(path) {
         Format::Docx => tm_io_docx::export(&file.flattened(), &file.page, &file.styles)
             .map_err(|e| e.to_string())?,
