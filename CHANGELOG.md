@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 18 décembre 2026
 
+- **Liens plus sûrs** : un lien dans un document ne lance plus de programme (.exe, .app, script…) : Text Machine l'explique et vous laisse l'ouvrir vous-même. Les liens vers un autre ordinateur du réseau ne sont plus vérifiés tout seuls à l'ouverture du document.
 - **Plus de derniers mots perdus** : en fermant la fenêtre ou en quittant (⌘Q) juste après avoir tapé, Text Machine enregistre d'abord ce qui ne l'était pas encore. Et ce qu'on tape pendant un enregistrement n'est plus marqué « Enregistré » à tort : il part à l'enregistrement suivant.
 - **L'original est gardé** : la première fois que vous ouvrez un fichier (par exemple un document fait avec Word), Text Machine en garde une copie intacte dans les sauvegardes de sécurité, avant de l'enregistrer à sa façon. Fichier > Sauvegardes de sécurité… la montre en bas de la liste, « Original (avant Text Machine) ».
 
