@@ -16,98 +16,56 @@ version (tirée de [CHANGELOG.md](CHANGELOG.md)). Le guide s'ouvre tout seul
 au premier lancement et après chaque mise à jour. Rien n'y est enregistré :
 « Fermer le guide » ramène au document en cours.
 
-> **État :** MVP en construction. On peut écrire, mettre en forme
-> (police, taille, couleurs, surlignage, liens, alignement, interligne,
-> retraits, titres, listes et cases à cocher), insérer des tableaux et des
-> images (depuis un fichier ou en les collant), enregistrer et rouvrir un
-> document. Les pages s'affichent comme sur papier (A4 ou Lettre US,
-> marges, sauts de page, numéros de page). Plan du document,
-> rechercher/remplacer (⌘F) et correcteur orthographique du Mac.
-> Enregistrement automatique, fichiers récents, et l'application rouvre
-> le dernier document au lancement. Les documents s'ouvrent et
-> s'enregistrent directement en **Word (.docx)**, **LibreOffice (.odt)** ou en
-> **Markdown (.md)**.
-> Export PDF mis en pages par Text Machine lui-même (avec Typst), le même
-> sur Mac, Windows et Linux ; impression à part.
->
-> **Nouveau :** interface inspirée de Google Docs (menus Fichier, Édition,
-> Affichage, Insertion, Format, Outils ; barre d'outils ; panneau de
-> gauche). **Onglets et sous-onglets** (trois niveaux), chacun avec son
-> contenu et son plan. **Styles de paragraphe modifiables** (Texte normal,
-> Titre, Titre 1 à 3 : police, taille, gras, couleur, interligne,
-> espacements), « mettre à jour selon la sélection » et styles par défaut.
-> Affichage **en pages ou sans pagination**, zoom, **nombre de mots et de
-> signes** (avec ou sans espaces, pour la sélection, l'onglet ou tout le
-> document), majuscules/minuscules, date du jour.
->
-> **Polices :** la liste montre « Mes polices » : celles importées (fichiers
-> .ttf, .otf, .ttc ou un dossier entier, gardés par Text Machine) et celles
-> de l'ordinateur marquées d'une étoile. Les autres polices du Mac
-> s'affichent sur demande ou par la recherche. Chaque famille donne accès à
-> ses graisses et italiques (Light, Medium, SemiBold…), polices variables
-> comprises. Le PDF contient les polices utilisées. Un fichier Word cite le
-> nom de la police (« Lexend Light ») : sur un autre ordinateur, il faut
-> qu'elle y soit installée.
->
-> **Styles personnalisés :** en plus des styles intégrés, on peut créer,
-> renommer et supprimer ses propres styles de paragraphe (« Dialogue »…) et
-> de caractère (« Terme étranger »…). Un style règle police, graisse,
-> taille, couleur, surlignage, italique, souligné, barré, petites capitales,
-> exposant/indice, casse et espacement des lettres ; un style de paragraphe
-> règle aussi alignement, interligne, espacements et retraits. Ils
-> deviennent de vrais styles Word (sauf petites capitales et casse
-> minuscule/initiales, que Word ne garde pas dans ce format).
->
-> Les onglets sont gardés dans les fichiers Word (chaque onglet commence
-> par un titre de style « TM Onglet ») et Markdown (un commentaire invisible
-> avant le titre de l'onglet) : ils sont retrouvés à la réouverture. Les
-> styles sont écrits dans les styles Word ; le Markdown ne les garde pas.
->
-> **Relecture et correction :**
-> - **Notes de bas de page** (Insertion > Note de bas de page, ⌥⌘F) : le
->   numéro dans le texte, la note en bas de sa page, modifiable sur place
->   (à la fin du document sans pagination). Vraies notes Word ; `[^1]` en
->   Markdown.
-> - **En-tête et pied de page** (Insertion, ou Fichier > Mise en page) :
->   le même texte en haut et en bas de chaque page, à écrire directement
->   dans la marge ; le numéro de page vient sous le pied de page. Option
->   « Rien sur la première page » pour une page de titre. Vrais en-têtes et
->   pieds de page dans Word, et dans le PDF.
-> - **Table des matières** (Insertion) : les Titres 1 à 3 de l'onglet,
->   avec leurs numéros de page, mise à jour toute seule ; un clic y amène.
->   Dans Word, c'est un vrai sommaire (clic droit > Mettre à jour).
-> - **Mode suggestion** (menu en haut à droite de la barre d'outils, ou
->   ⌥⇧⌘X) : le texte ajouté est souligné en vert, le texte retiré reste
->   barré en rouge. Chaque suggestion s'accepte ou se refuse dans une bulle,
->   ou toutes d'un coup (Outils > Suggestions). Dans Word, ce sont des
->   « modifications suivies » ; en Markdown, `{++ajout++}` et `{--retrait--}`.
->   Seul le texte est suivi (pas la mise en forme).
-> - **Versions et comparaison côte à côte** (Fichier > Versions, ou
->   Outils > Comparer avec l'original) : on fige une version du document,
->   puis on corrige ; la version figée s'affiche à gauche, le texte en cours à
->   droite, et les différences sont surlignées pendant la frappe (rouge :
->   retiré, vert : ajouté). On peut aussi comparer avec un autre fichier, et
->   restaurer une version. Chaque côté affiche ses mots et signes (avec
->   l'écart), et ↑ ↓ mènent d'une différence à l'autre.
->   Deux affichages : « Corrections sur l'original » (par défaut : le texte
->   en cours reste propre à droite, et toutes les corrections, retraits
->   barrés et ajouts en couleur, s'affichent sur l'original à gauche) ou
->   « Surlignage des deux côtés ». Les suggestions déjà présentes dans
->   l'original comptent comme acceptées : il s'affiche sans couleur tant
->   que rien n'a changé. Un nouveau document repart sans versions.
->   Le bouton « Couleurs… » permet d'afficher les corrections sans couleur
->   (retraits barrés, ajouts soulignés) ou de choisir leurs couleurs. Un
->   retour à la ligne ajouté apparaît sur l'original sous la forme ¶, suivi
->   d'un vrai passage à la ligne.
-> - **Niveaux de révision** (Outils > Suggestions, comme Scrivener) : cinq
->   couleurs, pour distinguer les passes de correction ; on accepte ou
->   refuse un niveau entier. Dans Word, le niveau est ajouté au nom de
->   l'auteur (« Moi · révision 2 »).
-> - **Réorganiser les onglets** par glisser-déposer dans le panneau de
->   gauche (en haut d'une ligne : avant ; en bas : après ; au milieu : comme
->   sous-onglet). L'ordre du document exporté suit. Les versions sont gardées par Text Machine (pas
->   dans le fichier Word), et suivent le document s'il est renommé avec
->   « Enregistrer sous ».
+## Ce que fait Text Machine
+
+Le détail de chaque fonctionnalité est dans le guide intégré (**Aide >
+Guide de Text Machine**). En bref :
+
+- **Écrire et mettre en forme** comme dans Google Docs : police (Lexend
+  Light par défaut, fournie avec l'application), taille, couleurs,
+  surlignage, alignement, interligne, retraits, listes et cases à cocher,
+  tableaux (ligne d'en-tête répétée sur chaque page), images, liens.
+  Effacer la mise en forme (⌘\). Rechercher et remplacer (⌘F), dans
+  l'onglet ou dans **tous les onglets**.
+- **Pages comme sur papier** (A4 ou Lettre US, marges, sauts de page,
+  numéros de page) ou **sans pagination**, zoom, plein écran et mode sans
+  distraction, **mode sombre**, sons de machine à écrire (en option).
+- **Onglets et sous-onglets** (trois niveaux), chacun avec son plan,
+  réorganisables par glisser-déposer, et **onglets Post-it** (une grille de
+  notes courtes en couleur).
+- **Styles** : Texte normal, Titre, Sous-titre, Titre 1 à 5, Citation,
+  Code, Légende, Note en retrait, tous modifiables, et vos propres styles
+  de paragraphe et de caractère. Vos polices : importées (.ttf, .otf…)
+  ou celles de l'ordinateur, avec leurs graisses.
+- **Liens** vers un site, un onglet, un titre ou un autre document, avec
+  une bulle d'aperçu et un bouton Retour.
+- **Relecture** : mode suggestion (ajouts en vert, retraits barrés en
+  rouge, à accepter ou refuser), niveaux de révision en couleurs,
+  commentaires dans la marge, **notes de travail** (jamais exportées),
+  correcteur **Grammalecte** (grammaire française, module gratuit à
+  installer).
+- **Notes de bas de page**, table des matières, en-têtes et pieds de page.
+- **Versions** : on fige une version (⌥⌘S), l'**historique des versions**
+  (⌥⇧⌘H) les liste, et la comparaison côte à côte (ou l'un au-dessus de
+  l'autre) montre ce qui a changé, entre le texte en cours et une version
+  ou entre deux versions.
+- **Écrire plus** : objectifs de mots (par onglet ou par jour),
+  statistiques d'écriture (série de jours, temps passé, graphiques),
+  **dictée vocale** (module gratuit à installer, fonctionne sans internet).
+- **Dossier wiki** : un dossier de pages Markdown reliées par des liens
+  `[[…]]`, avec recherche rapide (⌘P).
+- **Fichiers** : enregistrement automatique, ouverture et enregistrement
+  directs en **Word (.docx)**, **LibreOffice (.odt)** et **Markdown (.md)** ;
+  export **PDF** (mis en pages par Text Machine, le même sur Mac, Windows et
+  Linux) et **EPUB** (livre numérique). Les onglets, styles, notes,
+  commentaires et suggestions sont gardés dans les fichiers Word et
+  LibreOffice.
+- **Sécurité** : une **sauvegarde de sécurité** par jour dans
+  Documents/Text Machine/Sauvegardes (avec une copie de l'original avant le
+  premier enregistrement), et **Aide > Préparer la désinstallation…** pour
+  tout effacer proprement (sauf vos documents).
+- **Mises à jour automatiques**, et un onglet **Nouveautés** qui liste les
+  changements après chaque mise à jour.
 
 ## Comment c'est construit
 
@@ -131,15 +89,19 @@ text-machine/
 │   ├── tm-io-native/     Format interne .tmd (brouillon, anciens fichiers)
 │   ├── tm-io-markdown/   Import et export Markdown / texte brut
 │   ├── tm-io-docx/       Lecture et écriture Word (.docx)
-│   └── tm-io-odt/        Lecture et écriture LibreOffice (.odt)
+│   ├── tm-io-odt/        Lecture et écriture LibreOffice (.odt)
+│   ├── tm-export-pdf/    Export PDF (avec Typst)
+│   ├── tm-export-epub/   Export EPUB (livre numérique)
+│   ├── tm-dictee/        Dictée vocale (module à installer)
+│   └── tm-correcteur/    Correcteur Grammalecte (module à installer)
 └── app/
     ├── index.html        La fenêtre : barre d'outils, page, barre d'état
     ├── src/              Le code de l'éditeur web (TypeScript)
     └── src-tauri/        La coquille Tauri qui relie l'éditeur au cœur Rust
 ```
 
-Le plan complet (fonctionnalités prévues, architecture, étapes) est dans le
-document « Text Machine : fonctionnalités et structure du projet ».
+Pour une visite guidée du code, fichier par fichier, voir
+[LIRE-LE-CODE.md](LIRE-LE-CODE.md).
 
 ## Installer l'application sur Mac (sans rien installer d'autre)
 
@@ -179,7 +141,7 @@ xattr -dr com.apple.quarantine "/Applications/Text Machine.app"
 4. L'installation se fait sans mot de passe administrateur. Text Machine
    apparaît ensuite dans le menu Démarrer.
 
-Text Machine sait ouvrir les fichiers **.docx** et **.md** d'un double-clic.
+Text Machine sait ouvrir les fichiers **.docx**, **.odt** et **.md** d'un double-clic.
 Pour qu'il soit l'application par défaut : clic droit sur un fichier >
 **Ouvrir avec** > **Choisir une autre application** > **Text Machine** >
 **Toujours** (sur Mac : clic droit > **Lire les informations** > « Ouvrir
@@ -285,7 +247,8 @@ cargo test --workspace
 
 ## Questions encore ouvertes
 
-- Les documents sont enregistrés en Word (.docx) ou Markdown ; le format
-  interne `.tmd` ne sert plus qu'au brouillon (et aux anciens fichiers).
+- Les documents sont enregistrés en Word (.docx), LibreOffice (.odt) ou
+  Markdown ; le format interne `.tmd` ne sert plus qu'au brouillon (et aux
+  anciens fichiers).
 - Nom définitif de l'application.
 - Licence.

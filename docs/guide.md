@@ -11,15 +11,17 @@ Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **
 
 ## En bref
 
-- Écrire et mettre en forme comme dans Google Docs : polices, tailles, couleurs, titres, listes, tableaux, images.
-- Des **onglets** et sous-onglets dans un même document.
+- Écrire et mettre en forme comme dans Google Docs : polices, tailles, couleurs, titres, listes, tableaux, images, liens.
+- Des **onglets** et sous-onglets dans un même document, et des onglets **Post-it**.
 - Des **styles** modifiables, et vos propres styles de paragraphe et de caractère.
-- **Relecture** : suggestions, niveaux de révision, commentaires dans la marge.
-- **Versions** figées et comparaison côte à côte.
+- **Relecture** : suggestions, niveaux de révision, commentaires dans la marge, notes de travail, correcteur Grammalecte (à installer).
+- **Versions** figées, historique des versions et comparaison côte à côte.
 - Notes de bas de page, table des matières, en-têtes et pieds de page.
-- Plein écran et mode sans distraction.
-- Enregistrement automatique, en **Word (.docx)** ou **Markdown (.md)**, export PDF.
-- Mises à jour automatiques.
+- Objectifs de mots, statistiques d'écriture et dictée vocale (à installer).
+- Plein écran, mode sans distraction, mode sombre, sons de machine à écrire.
+- Un **dossier wiki** de pages Markdown reliées entre elles.
+- Enregistrement automatique, en **Word (.docx)**, **LibreOffice (.odt)** ou **Markdown (.md)** ; export PDF et EPUB.
+- Une sauvegarde de sécurité par jour, et des mises à jour automatiques.
 
 Les raccourcis sont écrits pour Mac (⌘). Sur Windows et Linux, utilisez **Ctrl** à la place de ⌘ (Ctrl+S pour enregistrer, Ctrl+B pour le gras…).
 
@@ -299,10 +301,11 @@ Text Machine enregistre tout seul, quelques instants après chaque modification.
 ## Formats
 
 - **Word (.docx)** : le format conseillé, qui garde presque tout (styles, onglets, notes, suggestions, en-têtes).
+- **LibreOffice (.odt)** : le format libre de LibreOffice et OpenOffice, qui garde autant que Word (voir « Échanger avec Word, LibreOffice et Google Docs »).
 - **Markdown (.md)** : du texte simple, lisible partout ; les couleurs, polices et styles ne sont pas gardés. Les images sont rangées dans un dossier à côté. Text Machine respecte les fichiers Markdown écrits ailleurs (un wiki, Obsidian…) : à l'enregistrement, les passages que vous n'avez pas touchés sont réécrits exactement comme avant (puces `*`, alignement des tableaux, « callouts » `> [!note]`, lignes vides…). Les propriétés en haut du fichier (le « front matter », entre deux `---`) s'affichent dans un cadre « Propriétés » que vous pouvez modifier.
 - **Texte brut (.txt)** : le texte seul.
 
-**Fichier > Exporter** crée une copie (PDF, Word, livre numérique EPUB, Markdown, texte) sans changer le fichier ouvert. **Fichier > Imprimer…** (⌘P, sauf dans un dossier wiki) passe par l'impression de l'ordinateur.
+**Fichier > Exporter** crée une copie (PDF, Word, LibreOffice, livre numérique EPUB, Markdown, texte) sans changer le fichier ouvert. **Fichier > Imprimer…** (⌘P, sauf dans un dossier wiki) passe par l'impression de l'ordinateur.
 
 ## Dossier wiki (pages Markdown)
 
