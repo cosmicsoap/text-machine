@@ -4,6 +4,9 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 18 décembre 2026
 
+- **Historique des versions**, comme dans Google Docs (arrivé avec un peu de retard) : **Fichier > Versions > Historique des versions** (⌥⇧⌘H) ouvre à droite la liste de vos versions, la plus récente en haut. Un clic sur une version la compare au texte en cours.
+- **Comparer deux versions entre elles** (par exemple « Passe 1 » et « Passe 2 ») : pendant une comparaison, choisissez une autre version à droite, dans le menu **Comparée à** ou avec le bouton **À droite** de l'historique.
+- **Enregistrer une version en un geste** : ⌥⌘S (Ctrl+Alt+S sur Windows et Linux) fige tout de suite l'état du document, avec la date pour nom.
 - **Liens plus sûrs** : un lien dans un document ne lance plus de programme (.exe, .app, script…) : Text Machine l'explique et vous laisse l'ouvrir vous-même. Les liens vers un autre ordinateur du réseau ne sont plus vérifiés tout seuls à l'ouverture du document.
 - **Plus de derniers mots perdus** : en fermant la fenêtre ou en quittant (⌘Q) juste après avoir tapé, Text Machine enregistre d'abord ce qui ne l'était pas encore. Et ce qu'on tape pendant un enregistrement n'est plus marqué « Enregistré » à tort : il part à l'enregistrement suivant.
 - **L'original est gardé** : la première fois que vous ouvrez un fichier (par exemple un document fait avec Word), Text Machine en garde une copie intacte dans les sauvegardes de sécurité, avant de l'enregistrer à sa façon. Fichier > Sauvegardes de sécurité… la montre en bas de la liste, « Original (avant Text Machine) ».
