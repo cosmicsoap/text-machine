@@ -373,6 +373,7 @@ pub fn run() {
             take_opened_files,
             sauvegardes::sauvegardes_dossier,
             sauvegardes::sauvegarder,
+            sauvegardes::sauvegarder_original,
             sauvegardes::lister_sauvegardes,
             sauvegardes::ouvrir_sauvegarde,
             versions::list_versions,

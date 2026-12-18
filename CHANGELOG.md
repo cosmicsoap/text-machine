@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 18 décembre 2026
+
+- **L'original est gardé** : la première fois que vous ouvrez un fichier (par exemple un document fait avec Word), Text Machine en garde une copie intacte dans les sauvegardes de sécurité, avant de l'enregistrer à sa façon. Fichier > Sauvegardes de sécurité… la montre en bas de la liste, « Original (avant Text Machine) ».
+
 ## 17 décembre 2026
 
 - **Fichiers Word abîmés** : un fichier .docx coupé ou mal formé (téléchargement interrompu, clé USB retirée trop tôt…) ne fige plus Text Machine et ne la ferme plus. Un message dit que le fichier est abîmé et propose d'ouvrir une sauvegarde. L'ouverture d'un gros fichier ne bloque plus la fenêtre.

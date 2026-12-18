@@ -137,6 +137,43 @@ pub fn backup(
     Ok(Some(dest))
 }
 
+/// Sous-dossier de la copie d'origine : le fichier tel qu'il était la
+/// première fois que Text Machine l'a ouvert, avant tout enregistrement.
+/// Un fichier fait avec Word ou LibreOffice peut contenir des choses que
+/// Text Machine ne sait pas garder : cette copie-là n'est jamais effacée.
+pub const ORIGINAL: &str = "original";
+
+/// Copie `path` tel quel dans le dossier « original » du document, s'il
+/// n'y en a pas déjà une. Renvoie la copie faite, ou None.
+pub fn backup_original(root: &Path, path: &str) -> Result<Option<PathBuf>, String> {
+    let src = Path::new(path);
+    let name = src.file_name().ok_or("Fichier sans nom")?;
+    if !src.is_file() {
+        return Ok(None);
+    }
+    let dir = document_dir(root, path);
+    let keep = dir.join(ORIGINAL);
+    let dest = keep.join(name);
+    if dest.exists() {
+        return Ok(None);
+    }
+    std::fs::create_dir_all(&keep).map_err(|e| e.to_string())?;
+    let _ = std::fs::write(
+        dir.join("origine.txt"),
+        format!("Sauvegardes de sécurité de Text Machine pour :\n{path}\n"),
+    );
+    let tmp = keep.join(".copie-en-cours");
+    std::fs::copy(src, &tmp).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &dest).map_err(|e| e.to_string())?;
+    if let (Some(stem), Some(parent)) = (src.file_stem(), src.parent()) {
+        let images = parent.join(format!("{}_images", stem.to_string_lossy()));
+        if images.is_dir() {
+            let _ = copy_dir(&images, &keep.join(images.file_name().unwrap()));
+        }
+    }
+    Ok(Some(dest))
+}
+
 fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)? {
@@ -195,8 +232,10 @@ pub fn list(root: &Path, path: &str) -> Vec<Backup> {
     let dir = document_dir(root, path);
     let mut days = days_in(&dir);
     days.sort();
+    // Les jours, du plus récent au plus ancien, puis la copie d'origine.
     days.into_iter()
         .rev()
+        .chain(std::iter::once(ORIGINAL.to_string()))
         .filter_map(|date| {
             let file = dir.join(&date).join(name);
             let size = std::fs::metadata(&file).ok()?.len();
@@ -242,6 +281,18 @@ pub async fn sauvegarder(
     let dir = root(&app, folder)?;
     Ok(backup(&dir, &path, &today, force.unwrap_or(false))?
         .map(|p| p.to_string_lossy().into_owned()))
+}
+
+/// Copie d'origine d'un fichier qu'on vient d'ouvrir (une seule fois par
+/// fichier). Pas `async` : elle passe avant tout enregistrement qui suit.
+#[tauri::command]
+pub fn sauvegarder_original(
+    app: AppHandle,
+    path: String,
+    folder: Option<String>,
+) -> Result<Option<String>, String> {
+    let dir = root(&app, folder)?;
+    Ok(backup_original(&dir, &path)?.map(|p| p.to_string_lossy().into_owned()))
 }
 
 #[tauri::command]
@@ -313,6 +364,17 @@ mod tests {
             ["2026-12-17", "2026-12-16"]
         );
         assert!(document_dir(&root, &p).join("origine.txt").exists());
+
+        // La copie d'origine : faite une seule fois, jamais remplacée, en
+        // dernier dans la liste, et jamais effacée par le ménage.
+        let original = backup_original(&root, &p).unwrap().unwrap();
+        assert!(std::fs::read_to_string(&original).unwrap().contains("deux fois"));
+        std::fs::write(&doc, "# Réécrit\n").unwrap();
+        assert!(backup_original(&root, &p).unwrap().is_none());
+        assert!(std::fs::read_to_string(&original).unwrap().contains("deux fois"));
+        assert_eq!(list(&root, &p).last().unwrap().date, ORIGINAL);
+        prune(&document_dir(&root, &p));
+        assert!(original.exists());
 
         // Un .docx abîmé ne remplace pas la copie du jour.
         let word = tmp.join("Lettre.docx");

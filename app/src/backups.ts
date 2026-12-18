@@ -40,6 +40,7 @@ export function today(now = new Date()) {
 
 /** « mercredi 17 décembre 2026 », « aujourd'hui », « hier ». */
 export function dayLabel(date: string, now = new Date()) {
+  if (date === "original") return "Original (avant Text Machine)";
   if (date === today(now)) return "Aujourd'hui";
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
@@ -112,6 +113,17 @@ export class Backups {
     if (!this.enabled) return;
     invoke("sauvegarder", { path, today: today(), folder: this.folder() }).catch((e) =>
       console.warn("Sauvegarde de sécurité :", e),
+    );
+  }
+
+  /**
+   * À l'ouverture d'un fichier : une copie de l'original, tel qu'il est
+   * avant que Text Machine ne l'enregistre (une seule fois par fichier).
+   */
+  afterOpen(path: string) {
+    if (!this.enabled) return;
+    invoke("sauvegarder_original", { path, folder: this.folder() }).catch((e) =>
+      console.warn("Copie d'origine :", e),
     );
   }
 
