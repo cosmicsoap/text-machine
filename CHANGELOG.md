@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 18 décembre 2026
 
+- **Guide et page du projet à jour** : la présentation du guide (« En bref ») et la page d'accueil du projet sur GitHub listent toutes les fonctionnalités actuelles (LibreOffice, Post-it, wiki, dictée, correcteur, statistiques, sauvegardes…), avec une nouvelle capture d'écran.
 - **Historique des versions**, comme dans Google Docs (arrivé avec un peu de retard) : **Fichier > Versions > Historique des versions** (⌥⇧⌘H) ouvre à droite la liste de vos versions, la plus récente en haut. Un clic sur une version la compare au texte en cours.
 - **Comparer deux versions entre elles** (par exemple « Passe 1 » et « Passe 2 ») : pendant une comparaison, choisissez une autre version à droite, dans le menu **Comparée à** ou avec le bouton **À droite** de l'historique.
 - **Enregistrer une version en un geste** : ⌥⌘S (Ctrl+Alt+S sur Windows et Linux) fige tout de suite l'état du document, avec la date pour nom.

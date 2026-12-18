@@ -83,7 +83,8 @@ text-machine/
 ├── CLAUDE.md                 Consignes pour Claude, qui écrit le code
 ├── Cargo.toml                Liste des crates Rust du projet (« l'espace de travail »)
 ├── docs/
-│   └── guide.md              Le guide intégré (Aide > Guide de Text Machine)
+│   ├── guide.md              Le guide intégré (Aide > Guide de Text Machine)
+│   └── apercu.png            La capture d'écran du README
 │
 ├── crates/                   LE CŒUR RUST, indépendant de toute interface
 │   ├── tm-model/             À quoi ressemble un document (paragraphes, titres, onglets, styles…)
@@ -338,7 +339,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Commentaires | `extensions/comments.ts`, `comments.ts` | `tm-io-docx/src/comments.rs` |
 | Notes de travail (jamais exportées) | `extensions/annotations.ts`, `main.ts` (« Notes de travail ») | `tm-model/src/annotations.rs` (retrait des notes), marque `Annotation` |
 | Mode suggestion | `extensions/suggestions.ts`, `main.ts` (« Mode suggestion ») | marques `Insertion`/`Deletion` |
-| Versions et comparaison | `compare.ts`, `diff.ts`, `extensions/diff-highlight.ts` | `src-tauri/src/versions.rs` |
+| Versions et comparaison | `compare.ts`, `diff.ts`, `extensions/diff-highlight.ts`, `main.ts` (« Historique des versions » : panneau de droite, ⌥⌘S) | `src-tauri/src/versions.rs` |
 | Sauvegardes de sécurité | `backups.ts`, `main.ts` (`writeFile`) | `src-tauri/src/sauvegardes.rs` |
 | Préparer la désinstallation | `uninstall.ts` | `src-tauri/src/nettoyage.rs` |
 | Rechercher / remplacer | `extensions/search.ts` (onglet affiché), `find-all.ts` (case « Tous les onglets » : liste des résultats, aperçu, remplacement onglet par onglet avec `tabs.updateHidden`) | — |
