@@ -221,21 +221,34 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
   const bottom = mmToPx(setup.margins.bottom);
   const usable = height - top - bottom;
   const root = view.dom as HTMLElement;
+
+  // Les espaces du calcul précédent sont cachés le temps de mesurer : le
+  // texte retrouve sa place naturelle (il a pu changer depuis). Rien n'est
+  // affiché entre-temps : tout se passe dans la même image.
+  //
+  // Attention : en cachant les espaces, le texte remonte, et le moteur web
+  // de Windows (et de Chrome) peut alors faire défiler la fenêtre tout seul
+  // pour garder sous les yeux ce qu'on lisait (« ancrage du défilement »).
+  // On note donc la position du défilement avant, on la remet après, et on
+  // ne mesure le haut du texte qu'une fois les espaces cachés : sinon,
+  // quand on a défilé, toutes les mesures étaient décalées et le texte se
+  // retrouvait à cheval sur deux pages.
+  const scrolled: { el: HTMLElement; top: number }[] = [];
+  for (let el = root.parentElement; el; el = el.parentElement) {
+    if (el.scrollTop !== 0) scrolled.push({ el, top: el.scrollTop });
+  }
+  const shown = [...root.querySelectorAll<HTMLElement>(".page-spacer")].map((el) => ({ el, display: el.style.display }));
+  for (const { el } of shown) el.style.display = "none";
   // Avec le zoom, les mesures à l'écran sont agrandies : on les ramène en
   // pixels de la page.
   const rootRect = root.getBoundingClientRect();
   const scale = rootRect.width > 0 ? rootRect.width / width : 1;
   const rootTop = rootRect.top / scale + top;
-
-  // Les espaces du calcul précédent sont cachés le temps de mesurer : le
-  // texte retrouve sa place naturelle (il a pu changer depuis). Rien n'est
-  // affiché entre-temps : tout se passe dans la même image.
-  const shown = [...root.querySelectorAll<HTMLElement>(".page-spacer")].map((el) => ({ el, display: el.style.display }));
-  for (const { el } of shown) el.style.display = "none";
   try {
     return measure();
   } finally {
     for (const { el, display } of shown) el.style.display = display;
+    for (const { el, top } of scrolled) if (el.scrollTop !== top) el.scrollTop = top;
   }
 
   function measure(): Layout {
