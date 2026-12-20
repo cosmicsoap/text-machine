@@ -1958,6 +1958,27 @@ async function newFile() {
 }
 
 /**
+ * Fichier > Fermer (⌘W) : enregistre le document et le referme. Une seule
+ * fenêtre : il laisse la place à une page vide, comme « Nouveau document ».
+ * Un document sans nom qui contient du texte : on propose de l'enregistrer
+ * (« Ne pas enregistrer » le jette).
+ */
+async function closeDocument() {
+  // Le guide ouvert : on le referme, et on retrouve son document.
+  if (guide) return closeGuide();
+  if (!currentPath && !hasText()) return; // déjà rien d'ouvert
+  await newFile();
+}
+
+/**
+ * Fichier > Quitter (⌘Q) : comme fermer la fenêtre, Text Machine enregistre
+ * d'abord ce qui ne l'était pas (voir l'écoute de « before-close »).
+ */
+function quitApp() {
+  void invoke("quitter").catch(() => {});
+}
+
+/**
  * Ouvre une sauvegarde de sécurité comme un nouveau document sans nom : le
  * document d'origine n'est pas touché, on garde la copie avec « Enregistrer
  * sous… » (ou on recopie le passage voulu).
@@ -2410,6 +2431,9 @@ setupMenubar($("#menubar"), [
       { label: t("Dossier d'enregistrement…"), action: openFolderDialog },
       { label: t("Mise en page…"), action: openPageDialog },
       { label: t("Imprimer…"), shortcut: wiki?.folder ? undefined : "⌘P", action: printDocument },
+      SEP,
+      { label: t("Fermer"), shortcut: "⌘W", action: closeDocument },
+      { label: t("Quitter {0}", "Text Machine"), shortcut: "⌘Q", action: quitApp },
     ],
   },
   {
@@ -3134,6 +3158,13 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "n" && !event.shiftKey) {
     event.preventDefault();
     newFile();
+  } else if (key === "w" && !event.shiftKey) {
+    // Sur Mac, ⌘W et ⌘Q passent par le menu du haut (voir src-tauri/src/lib.rs).
+    event.preventDefault();
+    void closeDocument();
+  } else if (key === "q" && !event.shiftKey) {
+    event.preventDefault();
+    quitApp();
   } else if (key === "o" && event.shiftKey) {
     event.preventDefault();
     setPanelVisible(sidePanel.hidden);
@@ -3965,6 +3996,7 @@ void invoke("traduire_menu", {
     hide_others: t("Masquer les autres"),
     quit: t("Quitter {0}"),
     file: t("Fichier"),
+    close: t("Fermer"),
     close_window: t("Fermer la fenêtre"),
     edit: t("Édition"),
     undo: t("Annuler"),
@@ -3981,6 +4013,8 @@ void invoke("traduire_menu", {
   },
 }).catch(() => {});
 void listen("open-files", () => openRequestedFiles()).catch(() => {});
+// Mac : Fichier > Fermer (⌘W) du menu du haut.
+void listen("menu-close-document", () => closeDocument()).catch(() => {});
 // Fermeture de la fenêtre ou ⌘Q : Text Machine attend qu'on ait enregistré
 // les dernières modifications (voir `request_close` dans src-tauri/src/lib.rs).
 void listen("before-close", async () => {

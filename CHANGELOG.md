@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 20 décembre 2026
 
+- **Fermer et Quitter** : le menu **Fichier** a enfin **Fermer** (⌘W, Ctrl+W sous Windows et Linux), qui enregistre le document et le referme pour laisser une page vide, et **Quitter Text Machine** (⌘Q, Ctrl+Q). Un document sans nom qui contient du texte : Text Machine propose d'abord de l'enregistrer. En quittant, rien n'est perdu : le brouillon sans nom est rouvert au lancement suivant.
 - **Text Machine parle plusieurs langues** : **Affichage > Langue** propose le français, l'anglais, l'espagnol, l'allemand, l'italien, le portugais (Brésil), le russe, le chinois simplifié et le japonais. Par défaut, Text Machine prend la langue de votre ordinateur (l'anglais si elle n'est pas dans la liste). Les menus, les boutons, les fenêtres et les messages changent ; vos documents, eux, ne sont jamais traduits. Le changement se fait au redémarrage, que Text Machine propose tout de suite (le document est enregistré avant). Sur Mac, le menu du haut (Text Machine, Édition, Fenêtre…) suit aussi la langue. Ce guide reste en français pour l'instant.
 
 ## 18 décembre 2026
