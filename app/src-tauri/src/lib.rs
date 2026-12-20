@@ -369,6 +369,15 @@ fn request_close(app: &AppHandle) -> bool {
     true
 }
 
+/// Fichier > Quitter (et Ctrl+Q sous Windows et Linux) : comme fermer la
+/// fenêtre, on laisse d'abord l'éditeur enregistrer.
+#[tauri::command]
+fn quitter(app: AppHandle) {
+    if !request_close(&app) {
+        app.exit(0);
+    }
+}
+
 /// L'éditeur a tout enregistré : on quitte pour de bon.
 #[tauri::command]
 fn close_now(app: AppHandle) {
@@ -377,7 +386,9 @@ fn close_now(app: AppHandle) {
 }
 
 /// Sur Mac : le menu habituel de Tauri, mais « Quitter » (⌘Q) passe par
-/// `request_close` au lieu d'arrêter l'application d'un coup.
+/// `request_close` au lieu d'arrêter l'application d'un coup, et
+/// « Fichier > Fermer » (⌘W) ferme le document (l'éditeur le fait, comme
+/// Fichier > Fermer de son propre menu), pas la fenêtre.
 ///
 /// `textes` donne les libellés dans la langue de l'interface (envoyés par
 /// l'éditeur, voir `traduire_menu`) ; sans eux, le menu est en anglais.
@@ -419,7 +430,7 @@ fn mac_menu(
                 app,
                 l("file", "File"),
                 true,
-                &[&PredefinedMenuItem::close_window(app, Some(l("close_window", "Close Window").as_str()))?],
+                &[&MenuItem::with_id(app, "fermer", l("close", "Close"), true, Some("CmdOrCtrl+W"))?],
             )?,
             &Submenu::with_items(
                 app,
@@ -449,7 +460,8 @@ fn mac_menu(
                     &PredefinedMenuItem::minimize(app, Some(l("minimize", "Minimize").as_str()))?,
                     &PredefinedMenuItem::maximize(app, Some(l("maximize", "Zoom").as_str()))?,
                     &sep()?,
-                    &PredefinedMenuItem::close_window(app, Some(l("close_window", "Close Window").as_str()))?,
+                    // Sans raccourci : ⌘W ferme le document (menu Fichier).
+                    &MenuItem::with_id(app, "fermer_fenetre", l("close_window", "Close Window"), true, None::<&str>)?,
                 ],
             )?,
         ],
@@ -545,8 +557,22 @@ pub fn run() {
             Ok(())
         })
         .on_menu_event(|app, event| {
-            if event.id() == "quitter" && !request_close(app) {
-                app.exit(0);
+            match event.id().0.as_str() {
+                "quitter" => {
+                    if !request_close(app) {
+                        app.exit(0);
+                    }
+                }
+                "fermer" => {
+                    let _ = app.emit("menu-close-document", ());
+                }
+                "fermer_fenetre" => {
+                    // Passe par `CloseRequested` : on enregistre avant.
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.close();
+                    }
+                }
+                _ => {}
             }
         })
         .on_window_event(|window, event| {
@@ -586,6 +612,7 @@ pub fn run() {
             export_pdf_typst,
             take_opened_files,
             close_now,
+            quitter,
             sauvegardes::sauvegardes_dossier,
             sauvegardes::sauvegarder,
             sauvegardes::sauvegarder_original,

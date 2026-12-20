@@ -300,7 +300,7 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Enregistrement automatique
 
-Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon** et rouvert au lancement suivant ; au lancement, l'application rouvre le dernier document. **Fichier > Fichiers récents** liste les derniers ouverts.
+Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon** et rouvert au lancement suivant ; au lancement, l'application rouvre le dernier document. **Fichier > Fichiers récents** liste les derniers ouverts. **Fichier > Fermer** (⌘W) referme le document (enregistré) et laisse une page vide ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
 
 ## Formats
 
