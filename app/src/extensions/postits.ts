@@ -14,18 +14,20 @@ import { Extension, Node, mergeAttributes, type Editor, type JSONContent } from 
 import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
+import { t } from "../i18n";
+
 /** Longueur maximale d'un post-it (même nombre que `MAX_POSTIT_CHARS` en Rust). */
 export const MAX_POSTIT_CHARS = 200;
 
 /** Les couleurs possibles. La première est celle des nouveaux post-it. */
 export const POSTIT_COLORS = [
-  { name: "jaune", label: "Jaune", hex: "#fff475" },
-  { name: "orange", label: "Orange", hex: "#fbbc04" },
-  { name: "rose", label: "Rose", hex: "#fdcfe8" },
-  { name: "vert", label: "Vert", hex: "#ccff90" },
-  { name: "bleu", label: "Bleu", hex: "#aecbfa" },
-  { name: "violet", label: "Violet", hex: "#d7aefb" },
-  { name: "gris", label: "Gris", hex: "#e8eaed" },
+  { name: "jaune", label: t("Jaune"), hex: "#fff475" },
+  { name: "orange", label: t("Orange"), hex: "#fbbc04" },
+  { name: "rose", label: t("Rose"), hex: "#fdcfe8" },
+  { name: "vert", label: t("Vert"), hex: "#ccff90" },
+  { name: "bleu", label: t("Bleu"), hex: "#aecbfa" },
+  { name: "violet", label: t("Violet"), hex: "#d7aefb" },
+  { name: "gris", label: t("Gris"), hex: "#e8eaed" },
 ] as const;
 
 const colorHex = (name: string) => (POSTIT_COLORS.find((c) => c.name === name) ?? POSTIT_COLORS[0]).hex;
@@ -161,13 +163,13 @@ export const PostitBoard = Node.create({
       const add = document.createElement("button");
       add.type = "button";
       add.className = "postit-add";
-      add.textContent = "+ Ajouter un post-it";
-      add.title = "Ajouter un post-it (⌘↩ dans un post-it)";
+      add.textContent = t("+ Ajouter un post-it");
+      add.title = t("Ajouter un post-it (⌘↩ dans un post-it)");
       add.addEventListener("mousedown", (e) => e.preventDefault());
       add.addEventListener("click", () => addPostit(editor));
       const hint = document.createElement("span");
       hint.className = "postit-hint";
-      hint.textContent = `${MAX_POSTIT_CHARS} signes au plus par post-it · glissez ⠿ pour les ranger`;
+      hint.textContent = t("{0} signes au plus par post-it · glissez ⠿ pour les ranger", MAX_POSTIT_CHARS);
       footer.append(add, hint);
       dom.append(grid, footer);
       const sync = () => {
@@ -259,7 +261,7 @@ export const Postit = Node.create({
       const handle = document.createElement("span");
       handle.className = "postit-handle";
       handle.textContent = "⠿";
-      handle.title = "Glisser pour déplacer";
+      handle.title = t("Glisser pour déplacer");
       handle.draggable = true;
       const colors = document.createElement("span");
       colors.className = "postit-colors";
@@ -282,7 +284,7 @@ export const Postit = Node.create({
       remove.type = "button";
       remove.className = "postit-remove";
       remove.textContent = "×";
-      remove.title = "Supprimer ce post-it";
+      remove.title = t("Supprimer ce post-it");
       remove.addEventListener("mousedown", (e) => e.preventDefault());
       remove.addEventListener("click", () => {
         const pos = getPos();

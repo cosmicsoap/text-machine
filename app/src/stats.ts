@@ -10,6 +10,8 @@
 
 import { dayKey } from "./goals";
 
+import { t, tp, LOCALE } from "./i18n";
+
 export interface WritingStats {
   /** Jours d'écriture d'affilée, jusqu'à aujourd'hui (ou hier). */
   streak: number;
@@ -84,18 +86,19 @@ export function computeStats(
 /** « 34 min », « 1 h 05 », « moins d'une minute ». */
 export function durationLabel(ms: number): string {
   const minutes = Math.round(ms / 60000);
-  if (minutes < 1) return ms > 0 ? "< 1 min" : "0 min";
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1) return ms > 0 ? t("< 1 min") : t("{0} min", 0);
+  if (minutes < 60) return t("{0} min", minutes);
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return `${h} h ${String(m).padStart(2, "0")}`;
+  return t("{0} h {1}", h, String(m).padStart(2, "0"));
 }
 
-const n = (v: number) => v.toLocaleString("fr-FR");
-const days = (v: number) => `${n(v)} jour${v > 1 ? "s" : ""}`;
+const n = (v: number) => v.toLocaleString(LOCALE);
+const days = (v: number) => tp(v, "{0} jour", "{0} jours", n(v));
+const wordCount = (v: number) => tp(v, "{0} mot", "{0} mots", n(v));
 
 function dateLabel(day: string, opts: Intl.DateTimeFormatOptions) {
-  const text = new Date(`${day}T12:00:00`).toLocaleDateString("fr-FR", opts);
+  const text = new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, opts);
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -150,14 +153,14 @@ export class StatsView {
     const tile = (value: string, label: string, detail = "") =>
       `<div class="stats-tile"><span class="stats-value">${value}</span><span class="stats-label">${label}</span>${detail ? `<span class="stats-detail">${detail}</span>` : ""}</div>`;
     document.querySelector("#stats-tiles")!.innerHTML = [
-      tile(n(s.today.words), "mots aujourd'hui", durationLabel(s.today.time)),
-      tile(days(s.streak), "de série", s.streak && !s.todayCounted ? "écrivez aujourd'hui pour la continuer" : `record : ${days(s.bestStreak)}`),
-      tile(n(s.week.words), "mots en 7 jours", durationLabel(s.week.time)),
-      tile(n(s.month.words), "mots en 30 jours", durationLabel(s.month.time)),
+      tile(n(s.today.words), t("mots aujourd'hui"), durationLabel(s.today.time)),
+      tile(days(s.streak), t("de série"), s.streak && !s.todayCounted ? t("écrivez aujourd'hui pour la continuer") : t("record : {0}", days(s.bestStreak))),
+      tile(n(s.week.words), t("mots en 7 jours"), durationLabel(s.week.time)),
+      tile(n(s.month.words), t("mots en 30 jours"), durationLabel(s.month.time)),
     ].join("");
     document.querySelector("#stats-rule")!.textContent = goal
-      ? `Un jour compte dans la série quand l'objectif du jour (${n(goal)} mots) est atteint.`
-      : "Un jour compte dans la série dès que vous avez écrit. Avec un objectif du jour (Outils > Objectifs d'écriture), il faut l'atteindre.";
+      ? t("Un jour compte dans la série quand l'objectif du jour ({0} mots) est atteint.", n(goal))
+      : t("Un jour compte dans la série dès que vous avez écrit. Avec un objectif du jour (Outils > Objectifs d'écriture), il faut l'atteindre.");
 
     // 30 derniers jours : une colonne par jour.
     const last30 = Array.from({ length: 30 }, (_, i) => shift(today, i - 29));
@@ -169,23 +172,23 @@ export class StatsView {
     const bars = last30
       .map((day) => {
         const w = Math.max(0, words[day] ?? 0);
-        const t = time[day] ?? 0;
+        const spent = time[day] ?? 0;
         const tip =
-          `${dateLabel(day, { weekday: "long", day: "numeric", month: "long" })} : ${n(w)} mots, ${durationLabel(t)}` +
-          (goal > 0 ? (w >= goal ? " (objectif atteint)" : ` (objectif : ${n(goal)})`) : "");
+          t("{0} : {1}, {2}", dateLabel(day, { weekday: "long", day: "numeric", month: "long" }), wordCount(w), durationLabel(spent)) +
+          (goal > 0 ? (w >= goal ? t(" (objectif atteint)") : t(" (objectif : {0})", n(goal))) : "");
         const reached = goal > 0 && w >= goal;
         const label = new Date(`${day}T12:00:00`).getDate();
         return `<div class="stats-col${reached ? " done" : ""}" data-tip="${tip}"><span class="stats-bar" style="height:${w ? Math.max(2, (w / max) * 100) : 0}%"></span><span class="stats-col-label">${label % 5 === 0 || day === today ? label : ""}</span></div>`;
       })
       .join("");
     const chart = document.querySelector<HTMLElement>("#stats-chart")!;
-    chart.innerHTML = bars + `<span class="stats-scale">${n(top)} mots</span>`;
+    chart.innerHTML = bars + `<span class="stats-scale">${wordCount(top)}</span>`;
     chart.querySelector<HTMLElement>(".stats-scale")!.style.bottom = `${(top / max) * 100}%`;
     if (goal > 0) {
       const line = document.createElement("div");
       line.className = "stats-goal";
       line.style.bottom = `${Math.min(1, goal / max) * 100}%`;
-      line.title = `Objectif du jour : ${n(goal)} mots`;
+      line.title = t("Objectif du jour : {0} mots", n(goal));
       chart.append(line);
     }
 
@@ -205,13 +208,13 @@ export class StatsView {
     for (let day = start; day <= today; day = shift(day, 1)) {
       const w = Math.max(0, words[day] ?? 0);
       cells.push(
-        `<span class="stats-cell l${level(w)}" data-tip="${dateLabel(day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} : ${n(w)} mots, ${durationLabel(time[day] ?? 0)}"></span>`,
+        `<span class="stats-cell l${level(w)}" data-tip="${t("{0} : {1}, {2}", dateLabel(day, { weekday: "short", day: "numeric", month: "short", year: "numeric" }), wordCount(w), durationLabel(time[day] ?? 0))}"></span>`,
       );
     }
     document.querySelector("#stats-calendar")!.innerHTML = cells.join("");
 
     document.querySelector("#stats-total")!.textContent = s.total.words
-      ? `Depuis le début : ${n(s.total.words)} mots en ${days(s.total.days)} d'écriture, ${durationLabel(s.total.time)} passées à écrire.`
-      : "Les statistiques se rempliront dès que vous écrirez.";
+      ? t("Depuis le début : {0} mots en {1} d'écriture, {2} passées à écrire.", n(s.total.words), days(s.total.days), durationLabel(s.total.time))
+      : t("Les statistiques se rempliront dès que vous écrirez.");
   }
 }

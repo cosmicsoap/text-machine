@@ -14,6 +14,8 @@ import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/st
 import { findMatches, searchKey, type Match } from "./extensions/search";
 import type { TabTree } from "./tabs";
 
+import { t, tp, num } from "./i18n";
+
 /** Un résultat : où il est, et le texte autour. */
 interface Hit extends Match {
   tabId: string;
@@ -124,7 +126,7 @@ export class FindAll {
     if (!this.hits.length) {
       const none = document.createElement("p");
       none.className = "find-results-empty";
-      none.textContent = "Aucun résultat dans les onglets.";
+      none.textContent = t("Aucun résultat dans les onglets.");
       this.box.append(none);
       return;
     }
@@ -147,13 +149,13 @@ export class FindAll {
       check.type = "checkbox";
       check.checked = !this.skipped.has(this.key(hit));
       check.dataset.hit = this.key(hit);
-      check.title = "Remplacer celui-ci";
+      check.title = t("Remplacer celui-ci");
       const text = document.createElement("button");
       text.type = "button";
       text.className = "find-result-text";
       text.dataset.tab = hit.tabId;
       text.dataset.index = String(hit.index);
-      text.title = "Aller à ce passage";
+      text.title = t("Aller à ce passage");
       text.append(hit.before);
       // Avec un remplacement : l'ancien texte barré, suivi du nouveau.
       const found = document.createElement(replacement ? "del" : "mark");
@@ -171,7 +173,7 @@ export class FindAll {
     if (this.hits.length > MAX_SHOWN) {
       const more = document.createElement("p");
       more.className = "find-results-empty";
-      more.textContent = `… et ${this.hits.length - MAX_SHOWN} autres.`;
+      more.textContent = t("… et {0} autres.", this.hits.length - MAX_SHOWN);
       list.append(more);
     }
     const footer = document.createElement("div");
@@ -186,13 +188,14 @@ export class FindAll {
     const tabs = new Set(this.hits.map((h) => h.tabId)).size;
     const chosen = this.hits.filter((h) => !this.skipped.has(this.key(h))).length;
     const summary = document.createElement("span");
-    summary.textContent = `${this.hits.length} résultat${this.hits.length > 1 ? "s" : ""} dans ${tabs} onglet${tabs > 1 ? "s" : ""}`;
+    summary.textContent =
+      tp(this.hits.length, "{0} résultat", "{0} résultats", num(this.hits.length)) + " " + tp(tabs, "dans {0} onglet", "dans {0} onglets", num(tabs));
     const button = document.createElement("button");
     button.type = "button";
     button.className = "primary";
     button.dataset.findAll = "replace";
     button.disabled = chosen === 0;
-    button.textContent = `Remplacer ${chosen === this.hits.length ? "tout" : `les ${chosen} cochés`}`;
+    button.textContent = chosen === this.hits.length ? t("Remplacer tout") : tp(chosen, "Remplacer le {0} coché", "Remplacer les {0} cochés", num(chosen));
     footer.replaceChildren(summary, button);
   }
 

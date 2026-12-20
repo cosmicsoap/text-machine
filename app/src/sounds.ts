@@ -14,6 +14,8 @@
 // (sonnette au retour à la ligne), « tm.soundsVolume » (0 à 1).
 // Désactivé par défaut.
 
+import { t } from "./i18n";
+
 // --- Lecture --------------------------------------------------------------
 
 const KEY = "tm.sounds";
@@ -21,9 +23,9 @@ const BELL_KEY = "tm.soundsBell";
 const VOLUME_KEY = "tm.soundsVolume";
 
 export const VOLUME_LEVELS: [number, string][] = [
-  [0.25, "Faible"],
-  [0.5, "Moyen"],
-  [1, "Fort"],
+  [0.25, t("Faible")],
+  [0.5, t("Moyen")],
+  [1, t("Fort")],
 ];
 
 function read(key: string, fallback: string) {

@@ -19,8 +19,10 @@ import { ICONS } from "./icons";
 import { popup, type MenuItem } from "./menus";
 import { shortcutLabel } from "./platform";
 
+import { t, LOCALE } from "./i18n";
+
 const GAP = 10;
-const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const DATE_FORMAT = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const COLORS = ["#1d6b63", "#0b57d0", "#8e44ad", "#c0392b", "#d35400", "#2e7d32", "#ad1457", "#5d4037"];
 
 function avatar(name: string): HTMLElement {
@@ -59,7 +61,7 @@ function inputBox(placeholder: string, okLabel: string, value: string, onOk: (te
   area.value = value;
   const buttons = document.createElement("div");
   buttons.className = "comment-buttons";
-  const cancel = button("comment-cancel", "Annuler (Échap)", undefined, "Annuler");
+  const cancel = button("comment-cancel", t("Annuler (Échap)"), undefined, t("Annuler"));
   const ok = button("comment-ok", `${okLabel} (${shortcutLabel("⌘↩")})`, undefined, okLabel);
   buttons.append(cancel, ok);
   const sync = () => {
@@ -120,8 +122,8 @@ export class CommentsView {
   ) {
     this.rail = document.createElement("div");
     this.rail.className = "comment-rail";
-    this.rail.setAttribute("aria-label", "Commentaires");
-    this.addButton = button("comment-add", `Ajouter un commentaire (${shortcutLabel("⌥⌘M")})`, "commentAdd");
+    this.rail.setAttribute("aria-label", t("Commentaires"));
+    this.addButton = button("comment-add", t("Ajouter un commentaire ({0})", shortcutLabel("⌥⌘M")), "commentAdd");
     this.addButton.hidden = true;
     this.addButton.addEventListener("mousedown", (e) => e.preventDefault());
     this.addButton.addEventListener("click", () => this.start());
@@ -364,7 +366,7 @@ export class CommentsView {
     who.className = "comment-who";
     const n = document.createElement("span");
     n.className = "comment-author";
-    n.textContent = name || "Anonyme";
+    n.textContent = name || t("Anonyme");
     const d = document.createElement("span");
     d.className = "comment-date";
     d.textContent = formatDate(date);
@@ -384,8 +386,8 @@ export class CommentsView {
     const card = document.createElement("div");
     card.className = "comment-card active composer";
     const { box } = inputBox(
-      "Commentaire",
-      "Commenter",
+      t("Commentaire"),
+      t("Commenter"),
       "",
       (text) => this.submitComposer(text),
       () => this.cancelComposer(),
@@ -395,65 +397,65 @@ export class CommentsView {
     return card;
   }
 
-  private renderCard(t: CommentThread, active: boolean) {
+  private renderCard(th: CommentThread, active: boolean) {
     const card = document.createElement("div");
     card.className = "comment-card";
     card.classList.toggle("active", active);
-    card.classList.toggle("resolved", t.resolved);
-    card.dataset.id = t.id;
+    card.classList.toggle("resolved", th.resolved);
+    card.dataset.id = th.id;
 
-    const resolve = t.resolved
-      ? button("comment-icon reopen", "Rouvrir la discussion", undefined, "Rouvrir")
-      : button("comment-icon", "Marquer comme résolu et masquer", "check");
+    const resolve = th.resolved
+      ? button("comment-icon reopen", t("Rouvrir la discussion"), undefined, t("Rouvrir"))
+      : button("comment-icon", t("Marquer comme résolu et masquer"), "check");
     resolve.addEventListener("click", (e) => {
       e.stopPropagation();
-      this.resolve(t.id, !t.resolved);
+      this.resolve(th.id, !th.resolved);
     });
-    const more = button("comment-icon", "Plus d'options", "more");
+    const more = button("comment-icon", t("Plus d'options"), "more");
     more.addEventListener("click", (e) => {
       e.stopPropagation();
-      popup(more, this.menu(t.id, null), { align: "right" });
+      popup(more, this.menu(th.id, null), { align: "right" });
     });
-    card.append(this.header(t.author, t.date, [resolve, more]));
+    card.append(this.header(th.author, th.date, [resolve, more]));
 
-    if (this.editing === t.id) card.append(this.editBox(t.id, null, t.text));
-    else card.append(this.body(t.text));
+    if (this.editing === th.id) card.append(this.editBox(th.id, null, th.text));
+    else card.append(this.body(th.text));
 
-    t.replies.forEach((r, i) => {
+    th.replies.forEach((r, i) => {
       const reply = document.createElement("div");
       reply.className = "comment-reply";
-      const rmore = button("comment-icon", "Plus d'options", "more");
+      const rmore = button("comment-icon", t("Plus d'options"), "more");
       rmore.addEventListener("click", (e) => {
         e.stopPropagation();
-        popup(rmore, this.menu(t.id, i), { align: "right" });
+        popup(rmore, this.menu(th.id, i), { align: "right" });
       });
       reply.append(this.header(r.author, r.date, [rmore]));
-      if (this.editing === `${t.id}:${i}`) reply.append(this.editBox(t.id, i, r.text));
+      if (this.editing === `${th.id}:${i}`) reply.append(this.editBox(th.id, i, r.text));
       else reply.append(this.body(r.text));
       card.append(reply);
     });
 
-    if (!t.resolved && this.editing === null) {
+    if (!th.resolved && this.editing === null) {
       const { box, area } = inputBox(
-        "Répondre",
-        "Répondre",
-        this.replying.get(t.id) ?? "",
+        t("Répondre"),
+        t("Répondre"),
+        this.replying.get(th.id) ?? "",
         (text) => {
-          this.replying.delete(t.id);
-          this.update(t.id, (x) => ({
+          this.replying.delete(th.id);
+          this.update(th.id, (x) => ({
             ...x,
             replies: [...x.replies, { author: this.options.author(), date: new Date().toISOString(), text }],
           }));
         },
         () => {
-          this.replying.delete(t.id);
+          this.replying.delete(th.id);
           area.value = "";
           area.blur();
           this.setActive(null);
         },
         false,
       );
-      area.addEventListener("input", () => this.replying.set(t.id, area.value));
+      area.addEventListener("input", () => this.replying.set(th.id, area.value));
       box.classList.add("reply-box");
       card.append(box);
     }
@@ -461,15 +463,15 @@ export class CommentsView {
     // Un clic sur la carte la met en avant (et son texte dans la page).
     card.addEventListener("mousedown", (e) => {
       e.stopPropagation();
-      if (this.active !== t.id) this.setActive(t.id);
+      if (this.active !== th.id) this.setActive(th.id);
     });
     return card;
   }
 
   private editBox(id: string, reply: number | null, value: string) {
     const { box } = inputBox(
-      "Commentaire",
-      "Enregistrer",
+      t("Commentaire"),
+      t("Enregistrer"),
       value,
       (text) => {
         this.editing = null;
@@ -491,7 +493,7 @@ export class CommentsView {
   private menu(id: string, reply: number | null): MenuItem[] {
     return [
       {
-        label: "Modifier",
+        label: t("Modifier"),
         action: () => {
           this.editing = reply === null ? id : `${id}:${reply}`;
           this.setActive(id);
@@ -499,7 +501,7 @@ export class CommentsView {
         },
       },
       {
-        label: reply === null ? "Supprimer la discussion" : "Supprimer la réponse",
+        label: reply === null ? t("Supprimer la discussion") : t("Supprimer la réponse"),
         action: () =>
           this.update(id, (t) => {
             if (reply === null) return null;

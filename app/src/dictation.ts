@@ -15,6 +15,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { shortcutLabel } from "./platform";
 
+import { t, LOCALE, tMessage } from "./i18n";
+
 export const DICTATION_SHORTCUT = "⌥⌘P";
 
 interface State {
@@ -42,7 +44,7 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)
 
 /** « 512 Mo », « 1,2 Go ». */
 function size(bytes: number) {
-  if (bytes >= 1e9) return `${(bytes / 1e9).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Go`;
+  if (bytes >= 1e9) return `${(bytes / 1e9).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} Go`;
   return `${Math.max(1, Math.round(bytes / 1e6))} Mo`;
 }
 
@@ -69,7 +71,7 @@ export class Dictation {
     void listen<number>("dictee-niveau", (e) => {
       $("#dictation-level").style.width = `${Math.round(Math.min(1, e.payload * 3) * 100)}%`;
     });
-    void listen<string>("dictee-erreur", (e) => this.fail(`Dictée : ${e.payload}`));
+    void listen<string>("dictee-erreur", (e) => this.fail(t("Dictée : {0}", tMessage(e.payload))));
     void listen<Progress>("dictee-progression", (e) => this.showProgress(e.payload));
 
     $("#dictation-stop").addEventListener("click", () => this.stop());
@@ -110,7 +112,7 @@ export class Dictation {
       await invoke("dictee_demarrer");
     } catch (e) {
       this.setPhase("arret");
-      this.fail(`Dictée : ${e}`);
+      this.fail(t("Dictée : {0}", tMessage(e)));
     }
   }
 
@@ -135,11 +137,11 @@ export class Dictation {
     this.bar.dataset.phase = phase;
     $("#dictation-label").textContent =
       phase === "chargement"
-        ? "Préparation de la dictée…"
+        ? t("Préparation de la dictée…")
         : phase === "fin"
-          ? "Fin de la dictée…"
-          : "Dictée en cours : parlez, le texte s'écrit après chaque pause";
-    $("#dictation-stop").title = `Arrêter la dictée (${shortcutLabel(DICTATION_SHORTCUT)})`;
+          ? t("Fin de la dictée…")
+          : t("Dictée en cours : parlez, le texte s'écrit après chaque pause");
+    $("#dictation-stop").title = t("Arrêter la dictée ({0})", shortcutLabel(DICTATION_SHORTCUT));
     if (!on) $("#dictation-level").style.width = "0";
     this.onChange();
   }
@@ -207,21 +209,21 @@ export class Dictation {
     startBtn.hidden = installing || !s?.installe;
     $("#dictation-vocab").hidden = !s?.installe || installing;
     if (!s) {
-      status.textContent = "La dictée n'est pas disponible.";
+      status.textContent = t("La dictée n'est pas disponible.");
     } else if (!s.disponible) {
-      status.textContent = "La dictée n'est pas disponible sur ce type d'ordinateur.";
+      status.textContent = t("La dictée n'est pas disponible sur ce type d'ordinateur.");
     } else if (installing) {
-      status.textContent = "Installation de la dictée… Vous pouvez continuer à écrire pendant ce temps.";
+      status.textContent = t("Installation de la dictée… Vous pouvez continuer à écrire pendant ce temps.");
     } else if (s.installe) {
-      status.textContent = `La dictée est installée (${size(s.taille)} sur le disque). Raccourci : ${shortcutLabel(DICTATION_SHORTCUT)}.`;
+      status.textContent = t("La dictée est installée ({0} sur le disque). Raccourci : {1}.", size(s.taille), shortcutLabel(DICTATION_SHORTCUT));
     } else {
-      status.textContent = `La dictée n'est pas encore installée. Il faut télécharger une fois environ ${size(s.a_telecharger)} (moteur et modèle de reconnaissance) ; ensuite, elle marche sans Internet.`;
+      status.textContent = t("La dictée n'est pas encore installée. Il faut télécharger une fois environ {0} (moteur et modèle de reconnaissance) ; ensuite, elle marche sans Internet.", size(s.a_telecharger));
     }
     if (progress) {
       bar.max = progress.total || 1;
       bar.value = progress.fait;
       const pct = progress.total ? Math.floor((progress.fait / progress.total) * 100) : 0;
-      step.textContent = `${progress.etape} ${pct} % (${size(progress.fait)} sur ${size(progress.total)})`;
+      step.textContent = t("{0} {1} % ({2} sur {3})", tMessage(progress.etape), pct, size(progress.fait), size(progress.total));
     } else if (!installing) {
       step.textContent = "";
     }
@@ -233,12 +235,12 @@ export class Dictation {
 
   private async install() {
     if (this.state) this.state.installation_en_cours = true;
-    this.renderSettings({ etape: "Connexion…", fait: 0, total: this.state?.a_telecharger ?? 0 });
+    this.renderSettings({ etape: t("Connexion…"), fait: 0, total: this.state?.a_telecharger ?? 0 });
     try {
       await invoke("dictee_installer");
-      this.notify("La dictée est installée : cliquez sur le micro ou appuyez sur " + shortcutLabel(DICTATION_SHORTCUT));
+      this.notify(t("La dictée est installée : cliquez sur le micro ou appuyez sur ") + shortcutLabel(DICTATION_SHORTCUT));
     } catch (e) {
-      if (String(e) !== "annulé") this.fail(`Dictée : ${e}`);
+      if (String(e) !== "annulé") this.fail(t("Dictée : {0}", tMessage(e)));
     }
     await this.refresh();
     if (this.state?.installe) await this.loadVocabulary();
@@ -247,9 +249,9 @@ export class Dictation {
   private async uninstall() {
     try {
       await invoke("dictee_desinstaller");
-      this.notify("La dictée a été désinstallée.");
+      this.notify(t("La dictée a été désinstallée."));
     } catch (e) {
-      this.fail(`Dictée : ${e}`);
+      this.fail(t("Dictée : {0}", tMessage(e)));
     }
     await this.refresh();
   }
@@ -311,7 +313,7 @@ export class Dictation {
       await invoke("dictee_enregistrer_vocabulaire", { vocabulaire: v });
       this.vocabularyLoaded = JSON.stringify(v);
     } catch (e) {
-      this.fail(`Dictée : ${e}`);
+      this.fail(t("Dictée : {0}", tMessage(e)));
     }
   }
 }

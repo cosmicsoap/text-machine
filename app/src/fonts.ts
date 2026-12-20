@@ -13,6 +13,8 @@ import { ask, open } from "@tauri-apps/plugin-dialog";
 import { closeMenus } from "./menus";
 import { DEFAULT_FONT, cssFamily, faceName } from "./stylesheet";
 
+import { t, LOCALE, tMessage } from "./i18n";
+
 interface ImportedFont {
   family: string;
   file: string;
@@ -99,7 +101,7 @@ function savePrefs() {
   }
 }
 
-const byName = (a: string, b: string) => a.localeCompare(b, "fr");
+const byName = (a: string, b: string) => a.localeCompare(b, LOCALE);
 const unique = (list: string[]) => [...new Set(list)].sort(byName);
 
 const systemNames = () => (systemFonts.length ? systemFonts.map((f) => f.family) : FALLBACK_FONTS);
@@ -187,11 +189,11 @@ export async function initFonts() {
 async function importFonts(directory: boolean) {
   const picked = await open(
     directory
-      ? { directory: true, multiple: false, title: "Dossier de polices à importer" }
+      ? { directory: true, multiple: false, title: t("Dossier de polices à importer") }
       : {
           multiple: true,
-          title: "Polices à importer",
-          filters: [{ name: "Polices", extensions: ["ttf", "otf", "ttc", "otc"] }],
+          title: t("Polices à importer"),
+          filters: [{ name: t("Polices"), extensions: ["ttf", "otf", "ttc", "otc"] }],
         },
   );
   const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked];
@@ -202,14 +204,14 @@ async function importFonts(directory: boolean) {
     changed();
     return families;
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
     return [];
   }
 }
 
 async function removeImported(family: string) {
-  const message = `Retirer la police « ${family} » de Text Machine ? Le texte qui l'utilise s'affichera dans une autre police.`;
-  const ok = await ask(message, { title: "Text Machine", kind: "warning", okLabel: "Retirer", cancelLabel: "Annuler" }).catch(
+  const message = t("Retirer la police « {0} » de Text Machine ? Le texte qui l'utilise s'affichera dans une autre police.", family);
+  const ok = await ask(message, { title: t("Text Machine"), kind: "warning", okLabel: t("Retirer"), cancelLabel: t("Annuler") }).catch(
     () => window.confirm(message),
   );
   if (!ok) return;
@@ -218,7 +220,7 @@ async function removeImported(family: string) {
     importedFaces.delete(family);
     changed();
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -256,19 +258,19 @@ export function openFontPicker(anchor: HTMLElement, current: FontChoice, choose:
   panel.className = "font-picker menu popup";
   const search = document.createElement("input");
   search.type = "search";
-  search.placeholder = "Rechercher une police";
+  search.placeholder = t("Rechercher une police");
   const list = document.createElement("div");
   list.className = "font-list";
   const actions = document.createElement("div");
   actions.className = "font-actions";
-  const importFiles = button("", "Importer des fichiers de police…");
-  const importDir = button("", "Importer un dossier de polices…");
+  const importFiles = button("", t("Importer des fichiers de police…"));
+  const importDir = button("", t("Importer un dossier de polices…"));
   const showAll = document.createElement("label");
   showAll.className = "font-show-all";
   const showAllBox = document.createElement("input");
   showAllBox.type = "checkbox";
   showAllBox.checked = prefs.showSystem;
-  showAll.append(showAllBox, " Afficher toutes les polices de l'ordinateur");
+  showAll.append(showAllBox, t(" Afficher toutes les polices de l'ordinateur"));
   actions.append(importDir, importFiles, showAll);
   panel.append(search, list, actions);
   let expanded = current.family;
@@ -295,7 +297,7 @@ export function openFontPicker(anchor: HTMLElement, current: FontChoice, choose:
     name.addEventListener("click", () => pick({ family: font }));
     item.append(name);
     if (faces.length > 1) {
-      const more = button("font-more", "›", "Graisses et styles");
+      const more = button("font-more", "›", t("Graisses et styles"));
       more.classList.toggle("open", expanded === font);
       more.addEventListener("click", () => {
         expanded = expanded === font ? "" : font;
@@ -304,7 +306,7 @@ export function openFontPicker(anchor: HTMLElement, current: FontChoice, choose:
       item.append(more);
     }
     if (isImported(font)) {
-      const remove = button("font-remove", "✕", "Retirer cette police importée");
+      const remove = button("font-remove", "✕", t("Retirer cette police importée"));
       remove.addEventListener("click", async () => {
         await removeImported(font);
         render();
@@ -312,7 +314,7 @@ export function openFontPicker(anchor: HTMLElement, current: FontChoice, choose:
       item.append(remove);
     } else {
       const star = button("font-star", isFavorite(font) ? "★" : "☆");
-      star.title = isFavorite(font) ? "Retirer de « Mes polices »" : "Ajouter à « Mes polices »";
+      star.title = isFavorite(font) ? t("Retirer de « Mes polices »") : t("Ajouter à « Mes polices »");
       star.classList.toggle("on", isFavorite(font));
       star.addEventListener("click", () => {
         toggleFavorite(font);
@@ -347,21 +349,21 @@ export function openFontPicker(anchor: HTMLElement, current: FontChoice, choose:
   };
 
   function render() {
-    const q = search.value.trim().toLocaleLowerCase("fr");
-    const match = (f: string) => !q || f.toLocaleLowerCase("fr").includes(q);
+    const q = search.value.trim().toLocaleLowerCase(LOCALE);
+    const match = (f: string) => !q || f.toLocaleLowerCase(LOCALE).includes(q);
     // La police en cours fait partie de la liste, même sans étoile.
     const mine = current.family && !myFonts().includes(current.family) ? [current.family, ...myFonts()] : myFonts();
     const mineSet = new Set(mine);
     // La recherche porte toujours sur toutes les polices.
     const others = prefs.showSystem || q ? allFonts().filter((f) => !mineSet.has(f) && match(f)) : [];
     const items = [
-      ...section("Mes polices", mine.filter(match)),
-      ...section(systemFonts.length ? "Polices de l'ordinateur" : "Autres polices", others),
+      ...section(t("Mes polices"), mine.filter(match)),
+      ...section(systemFonts.length ? t("Polices de l'ordinateur") : t("Autres polices"), others),
     ];
     if (!items.length) {
       const empty = document.createElement("div");
       empty.className = "font-section";
-      empty.textContent = q ? "Aucune police ne correspond." : "Importez un dossier de polices pour commencer.";
+      empty.textContent = q ? t("Aucune police ne correspond.") : t("Importez un dossier de polices pour commencer.");
       items.push(empty);
     }
     list.replaceChildren(...items);

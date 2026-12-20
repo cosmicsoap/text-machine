@@ -5,6 +5,7 @@
 // À droite, on peut aussi montrer une autre version (« cible ») au lieu du
 // texte en cours : on compare alors deux versions entre elles, en lecture seule.
 
+import { LANG } from "./i18n";
 import { Editor, createDocument, type AnyExtension, type JSONContent } from "@tiptap/core";
 import { DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { EditorState } from "@tiptap/pm/state";
@@ -170,7 +171,7 @@ export class CompareView {
         extensions: this.deps.extensions(),
         editable: false,
         content: EMPTY,
-        editorProps: { attributes: { spellcheck: "false", lang: "fr" } },
+        editorProps: { attributes: { spellcheck: "false", lang: LANG } },
       });
     }
     if (this.target && this.targetViewer) setDiffHighlights(this.targetViewer.view, [], "ins");
@@ -194,7 +195,7 @@ export class CompareView {
         extensions: this.deps.extensions(),
         editable: false,
         content: EMPTY,
-        editorProps: { attributes: { spellcheck: "false", lang: "fr" } },
+        editorProps: { attributes: { spellcheck: "false", lang: LANG } },
       });
       if (import.meta.env.DEV) (window as unknown as { __viewer: Editor }).__viewer = this.viewer;
     }

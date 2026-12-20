@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 20 décembre 2026
+
+- **Text Machine parle plusieurs langues** : **Affichage > Langue** propose le français, l'anglais, l'espagnol, l'allemand, l'italien, le portugais (Brésil), le russe, le chinois simplifié et le japonais. Par défaut, Text Machine prend la langue de votre ordinateur (l'anglais si elle n'est pas dans la liste). Les menus, les boutons, les fenêtres et les messages changent ; vos documents, eux, ne sont jamais traduits. Le changement se fait au redémarrage, que Text Machine propose tout de suite (le document est enregistré avant). Sur Mac, le menu du haut (Text Machine, Édition, Fenêtre…) suit aussi la langue. Ce guide reste en français pour l'instant.
+
 ## 18 décembre 2026
 
 - **Plus de texte à cheval sur deux pages** : après avoir fait défiler un long document (surtout sous Windows), les pages pouvaient se recalculer de travers et une ligne se retrouvait coupée par le bas d'une feuille. Les pages restent maintenant justes, où que l'on soit dans le document.

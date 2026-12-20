@@ -13,12 +13,14 @@
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
+import { t } from "./i18n";
+
 export type ThemeChoice = "system" | "light" | "dark";
 
 export const THEME_LABELS: [ThemeChoice, string][] = [
-  ["system", "Comme le système"],
-  ["light", "Clair"],
-  ["dark", "Sombre"],
+  ["system", t("Comme le système")],
+  ["light", t("Clair")],
+  ["dark", t("Sombre")],
 ];
 
 const KEY = "tm.theme";

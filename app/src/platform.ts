@@ -4,12 +4,14 @@
 // affiche « Ctrl+Maj+S ». Les touches elles-mêmes marchent déjà partout :
 // l'éditeur accepte ⌘ comme Ctrl.
 
+import { t } from "./i18n";
+
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 export const isLinux = !isMac && /Linux|X11/.test(navigator.platform || navigator.userAgent) && !/Android/.test(navigator.userAgent);
 
-const MODIFIERS: Record<string, string> = { "⌃": "Ctrl", "⌘": "Ctrl", "⌥": "Alt", "⇧": "Maj" };
-const ORDER = ["Ctrl", "Alt", "Maj"];
-const KEYS: Record<string, string> = { "↩": "Entrée", "⌫": "Retour arrière", "⇥": "Tab" };
+const MODIFIERS: Record<string, string> = { "⌃": "Ctrl", "⌘": "Ctrl", "⌥": "Alt", "⇧": t("Maj") };
+const ORDER = ["Ctrl", "Alt", t("Maj")];
+const KEYS: Record<string, string> = { "↩": t("Entrée"), "⌫": t("Retour arrière"), "⇥": "Tab" };
 
 /** « ⇧⌘S » → « Ctrl+Maj+S » hors Mac ; inchangé sur Mac. */
 export function shortcutLabel(shortcut: string, mac = isMac): string {

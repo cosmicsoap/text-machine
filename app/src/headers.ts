@@ -5,6 +5,8 @@
 
 import type { PageSetup } from "./extensions/pagination";
 
+import { t } from "./i18n";
+
 type Part = "header" | "footer";
 
 export class MarginsView {
@@ -42,11 +44,11 @@ export class MarginsView {
       const header = document.createElement("div");
       header.className = "page-header";
       header.style.top = top;
-      header.append(this.editable("header", setup.header ?? "", "En-tête"));
+      header.append(this.editable("header", setup.header ?? "", t("En-tête")));
       const footer = document.createElement("div");
       footer.className = "page-footer";
       footer.style.top = `calc(${top} + var(--page-h))`;
-      footer.append(this.editable("footer", setup.footer ?? "", "Pied de page"));
+      footer.append(this.editable("footer", setup.footer ?? "", t("Pied de page")));
       if (setup.pageNumbers) {
         const number = document.createElement("span");
         number.className = "page-number";
@@ -65,7 +67,7 @@ export class MarginsView {
     el.spellcheck = true;
     el.textContent = text;
     el.dataset.placeholder = placeholder;
-    el.title = `${placeholder} : le même sur toutes les pages`;
+    el.title = t("{0} : le même sur toutes les pages", placeholder);
     el.classList.toggle("empty", !text);
     el.addEventListener("input", () => {
       const value = el.innerText.replace(/\n+$/, "");

@@ -286,6 +286,10 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 **Affichage > Thème** : **Clair**, **Sombre**, ou **Comme le système** (choix par défaut : Text Machine suit le réglage clair ou sombre de votre ordinateur). En mode sombre, la page aussi devient foncée : le texte noir s'affiche en clair, les couleurs et le surlignage restent reconnaissables et les images gardent leurs vraies couleurs. Ce n'est qu'un affichage : vos fichiers, l'impression et le PDF restent en noir sur blanc. Pour écrire sur une page blanche dans une interface sombre, cochez **Garder la page blanche en mode sombre**.
 
+## Langue de l'interface
+
+**Affichage > Langue** : Text Machine existe en français, anglais, espagnol, allemand, italien, portugais (Brésil), russe, chinois simplifié et japonais. **Comme le système** (choix par défaut) prend la langue de votre ordinateur, ou l'anglais si elle n'est pas dans la liste. Après un changement, Text Machine propose de redémarrer : votre document est enregistré avant. Seuls les menus, boutons, fenêtres et messages changent de langue : le texte de vos documents n'est jamais traduit. Ce guide reste en français pour l'instant, et le correcteur Grammalecte comme les commandes vocales de la dictée ne connaissent que le français.
+
 ## Plein écran et sans distraction
 
 - **Plein écran** (⌃⌘F) : la fenêtre occupe tout l'écran.

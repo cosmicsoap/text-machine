@@ -9,6 +9,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isLinux, isMac } from "./platform";
 
+import { t } from "./i18n";
+
 interface Etat {
   dictee: number;
   correcteur: number;
@@ -26,9 +28,9 @@ function sizeLabel(bytes: number) {
 
 /** Comment supprimer l'application elle-même, selon l'ordinateur. */
 export function removeAppSteps() {
-  if (isMac) return "Ensuite, glissez Text Machine du dossier Applications vers la Corbeille.";
-  if (isLinux) return "Ensuite, supprimez le fichier Text-Machine-linux.AppImage.";
-  return "Ensuite, ouvrez Paramètres > Applications, choisissez Text Machine puis Désinstaller. Cochez « Supprimer les données de l'application » pour effacer aussi les derniers fichiers internes.";
+  if (isMac) return t("Ensuite, glissez Text Machine du dossier Applications vers la Corbeille.");
+  if (isLinux) return t("Ensuite, supprimez le fichier Text-Machine-linux.AppImage.");
+  return t("Ensuite, ouvrez Paramètres > Applications, choisissez Text Machine puis Désinstaller. Cochez « Supprimer les données de l'application » pour effacer aussi les derniers fichiers internes.");
 }
 
 interface Options {
@@ -66,11 +68,11 @@ export class Uninstall {
     const etat = await invoke<Etat>("nettoyage_etat").catch(() => null);
     const rows: [string, number][] = etat
       ? [
-          ["Dictée vocale (module téléchargé)", etat.dictee],
-          ["Correcteur Grammalecte (module téléchargé)", etat.correcteur],
-          ["Polices importées", etat.polices],
-          ["Historique des versions", etat.versions],
-          ["Réglages, brouillon, fichiers récents, cache", etat.reste],
+          [t("Dictée vocale (module téléchargé)"), etat.dictee],
+          [t("Correcteur Grammalecte (module téléchargé)"), etat.correcteur],
+          [t("Polices importées"), etat.polices],
+          [t("Historique des versions"), etat.versions],
+          [t("Réglages, brouillon, fichiers récents, cache"), etat.reste],
         ]
       : [];
     for (const [label, size] of rows) {
@@ -88,7 +90,7 @@ export class Uninstall {
     if (!this.list.children.length) {
       const li = document.createElement("li");
       li.className = "backups-empty";
-      li.textContent = "Presque rien : Text Machine n'a rien téléchargé.";
+      li.textContent = t("Presque rien : Text Machine n'a rien téléchargé.");
       this.list.append(li);
     }
     document.querySelector("#uninstall-folders")!.textContent = etat?.dossiers.join("\n") || "—";
@@ -107,7 +109,7 @@ export class Uninstall {
       await invoke("nettoyage_tout_effacer");
     } catch (e) {
       this.error.textContent =
-        "Certains fichiers sont encore utilisés et n'ont pas pu être effacés. Quittez Text Machine, puis supprimez ces dossiers à la main :\n" +
+        t("Certains fichiers sont encore utilisés et n'ont pas pu être effacés. Quittez Text Machine, puis supprimez ces dossiers à la main :\n") +
         String(e);
       this.error.hidden = false;
       await this.render();

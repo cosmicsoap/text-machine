@@ -378,12 +378,21 @@ fn close_now(app: AppHandle) {
 
 /// Sur Mac : le menu habituel de Tauri, mais « Quitter » (⌘Q) passe par
 /// `request_close` au lieu d'arrêter l'application d'un coup.
+///
+/// `textes` donne les libellés dans la langue de l'interface (envoyés par
+/// l'éditeur, voir `traduire_menu`) ; sans eux, le menu est en anglais.
 #[cfg(target_os = "macos")]
-fn mac_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+fn mac_menu(
+    app: &AppHandle,
+    textes: &std::collections::HashMap<String, String>,
+) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
     let info = app.package_info();
+    let nom = info.name.clone();
+    // Libellé traduit, ou celui par défaut ; « {0} » devient le nom de l'appli.
+    let l = |cle: &str, defaut: &str| textes.get(cle).map(String::as_str).unwrap_or(defaut).replace("{0}", &nom);
     let about = AboutMetadata {
-        name: Some(info.name.clone()),
+        name: Some(nom.clone()),
         version: Some(info.version.to_string()),
         ..Default::default()
     };
@@ -393,48 +402,72 @@ fn mac_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
         &[
             &Submenu::with_items(
                 app,
-                info.name.clone(),
+                nom.clone(),
                 true,
                 &[
-                    &PredefinedMenuItem::about(app, None, Some(about))?,
+                    &PredefinedMenuItem::about(app, Some(l("about", "About {0}").as_str()), Some(about))?,
                     &sep()?,
-                    &PredefinedMenuItem::services(app, None)?,
+                    &PredefinedMenuItem::services(app, Some(l("services", "Services").as_str()))?,
                     &sep()?,
-                    &PredefinedMenuItem::hide(app, None)?,
-                    &PredefinedMenuItem::hide_others(app, None)?,
+                    &PredefinedMenuItem::hide(app, Some(l("hide", "Hide {0}").as_str()))?,
+                    &PredefinedMenuItem::hide_others(app, Some(l("hide_others", "Hide Others").as_str()))?,
                     &sep()?,
-                    &MenuItem::with_id(app, "quitter", format!("Quit {}", info.name), true, Some("CmdOrCtrl+Q"))?,
+                    &MenuItem::with_id(app, "quitter", l("quit", "Quit {0}"), true, Some("CmdOrCtrl+Q"))?,
                 ],
             )?,
-            &Submenu::with_items(app, "File", true, &[&PredefinedMenuItem::close_window(app, None)?])?,
             &Submenu::with_items(
                 app,
-                "Edit",
+                l("file", "File"),
+                true,
+                &[&PredefinedMenuItem::close_window(app, Some(l("close_window", "Close Window").as_str()))?],
+            )?,
+            &Submenu::with_items(
+                app,
+                l("edit", "Edit"),
                 true,
                 &[
-                    &PredefinedMenuItem::undo(app, None)?,
-                    &PredefinedMenuItem::redo(app, None)?,
+                    &PredefinedMenuItem::undo(app, Some(l("undo", "Undo").as_str()))?,
+                    &PredefinedMenuItem::redo(app, Some(l("redo", "Redo").as_str()))?,
                     &sep()?,
-                    &PredefinedMenuItem::cut(app, None)?,
-                    &PredefinedMenuItem::copy(app, None)?,
-                    &PredefinedMenuItem::paste(app, None)?,
-                    &PredefinedMenuItem::select_all(app, None)?,
+                    &PredefinedMenuItem::cut(app, Some(l("cut", "Cut").as_str()))?,
+                    &PredefinedMenuItem::copy(app, Some(l("copy", "Copy").as_str()))?,
+                    &PredefinedMenuItem::paste(app, Some(l("paste", "Paste").as_str()))?,
+                    &PredefinedMenuItem::select_all(app, Some(l("select_all", "Select All").as_str()))?,
                 ],
             )?,
-            &Submenu::with_items(app, "View", true, &[&PredefinedMenuItem::fullscreen(app, None)?])?,
             &Submenu::with_items(
                 app,
-                "Window",
+                l("view", "View"),
+                true,
+                &[&PredefinedMenuItem::fullscreen(app, Some(l("fullscreen", "Toggle Full Screen").as_str()))?],
+            )?,
+            &Submenu::with_items(
+                app,
+                l("window", "Window"),
                 true,
                 &[
-                    &PredefinedMenuItem::minimize(app, None)?,
-                    &PredefinedMenuItem::maximize(app, None)?,
+                    &PredefinedMenuItem::minimize(app, Some(l("minimize", "Minimize").as_str()))?,
+                    &PredefinedMenuItem::maximize(app, Some(l("maximize", "Zoom").as_str()))?,
                     &sep()?,
-                    &PredefinedMenuItem::close_window(app, None)?,
+                    &PredefinedMenuItem::close_window(app, Some(l("close_window", "Close Window").as_str()))?,
                 ],
             )?,
         ],
     )
+}
+
+/// Met le menu du Mac dans la langue de l'interface (appelé par l'éditeur au
+/// démarrage). Sous Windows et Linux, il n'y a pas de menu système : rien à faire.
+#[tauri::command]
+fn traduire_menu(app: AppHandle, textes: std::collections::HashMap<String, String>) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let menu = mac_menu(&app, &textes).map_err(|e| e.to_string())?;
+        app.set_menu(menu).map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, textes);
+    Ok(())
 }
 
 // --- Fichiers ouverts d'un double-clic --------------------------------------
@@ -506,7 +539,7 @@ pub fn run() {
         .setup(|_app| {
             #[cfg(target_os = "macos")]
             {
-                let menu = mac_menu(_app.handle())?;
+                let menu = mac_menu(_app.handle(), &Default::default())?;
                 _app.set_menu(menu)?;
             }
             Ok(())
@@ -525,6 +558,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             text_stats,
+            traduire_menu,
             list_wiki_pages,
             create_wiki_page,
             create_wiki_page_at,

@@ -9,6 +9,8 @@ import { createDocument, type Editor, type JSONContent } from "@tiptap/core";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
 import { POSTIT_TAB_DOC, isBoardDoc } from "./extensions/postits";
 
+import { t } from "./i18n";
+
 /** Ce qui est enregistré (même forme que `Tab` dans tm-model). */
 export interface TabData {
   id?: string;
@@ -53,7 +55,7 @@ export class TabTree {
   private node(data: TabData): TabNode {
     return {
       id: data.id || newId(),
-      title: data.title || "Sans titre",
+      title: data.title || t("Sans titre"),
       children: (data.children ?? []).map((c) => this.node(c)),
       state: null,
       json: data.document ?? EMPTY_DOC,
@@ -74,7 +76,7 @@ export class TabTree {
 
   /** Remplace tous les onglets (ouverture d'un fichier). */
   load(tabs: TabData[]) {
-    this.roots = (tabs.length ? tabs : [{ title: "Onglet 1", document: EMPTY_DOC }]).map((t) =>
+    this.roots = (tabs.length ? tabs : [{ title: t("Onglet 1"), document: EMPTY_DOC }]).map((t) =>
       this.node(t),
     );
     this.activeId = "";
@@ -191,7 +193,7 @@ export class TabTree {
    */
   add(options: { parentId?: string; afterId?: string; postits?: boolean } = {}) {
     const node = options.postits
-      ? this.node({ title: this.freshTitle("Post-it"), document: structuredClone(POSTIT_TAB_DOC) })
+      ? this.node({ title: this.freshTitle(t("Post-it")), document: structuredClone(POSTIT_TAB_DOC) })
       : this.node({ title: this.freshTitle(), document: EMPTY_DOC });
     if (options.parentId) {
       const parent = this.find(options.parentId);
@@ -210,10 +212,10 @@ export class TabTree {
     return node;
   }
 
-  private freshTitle(base = "Onglet") {
+  private freshTitle(base = t("Onglet")) {
     const titles = new Set(this.flat().map((e) => e.node.title));
-    if (base !== "Onglet" && !titles.has(base)) return base;
-    let n = base === "Onglet" ? this.count() + 1 : 2;
+    if (base !== t("Onglet") && !titles.has(base)) return base;
+    let n = base === t("Onglet") ? this.count() + 1 : 2;
     while (titles.has(`${base} ${n}`)) n++;
     return `${base} ${n}`;
   }
@@ -347,7 +349,7 @@ export class TabTree {
       goal: n.goal,
     });
     const data = copy(place.list[place.index]);
-    data.title = `Copie de ${data.title}`;
+    data.title = t("Copie de {0}", data.title);
     const node = this.node(data);
     place.list.splice(place.index + 1, 0, node);
     this.show(node);

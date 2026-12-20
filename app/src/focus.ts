@@ -7,6 +7,8 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { shortcutLabel } from "./platform";
 
+import { t, translateStatic } from "./i18n";
+
 const inTauri = () => "__TAURI_INTERNALS__" in window;
 
 const pref = {
@@ -58,9 +60,9 @@ export async function toggleFullscreen() {
 
 export type FocusTheme = "light" | "sepia" | "dark";
 const THEMES: [FocusTheme, string][] = [
-  ["light", "Clair"],
-  ["sepia", "Sépia"],
-  ["dark", "Sombre"],
+  ["light", t("Clair")],
+  ["sepia", t("Sépia")],
+  ["dark", t("Sombre")],
 ];
 
 interface FocusOptions {
@@ -189,6 +191,7 @@ export class FocusMode {
       <span class="focus-words"></span>
       <span class="spacer"></span>
       <button type="button" class="focus-exit" title="Quitter le mode sans distraction (Échap)">Quitter <kbd>Échap</kbd></button>`;
+    translateStatic(bar);
     bar.querySelector<HTMLInputElement>('[name="paragraph"]')!.addEventListener("change", (e) =>
       this.setParagraph((e.target as HTMLInputElement).checked),
     );
@@ -199,7 +202,7 @@ export class FocusMode {
       this.setTheme((e.target as HTMLSelectElement).value as FocusTheme),
     );
     bar.querySelector(".focus-exit")!.addEventListener("click", () => void this.toggle(false));
-    bar.querySelector<HTMLElement>(".focus-exit")!.title = `Quitter le mode sans distraction (Échap ou ${shortcutLabel("⇧⌘D")})`;
+    bar.querySelector<HTMLElement>(".focus-exit")!.title = t("Quitter le mode sans distraction (Échap ou {0})", shortcutLabel("⇧⌘D"));
     return bar;
   }
 }

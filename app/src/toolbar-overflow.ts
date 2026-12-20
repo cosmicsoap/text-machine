@@ -5,6 +5,8 @@
 
 import { ICONS } from "./icons";
 
+import { t } from "./i18n";
+
 export function setupToolbarOverflow(toolbar: HTMLElement) {
   const spacer = toolbar.querySelector<HTMLElement>(":scope > .spacer");
   // Les éléments qui peuvent passer dans le panneau, dans l'ordre d'origine.
@@ -16,7 +18,7 @@ export function setupToolbarOverflow(toolbar: HTMLElement) {
   const more = document.createElement("button");
   more.type = "button";
   more.className = "toolbar-more";
-  more.title = "Plus d'options";
+  more.title = t("Plus d'options");
   more.innerHTML = ICONS.more;
   more.hidden = true;
 

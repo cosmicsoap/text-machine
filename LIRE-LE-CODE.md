@@ -349,6 +349,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Dossier wiki (pages Markdown, ⌘P, nouvelle page, `[[`, créer une page depuis un lien cassé) | `wiki.ts`, `extensions/wiki-link.ts` (`[[`), `links.ts` (`createPage`, Retour / Suivant), `main.ts` (« Dossier wiki ») | `src-tauri/src/wiki.rs` (`list_pages`, `create_page`, `create_page_at`, `search`, `decode` : UTF-8 ou Windows-1252) |
 | Plein écran, sans distraction | `focus.ts`, `extensions/focus-paragraph.ts` | — |
 | Mode sombre (thème) | `theme.ts`, fin de `styles.css` | — |
+| Langue de l'interface (Affichage > Langue) | `i18n.ts` (`t("…")`, `tp(n, …)` pour les pluriels, `tMessage` pour les messages du cœur Rust, `translateStatic` pour `index.html`), `locales/*.json` (une traduction par phrase française), `tests/i18n.mjs` (vérifie qu'aucune phrase ne manque) | `traduire_menu` dans `src-tauri/src/lib.rs` (menu du Mac) |
 | Sons de machine à écrire | `sounds.ts`, fichiers dans `public/sons/` (licence dans `LISEZMOI.md`) | — |
 | Dictée vocale (module à installer) | `dictation.ts` (réglages, bandeau, écriture du texte) | `tm-dictee` (`installation.rs` : téléchargement ; `moteur.rs` : voix → texte ; `commandes.rs` : « à la ligne », « virgule »… ; `filtre.rs` : écarte le charabia ; `ffi.rs` : passerelle vers sherpa-onnx), `src-tauri/src/dictee.rs` (micro) |
 | Correcteur Grammalecte (module à installer) | `grammar.ts` (worker, soulignements, bulle, fenêtre) | `tm-correcteur` (téléchargement de l'extension Firefox, assemblage du programme), `src-tauri/src/correcteur.rs` |
@@ -477,6 +478,11 @@ En mode développement, une modification d'un fichier `.ts` ou `.css`
 s'affiche aussitôt dans la fenêtre ; une modification d'un fichier `.rs`
 relance l'application. Clic droit > « Inspecter l'élément » ouvre les
 outils du moteur web, et la console y connaît la variable `editor`.
+
+Côté éditeur, `npm run test:pages` vérifie le mode page et
+`npm run test:i18n` vérifie les traductions : chaque phrase écrite avec
+`t("…")` dans le code, ou en dur dans `index.html`, doit avoir sa
+traduction dans chaque fichier `app/src/locales/*.json`.
 
 Les tests sont dans les fichiers Rust, dans des blocs `#[cfg(test)]`
 (souvent tout en bas du fichier), et dans `crates/tm-model/tests/`. Ils
