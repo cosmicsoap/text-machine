@@ -10,6 +10,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
+import { t, LOCALE, tMessage } from "./i18n";
+
 export interface Backup {
   date: string;
   path: string;
@@ -40,13 +42,13 @@ export function today(now = new Date()) {
 
 /** « mercredi 17 décembre 2026 », « aujourd'hui », « hier ». */
 export function dayLabel(date: string, now = new Date()) {
-  if (date === "original") return "Original (avant Text Machine)";
-  if (date === today(now)) return "Aujourd'hui";
+  if (date === "original") return t("Original (avant Text Machine)");
+  if (date === today(now)) return t("Aujourd'hui");
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (date === today(yesterday)) return "Hier";
+  if (date === today(yesterday)) return t("Hier");
   const [y, m, d] = date.split("-").map(Number);
-  const text = new Date(y, m - 1, d).toLocaleDateString("fr-FR", {
+  const text = new Date(y, m - 1, d).toLocaleDateString(LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -95,7 +97,7 @@ export class Backups {
         const dir = await invoke<string>("sauvegardes_dossier", { folder: this.folder() });
         await invoke("open_link", { target: dir });
       } catch (e) {
-        alert(String(e));
+        alert(tMessage(e));
       }
     });
   }
@@ -155,15 +157,15 @@ export class Backups {
       this.list.append(li);
     };
     if (!path) {
-      empty("Ce document n'a pas encore de nom : enregistrez-le pour qu'il soit sauvegardé.");
+      empty(t("Ce document n'a pas encore de nom : enregistrez-le pour qu'il soit sauvegardé."));
       return;
     }
     const backups = await invoke<Backup[]>("lister_sauvegardes", { path, folder: this.folder() }).catch(() => []);
     if (!backups.length) {
       empty(
         this.enabled
-          ? "Pas encore de sauvegarde de ce document : la première se fait au prochain enregistrement."
-          : "Aucune sauvegarde de ce document.",
+          ? t("Pas encore de sauvegarde de ce document : la première se fait au prochain enregistrement.")
+          : t("Aucune sauvegarde de ce document."),
       );
       return;
     }
@@ -177,13 +179,13 @@ export class Backups {
       size.textContent = sizeLabel(b.size);
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = "Ouvrir une copie";
+      button.textContent = t("Ouvrir une copie");
       button.addEventListener("click", async () => {
         try {
           this.dialog.close();
           await this.options.openCopy(b.path, dayLabel(b.date).toLowerCase());
         } catch (e) {
-          alert(String(e));
+          alert(tMessage(e));
         }
       });
       li.append(label, size, button);

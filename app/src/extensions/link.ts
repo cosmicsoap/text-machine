@@ -12,20 +12,22 @@ import type { Node as PmNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
+import { t } from "../i18n";
+
 /** Couleurs proposées pour les étiquettes (fond ; le texte suit, voir chipInk). */
 export const CHIP_COLORS: [string, string][] = [
-  ["#dadce0", "Gris"],
-  ["#f28b82", "Rouge"],
-  ["#fbbc04", "Orange"],
-  ["#fff475", "Jaune"],
-  ["#ccff90", "Vert"],
-  ["#a7ffeb", "Turquoise"],
-  ["#aecbfa", "Bleu"],
-  ["#d7aefb", "Violet"],
-  ["#fdcfe8", "Rose"],
-  ["#1a73e8", "Bleu foncé"],
-  ["#188038", "Vert foncé"],
-  ["#a142f4", "Violet foncé"],
+  ["#dadce0", t("Gris")],
+  ["#f28b82", t("Rouge")],
+  ["#fbbc04", t("Orange")],
+  ["#fff475", t("Jaune")],
+  ["#ccff90", t("Vert")],
+  ["#a7ffeb", t("Turquoise")],
+  ["#aecbfa", t("Bleu")],
+  ["#d7aefb", t("Violet")],
+  ["#fdcfe8", t("Rose")],
+  ["#1a73e8", t("Bleu foncé")],
+  ["#188038", t("Vert foncé")],
+  ["#a142f4", t("Violet foncé")],
 ];
 
 /** Une couleur d'étiquette valable (`#rrggbb`), sinon null. */
@@ -86,7 +88,7 @@ function brokenLinks(doc: PmNode, isBroken: (href: string) => boolean) {
       decorations.push(
         Decoration.inline(pos, pos + node.nodeSize, {
           class: "tm-link-broken",
-          title: "Lien cassé : sa cible est introuvable",
+          title: t("Lien cassé : sa cible est introuvable"),
         }),
       );
     }

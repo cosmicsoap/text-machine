@@ -1,6 +1,7 @@
 // Rechercher / remplacer : surligne toutes les occurrences, permet d'aller
 // de l'une à l'autre et de les remplacer.
 
+import { LOCALE } from "../i18n";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -36,7 +37,7 @@ declare module "@tiptap/core" {
 /** Toutes les occurrences, sans traverser les limites de paragraphe. */
 export function findMatches(doc: PMNode, query: string, caseSensitive: boolean): Match[] {
   if (!query) return [];
-  const needle = caseSensitive ? query : query.toLocaleLowerCase("fr");
+  const needle = caseSensitive ? query : query.toLocaleLowerCase(LOCALE);
   const matches: Match[] = [];
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
@@ -52,7 +53,7 @@ export function findMatches(doc: PMNode, query: string, caseSensitive: boolean):
         text += "￼";
       }
     });
-    const haystack = caseSensitive ? text : text.toLocaleLowerCase("fr");
+    const haystack = caseSensitive ? text : text.toLocaleLowerCase(LOCALE);
     let index = haystack.indexOf(needle);
     while (index !== -1) {
       matches.push({ from: positions[index], to: positions[index + needle.length - 1] + 1 });

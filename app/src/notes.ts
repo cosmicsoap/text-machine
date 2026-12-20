@@ -10,6 +10,8 @@
 import type { Editor } from "@tiptap/core";
 import { collectNotes } from "./extensions/footnote";
 
+import { t } from "./i18n";
+
 export class NotesView {
   private layer: HTMLElement;
   private end: HTMLElement;
@@ -71,7 +73,7 @@ export class NotesView {
     if (editable) {
       text.contentEditable = "plaintext-only";
       text.spellcheck = true;
-      text.dataset.placeholder = "Texte de la note";
+      text.dataset.placeholder = t("Texte de la note");
       text.addEventListener("input", () => this.write(index, text.innerText.replace(/\n$/, "")));
       text.addEventListener("keydown", (e) => {
         // Échap ou ↩ en fin de note : retour au texte, juste après le numéro.
@@ -80,7 +82,7 @@ export class NotesView {
           this.backToText(index);
         }
       });
-      num.title = "Aller à l'appel de note";
+      num.title = t("Aller à l'appel de note");
       num.addEventListener("mousedown", (e) => {
         e.preventDefault();
         this.backToText(index);

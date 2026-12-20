@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "tauri": "tauri",
-    "test:pages": "node tests/pagination.mjs"
+    "test:pages": "node tests/pagination.mjs",
+    "test:i18n": "node tests/i18n.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.0",

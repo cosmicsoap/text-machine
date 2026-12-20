@@ -25,6 +25,8 @@ import type { Node as PmNode } from "@tiptap/pm/model";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
+import { t, tp, num, tMessage } from "./i18n";
+
 /** Une faute trouvée dans un paragraphe. */
 export interface Fault {
   start: number;
@@ -277,7 +279,7 @@ export class Grammar {
         }),
       );
       const spell = (data.spell as { start: number; end: number; word: string }[]).map(
-        (s): Fault => ({ start: s.start, end: s.end, kind: "spell", message: "Mot inconnu du dictionnaire.", suggestions: [], rule: s.word }),
+        (s): Fault => ({ start: s.start, end: s.end, kind: "spell", message: t("Mot inconnu du dictionnaire."), suggestions: [], rule: s.word }),
       );
       this.cache.set(text, [...spell, ...gram]);
       // Quand plus rien n'est en attente, on redessine (une seule fois).
@@ -362,14 +364,14 @@ export class Grammar {
       b.type = "button";
       b.className = "grammar-suggestion";
       b.textContent = s.replace(/ /g, "⍽") || "(supprimer)";
-      b.title = "Remplacer";
+      b.title = t("Remplacer");
       b.addEventListener("click", () => this.replace(at.from, at.to, s));
       list.append(b);
     }
     if (!suggestions.length) {
       const none = document.createElement("span");
       none.className = "grammar-none";
-      none.textContent = "Pas de proposition";
+      none.textContent = t("Pas de proposition");
       list.append(none);
     }
     this.bubble.append(list);
@@ -377,7 +379,7 @@ export class Grammar {
     actions.className = "grammar-actions";
     const ignore = document.createElement("button");
     ignore.type = "button";
-    ignore.textContent = "Ignorer";
+    ignore.textContent = t("Ignorer");
     ignore.addEventListener("click", () => {
       this.ignored.add(`${fault.rule}|${at.text.slice(fault.start, fault.end)}`);
       this.bubble.hidden = true;
@@ -387,7 +389,7 @@ export class Grammar {
     if (fault.kind === "spell") {
       const add = document.createElement("button");
       add.type = "button";
-      add.textContent = "Ajouter au dictionnaire";
+      add.textContent = t("Ajouter au dictionnaire");
       add.addEventListener("click", () => {
         this.personal.add(fault.rule);
         setPref("dictionnaire", JSON.stringify([...this.personal]));
@@ -445,8 +447,8 @@ export class Grammar {
     const q = <T extends HTMLElement>(sel: string) => this.dialog.querySelector<T>(sel)!;
     const installing = !!progress;
     q("#grammar-status").textContent = this.installed
-      ? "Grammalecte est installé. Il vérifie l'orthographe, la grammaire et la typographie pendant que vous écrivez, sans Internet."
-      : "Grammalecte n'est pas encore installé (environ 7 Mo à télécharger depuis le site des extensions de Mozilla, une seule fois).";
+      ? t("Grammalecte est installé. Il vérifie l'orthographe, la grammaire et la typographie pendant que vous écrivez, sans Internet.")
+      : t("Grammalecte n'est pas encore installé (environ 7 Mo à télécharger depuis le site des extensions de Mozilla, une seule fois).");
     q("#grammar-install-btn").hidden = this.installed || installing;
     q("#grammar-cancel-btn").hidden = !installing;
     q("#grammar-remove-btn").hidden = !this.installed || installing;
@@ -456,7 +458,7 @@ export class Grammar {
     if (progress) {
       bar.max = Math.max(1, progress.total);
       bar.value = progress.fait;
-      q("#grammar-step").textContent = progress.etape;
+      q("#grammar-step").textContent = tMessage(progress.etape);
     } else {
       q("#grammar-step").textContent = "";
     }
@@ -464,13 +466,13 @@ export class Grammar {
     q<HTMLInputElement>("#grammar-typo").checked = this.typography;
     q<HTMLInputElement>("#grammar-nbsp").checked = this.nbsp;
     const words = q("#grammar-words-btn");
-    words.textContent = `Vider le dictionnaire personnel (${this.personal.size} mot${this.personal.size > 1 ? "s" : ""})`;
+    words.textContent = tp(this.personal.size, "Vider le dictionnaire personnel ({0} mot)", "Vider le dictionnaire personnel ({0} mots)", num(this.personal.size));
     words.hidden = !this.personal.size;
   }
 
   private async install() {
     this.unlisten ??= await listen<Progress>("correcteur-progression", (e) => this.renderDialog(e.payload));
-    this.renderDialog({ etape: "Connexion…", fait: 0, total: 1 });
+    this.renderDialog({ etape: t("Connexion…"), fait: 0, total: 1 });
     try {
       await invoke("correcteur_installer");
       this.installed = true;
@@ -480,7 +482,7 @@ export class Grammar {
       this.onChange();
     } catch (e) {
       this.renderDialog();
-      if (String(e) !== "annulé") alert(`Installation impossible : ${e}`);
+      if (String(e) !== "annulé") alert(t("Installation impossible : {0}", tMessage(e)));
     }
   }
 
@@ -489,7 +491,7 @@ export class Grammar {
     try {
       await invoke("correcteur_desinstaller");
     } catch (e) {
-      alert(String(e));
+      alert(tMessage(e));
     }
     this.installed = false;
     this.cache.clear();

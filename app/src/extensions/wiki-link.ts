@@ -12,6 +12,8 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
+import { t } from "../i18n";
+
 export interface WikiLinkChoice {
   title: string;
   /** Chemin affiché à côté du titre. */
@@ -94,7 +96,7 @@ class Popup {
     if (!this.choices.length) {
       const li = document.createElement("li");
       li.className = "empty";
-      li.textContent = "Aucune page trouvée";
+      li.textContent = t("Aucune page trouvée");
       this.el.append(li);
     }
     this.el.hidden = false;

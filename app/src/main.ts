@@ -104,6 +104,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
+import { relaunch } from "@tauri-apps/plugin-process";
 import { isLinux, localizeShortcutTitles } from "./platform";
 import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
@@ -118,19 +119,34 @@ import { Links, normalizeTyped, anchorHref, relativePath, linkKind, baseName } f
 import { LinkCheck, CHIP_COLORS, chipColor, chipInk } from "./extensions/link";
 import { initTheme, setTheme, themeChoice, keepPageLight, setKeepPageLight, THEME_LABELS } from "./theme";
 
+import {
+  LANG,
+  LANGUAGES,
+  LOCALE,
+  languageChoice,
+  num,
+  setLanguageChoice,
+  systemLanguage,
+  t,
+  tIn,
+  tMessage,
+  tp,
+  translateStatic,
+} from "./i18n";
+
 // Mode sombre : appliqué tout de suite, avant de dessiner l'éditeur.
 initTheme();
 initSounds();
 
 /** Formats que l'application ouvre et enregistre directement. */
 const OPEN_FILTERS = [
-  { name: "Documents", extensions: ["docx", "odt", "md", "markdown", "txt", "tmd"] },
+  { name: t("Documents"), extensions: ["docx", "odt", "md", "markdown", "txt", "tmd"] },
 ];
 const SAVE_FILTERS = [
-  { name: "Document Word", extensions: ["docx"] },
-  { name: "Document LibreOffice", extensions: ["odt"] },
-  { name: "Markdown", extensions: ["md"] },
-  { name: "Texte brut", extensions: ["txt"] },
+  { name: t("Document Word"), extensions: ["docx"] },
+  { name: t("Document LibreOffice"), extensions: ["odt"] },
+  { name: t("Markdown"), extensions: ["md"] },
+  { name: t("Texte brut"), extensions: ["txt"] },
 ];
 
 /**
@@ -194,6 +210,9 @@ let forcePaged = false;
 /** Pendant un export PDF : l'éditeur montre un document temporaire. */
 let busy = false;
 
+// Textes de la fenêtre (index.html) dans la langue choisie (voir i18n.ts).
+translateStatic();
+
 // Icônes : chaque `data-icon` reçoit son dessin.
 for (const el of document.querySelectorAll<HTMLElement>("[data-icon]")) {
   el.insertAdjacentHTML("afterbegin", ICONS[el.dataset.icon!] ?? "");
@@ -202,7 +221,7 @@ for (const el of document.querySelectorAll<HTMLElement>("[data-icon]")) {
 /** Mode suggestion : les modifications sont proposées, pas appliquées. */
 let suggesting = false;
 /** Nom affiché sur les suggestions. */
-let authorName = prefs.get("author", "Moi");
+let authorName = prefs.get("author", t("Moi"));
 /** Niveau de révision des nouvelles suggestions (couleurs, comme Scrivener). */
 let revisionLevel = Number(prefs.get("revisionLevel", "1")) || 1;
 let notesView: NotesView | null = null;
@@ -275,10 +294,10 @@ const editor = new Editor({
     }),
   ],
   content:
-    "<h1>Bienvenue dans Text Machine</h1><p>Commencez à écrire ici. Les onglets du document sont dans le panneau de gauche.</p>",
+    t("<h1>Bienvenue dans Text Machine</h1><p>Commencez à écrire ici. Les onglets du document sont dans le panneau de gauche.</p>"),
   autofocus: "end",
   // Correcteur orthographique du système (macOS), en français.
-  editorProps: { attributes: { spellcheck: "true", lang: "fr" } },
+  editorProps: { attributes: { spellcheck: "true", lang: LANG } },
   onUpdate: () => {
     if (busy) return;
     markDirty();
@@ -351,13 +370,13 @@ links = new Links({
   isBusy: () => busy,
   createPage: async (path, title) => {
     const name = path.split(/[\\/]/).pop();
-    if (!(await confirmDialog(`La page « ${name} » n'existe pas encore. La créer ?`, "Créer la page"))) return false;
+    if (!(await confirmDialog(t("La page « {0} » n'existe pas encore. La créer ?", name), t("Créer la page")))) return false;
     try {
       await invoke("create_wiki_page_at", { path, title });
       wiki?.scheduleRefresh();
       return true;
     } catch (e) {
-      alert(String(e));
+      alert(tMessage(e));
       return false;
     }
   },
@@ -430,7 +449,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
   caret.innerHTML = ICONS.caret;
   caret.classList.toggle("open", node.expanded);
   caret.style.visibility = node.children.length ? "visible" : "hidden";
-  caret.title = node.expanded ? "Masquer les sous-onglets" : "Afficher les sous-onglets";
+  caret.title = node.expanded ? t("Masquer les sous-onglets") : t("Afficher les sous-onglets");
   caret.addEventListener("click", (e) => {
     e.stopPropagation();
     node.expanded = !node.expanded;
@@ -447,7 +466,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
   const more = document.createElement("button");
   more.className = "more";
   more.type = "button";
-  more.title = "Options de l'onglet";
+  more.title = t("Options de l'onglet");
   more.innerHTML = ICONS.more;
   more.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -502,7 +521,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
     if (!where || !id) return;
     e.preventDefault();
     e.stopPropagation();
-    if (tabs.moveTo(id, node.id, where)) setSaveStatus("Onglet déplacé : l'ordre du document suit celui du panneau");
+    if (tabs.moveTo(id, node.id, where)) setSaveStatus(t("Onglet déplacé : l'ordre du document suit celui du panneau"));
   });
   row.addEventListener("contextmenu", (e) => {
     e.preventDefault();
@@ -519,7 +538,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
     else {
       const empty = document.createElement("li");
       empty.className = "outline-empty";
-      empty.textContent = "Les titres ajoutés au document s'afficheront ici.";
+      empty.textContent = t("Les titres ajoutés au document s'afficheront ici.");
       outline.append(empty);
     }
     li.append(outline);
@@ -546,26 +565,26 @@ function renderPanel() {
 function tabMenu(node: TabNode, depth: number): MenuItem[] {
   const onlyOne = tabs.roots.length === 1 && tabs.roots[0] === node;
   return [
-    { label: "Renommer", action: () => renameTab(node) },
+    { label: t("Renommer"), action: () => renameTab(node) },
     {
-      label: "Ajouter un sous-onglet",
+      label: t("Ajouter un sous-onglet"),
       disabled: depth >= MAX_TAB_LEVEL - 1,
       action: () => tabs.add({ parentId: node.id }),
     },
-    { label: "Ajouter un onglet Post-it", action: () => addPostitTab({ afterId: node.id }) },
-    { label: "Dupliquer", action: () => tabs.duplicate(node.id) },
-    { label: node.goal ? `Objectif : ${node.goal.toLocaleString("fr-FR")} mots…` : "Objectif de mots…", action: () => openGoalsDialog(node) },
+    { label: t("Ajouter un onglet Post-it"), action: () => addPostitTab({ afterId: node.id }) },
+    { label: t("Dupliquer"), action: () => tabs.duplicate(node.id) },
+    { label: node.goal ? t("Objectif : {0} mots…", node.goal.toLocaleString(LOCALE)) : t("Objectif de mots…"), action: () => openGoalsDialog(node) },
     SEP,
-    { label: "Monter", action: () => tabs.move(node.id, -1) },
-    { label: "Descendre", action: () => tabs.move(node.id, 1) },
+    { label: t("Monter"), action: () => tabs.move(node.id, -1) },
+    { label: t("Descendre"), action: () => tabs.move(node.id, 1) },
     {
-      label: "Mettre en sous-onglet de l'onglet du dessus",
+      label: t("Mettre en sous-onglet de l'onglet du dessus"),
       disabled: !tabs.canIndent(node.id),
       action: () => tabs.indent(node.id),
     },
-    { label: "Remonter d'un niveau", disabled: depth === 0, action: () => tabs.outdent(node.id) },
+    { label: t("Remonter d'un niveau"), disabled: depth === 0, action: () => tabs.outdent(node.id) },
     SEP,
-    { label: "Supprimer", disabled: onlyOne, action: () => deleteTab(node) },
+    { label: t("Supprimer"), disabled: onlyOne, action: () => deleteTab(node) },
   ];
 }
 
@@ -588,14 +607,14 @@ renameDialog.addEventListener("close", () => {
 });
 
 async function deleteTab(node: TabNode) {
-  const sub = node.children.length ? " et ses sous-onglets" : "";
-  const ok = await confirmDialog(`Supprimer l'onglet « ${node.title} »${sub} ? Son contenu sera perdu.`, "Supprimer");
+  const sub = node.children.length ? t(" et ses sous-onglets") : "";
+  const ok = await confirmDialog(t("Supprimer l'onglet « {0} »{1} ? Son contenu sera perdu.", node.title, sub), t("Supprimer"));
   if (ok) tabs.remove(node.id);
 }
 
 async function confirmDialog(message: string, okLabel: string) {
   try {
-    return await ask(message, { title: "Text Machine", kind: "warning", okLabel, cancelLabel: "Annuler" });
+    return await ask(message, { title: t("Text Machine"), kind: "warning", okLabel, cancelLabel: t("Annuler") });
   } catch {
     return window.confirm(message);
   }
@@ -608,8 +627,8 @@ sidePanel.addEventListener("click", (event) => {
     // « + » : un onglet de texte, ou un onglet Post-it.
     const button = (event.target as HTMLElement).closest<HTMLElement>("[data-panel]")!;
     popup(button, [
-      { label: "Onglet de texte", action: () => tabs.add() },
-      { label: "Onglet Post-it", action: () => addPostitTab() },
+      { label: t("Onglet de texte"), action: () => tabs.add() },
+      { label: t("Onglet Post-it"), action: () => addPostitTab() },
     ]);
   }
 });
@@ -727,7 +746,7 @@ function updateStyleFromSelection() {
     .setBlockLineHeight(null)
     .setTextSelection({ from, to })
     .run();
-  setSaveStatus(`Style « ${styleName(styles, key)} » mis à jour`);
+  setSaveStatus(t("Style « {0} » mis à jour", styleName(styles, key)));
 }
 
 /** Nouveau style, d'après la mise en forme du texte au curseur. */
@@ -741,7 +760,7 @@ function createStyle(kind: CustomStyle["kind"], openDialog = true) {
   if (kind === "character" && !editor.getAttributes("textStyle").fontFamily) style.fontFamily = null;
   const custom: CustomStyle = {
     id: newStyleId(),
-    name: kind === "paragraph" ? `Mon style ${n}` : `Style de caractère ${n}`,
+    name: kind === "paragraph" ? t("Mon style {0}", n) : t("Style de caractère {0}", n),
     kind,
     style,
   };
@@ -759,8 +778,8 @@ async function deleteStyle(ref: StyleRef) {
   const custom = findCustom(styles, ref);
   if (!custom) return;
   const ok = await confirmDialog(
-    `Supprimer le style « ${custom.name} » ? Le texte de ce style reprendra le style « Texte normal ».`,
-    "Supprimer",
+    t("Supprimer le style « {0} » ? Le texte de ce style reprendra le style « Texte normal ».", custom.name),
+    t("Supprimer"),
   );
   if (!ok) return;
   setStyles({ ...styles, custom: styles.custom.filter((c) => c.id !== custom.id) });
@@ -818,10 +837,10 @@ function renderStyleDialog() {
     return li;
   };
   styleList.replaceChildren(
-    heading("Styles de paragraphe"),
+    heading(t("Styles de paragraphe")),
     ...STYLE_MENU_GROUPS.flatMap((group, i) => [...(i ? [rule()] : []), ...group.map(item)]),
     ...(paras.length ? [rule(), ...paras.map(item)] : []),
-    ...(chars.length ? [heading("Styles de caractère"), ...chars.map(item)] : []),
+    ...(chars.length ? [heading(t("Styles de caractère")), ...chars.map(item)] : []),
   );
   const custom = findCustom(styles, editingStyle);
   const character = custom?.kind === "character";
@@ -833,12 +852,12 @@ function renderStyleDialog() {
   $("#style-delete").hidden = builtin;
   $("#style-reset").hidden = !builtin;
   // Police : celle du style, ou héritée (texte normal, ou paragraphe).
-  const inherited = character ? "Celle du paragraphe" : `Comme le texte normal (${fontOf(styles, "normal")})`;
+  const inherited = character ? t("Celle du paragraphe") : t("Comme le texte normal ({0})", fontOf(styles, "normal"));
   const font = editingStyle === "normal" ? fontOf(styles, "normal") : s.fontFamily;
   styleFontName.textContent = font ?? inherited;
   styleFont.style.fontFamily = font ? cssFamily(font) : "";
   styleFontInherit.hidden = editingStyle === "normal" || !s.fontFamily;
-  styleFontInherit.textContent = character ? "Garder celle du paragraphe" : "Comme le texte normal";
+  styleFontInherit.textContent = character ? t("Garder celle du paragraphe") : t("Comme le texte normal");
   weightOptions(styleField("fontWeight"), font ?? fontOf(styles, "normal"), weightOf(s));
   styleField("fontSize").value = String(s.fontSize);
   styleField("color").value = s.color || "#000000";
@@ -961,9 +980,9 @@ async function saveDefaultStyles() {
   try {
     await invoke("save_default_styles", { styles });
     defaultStyles = structuredClone(styles);
-    setSaveStatus("Styles enregistrés pour les nouveaux documents");
+    setSaveStatus(t("Styles enregistrés pour les nouveaux documents"));
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -982,13 +1001,13 @@ function styleMenu(): MenuItem[] {
       label: styleName(styles, ref),
       checked: ref === current,
       submenu: [
-        { label: `Appliquer « ${styleName(styles, ref)} »`, action: () => applyStyle(ref) },
+        { label: t("Appliquer « {0} »", styleName(styles, ref)), action: () => applyStyle(ref) },
         {
-          label: `Mettre à jour « ${styleName(styles, ref)} » selon la sélection`,
+          label: t("Mettre à jour « {0} » selon la sélection", styleName(styles, ref)),
           disabled: ref !== current,
           action: updateStyleFromSelection,
         },
-        { label: "Modifier…", action: () => openStylesDialog(ref) },
+        { label: t("Modifier…"), action: () => openStylesDialog(ref) },
       ],
     })),
     ...(chars.length
@@ -1002,14 +1021,14 @@ function styleMenu(): MenuItem[] {
         ]
       : []),
     SEP,
-    { label: "Nouveau style de paragraphe…", action: () => createStyle("paragraph") },
-    { label: "Nouveau style de caractère…", action: () => createStyle("character") },
-    { label: "Modifier les styles…", action: () => openStylesDialog() },
+    { label: t("Nouveau style de paragraphe…"), action: () => createStyle("paragraph") },
+    { label: t("Nouveau style de caractère…"), action: () => createStyle("character") },
+    { label: t("Modifier les styles…"), action: () => openStylesDialog() },
     SEP,
-    { label: "Enregistrer comme styles par défaut", action: saveDefaultStyles },
-    { label: "Utiliser les styles par défaut", action: useDefaultStyles },
+    { label: t("Enregistrer comme styles par défaut"), action: saveDefaultStyles },
+    { label: t("Utiliser les styles par défaut"), action: useDefaultStyles },
     {
-      label: "Revenir aux styles d'origine de Text Machine",
+      label: t("Revenir aux styles d'origine de Text Machine"),
       action: () => setStyles(structuredClone(DEFAULT_STYLES)),
     },
   ];
@@ -1045,16 +1064,16 @@ function toolbarStyleMenu(): MenuItem[] {
   return [
     ...groups.flatMap((g, i) => [...(i ? [SEP] : []), ...g.map(entry)]),
     SEP,
-    { label: "Nouveau style de paragraphe…", action: () => createStyle("paragraph") },
-    { label: "Nouveau style de caractère…", action: () => createStyle("character") },
-    { label: "Modifier les styles…", action: () => openStylesDialog() },
+    { label: t("Nouveau style de paragraphe…"), action: () => createStyle("paragraph") },
+    { label: t("Nouveau style de caractère…"), action: () => createStyle("character") },
+    { label: t("Modifier les styles…"), action: () => openStylesDialog() },
   ];
 }
 
 /** Le nom du style au curseur, sur le bouton « Style ». */
 function renderStyleSelect() {
   const ref = blockButton.dataset.value as StyleRef | undefined;
-  blockButtonName.textContent = ref ? styleName(styles, ref) : "Texte normal";
+  blockButtonName.textContent = ref ? styleName(styles, ref) : t("Texte normal");
 }
 
 // --- Majuscules / minuscules ------------------------------------------------------
@@ -1077,9 +1096,9 @@ function changeCase(mode: CaseMode) {
     const text = node.text!.slice(start - pos, end - pos);
     let out = "";
     for (const ch of text) {
-      if (mode === "lower") out += ch.toLocaleLowerCase("fr");
-      else if (mode === "upper") out += ch.toLocaleUpperCase("fr");
-      else out += /[\s\-'’(«"]/.test(previous) ? ch.toLocaleUpperCase("fr") : ch.toLocaleLowerCase("fr");
+      if (mode === "lower") out += ch.toLocaleLowerCase(LOCALE);
+      else if (mode === "upper") out += ch.toLocaleUpperCase(LOCALE);
+      else out += /[\s\-'’(«"]/.test(previous) ? ch.toLocaleUpperCase(LOCALE) : ch.toLocaleLowerCase(LOCALE);
       previous = ch;
     }
     if (out !== text) pieces.push({ from: start, to: end, text: out, marks: node.marks });
@@ -1098,7 +1117,7 @@ function changeCase(mode: CaseMode) {
 }
 
 function insertDate() {
-  const today = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  const today = new Date().toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
   chain().insertContent(today).run();
 }
 
@@ -1142,8 +1161,10 @@ const findAll = new FindAll(
     refreshFindCount();
     setSaveStatus(
       count
-        ? `${count} remplacement${count > 1 ? "s" : ""} dans ${tabCount} onglet${tabCount > 1 ? "s" : ""} (⌘Z dans un onglet l'y annule)`
-        : "Rien à remplacer",
+        ? tp(count, "{0} remplacement", "{0} remplacements", num(count)) +
+            " " +
+            tp(tabCount, "dans {0} onglet (⌘Z dans un onglet l'y annule)", "dans {0} onglets (⌘Z dans un onglet l'y annule)", num(tabCount))
+        : t("Rien à remplacer"),
     );
   },
 );
@@ -1153,8 +1174,8 @@ function refreshFindCount() {
   findCount.textContent = !s.query
     ? ""
     : s.matches.length
-      ? `${s.current + 1} sur ${s.matches.length}`
-      : "Aucun résultat";
+      ? t("{0} sur {1}", s.current + 1, s.matches.length)
+      : t("Aucun résultat");
 }
 
 findInput.addEventListener("input", runSearch);
@@ -1408,7 +1429,13 @@ async function updateCounts() {
   renderWordBox();
 }
 
-const plural = (n: number, word: string) => `${n.toLocaleString("fr-FR")} ${word}${n > 1 ? "s" : ""}`;
+/** « 12 mots », « 1 signe », « 3 pages », dans la langue de l'interface. */
+const plural = (n: number, word: "mot" | "signe" | "page") =>
+  word === "mot"
+    ? tp(n, "{0} mot", "{0} mots", num(n))
+    : word === "signe"
+      ? tp(n, "{0} signe", "{0} signes", num(n))
+      : tp(n, "{0} page", "{0} pages", num(n));
 
 function renderWordBox() {
   const tabGoal = tabs.find(tabs.activeId)?.node.goal ?? 0;
@@ -1420,7 +1447,7 @@ function renderWordBox() {
   const parts: string[] = [];
   if (showWordBox || tabGoal) {
     parts.push(
-      selectionStats ? `${plural(s.words, "mot")} sur ${tabStats.words.toLocaleString("fr-FR")}` : plural(s.words, "mot"),
+      selectionStats ? t("{0} sur {1}", plural(s.words, "mot"), tabStats.words.toLocaleString(LOCALE)) : plural(s.words, "mot"),
     );
   }
   if (showWordBox) {
@@ -1428,8 +1455,8 @@ function renderWordBox() {
     if (!isPageless()) parts.push(plural(pageCount, "page"));
   }
   const lines = [`<span>${parts.join(" · ")}</span>`];
-  if (tabGoal) lines.push(goalLine("Onglet", tabStats.words, tabGoal));
-  if (dayGoal) lines.push(goalLine("Aujourd'hui", writingLog.today(), dayGoal));
+  if (tabGoal) lines.push(goalLine(t("Onglet"), tabStats.words, tabGoal));
+  if (dayGoal) lines.push(goalLine(t("Aujourd'hui"), writingLog.today(), dayGoal));
   wordBox.innerHTML = lines.filter((l) => l !== "<span></span>").join("");
 }
 
@@ -1438,7 +1465,7 @@ function goalLine(label: string, words: number, goal: number) {
   const p = percent(words, goal);
   return `<span class="goal-line${p >= 100 ? " done" : ""}"><span class="goal-label">${label}</span>
     <span class="goal-bar"><span style="width:${p}%"></span></span>
-    <span class="goal-numbers">${words.toLocaleString("fr-FR")} / ${goal.toLocaleString("fr-FR")}</span></span>`;
+    <span class="goal-numbers">${words.toLocaleString(LOCALE)} / ${goal.toLocaleString(LOCALE)}</span></span>`;
 }
 
 function setShowWordBox(on: boolean) {
@@ -1458,20 +1485,20 @@ async function openCountDialog() {
     sel ? stats(sel) : null,
   ]);
   const columns: [string, TextStats | null][] = [
-    ["Sélection", selection],
-    [several ? "Onglet" : "Document", tab],
-    ["Tous les onglets", all],
+    [t("Sélection"), selection],
+    [several ? t("Onglet") : t("Document"), tab],
+    [t("Tous les onglets"), all],
   ];
   const shown = columns.filter(([, s]) => s) as [string, TextStats][];
   const row = (label: string, cells: string[]) =>
     `<tr><th>${label}</th>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
-  const n = (v: number) => v.toLocaleString("fr-FR");
+  const n = (v: number) => v.toLocaleString(LOCALE);
   $("#count-table").innerHTML = [
     shown.length > 1 ? `<tr><th></th>${shown.map(([l]) => `<td class="head">${l}</td>`).join("")}</tr>` : "",
-    !isPageless() ? row("Pages", shown.map(([l]) => (l === "Sélection" || l === "Tous les onglets" ? "" : n(pageCount)))) : "",
-    row("Mots", shown.map(([, s]) => n(s.words))),
-    row("Signes (espaces compris)", shown.map(([, s]) => n(s.characters))),
-    row("Signes (sans les espaces)", shown.map(([, s]) => n(s.charactersNoSpaces))),
+    !isPageless() ? row(t("Pages"), shown.map(([l]) => (l === t("Sélection") || l === t("Tous les onglets") ? "" : n(pageCount)))) : "",
+    row(t("Mots"), shown.map(([, s]) => n(s.words))),
+    row(t("Signes (espaces compris)"), shown.map(([, s]) => n(s.characters))),
+    row(t("Signes (sans les espaces)"), shown.map(([, s]) => n(s.charactersNoSpaces))),
   ].join("");
   $<HTMLInputElement>("#count-live").checked = showWordBox;
   countDialog.showModal();
@@ -1502,12 +1529,12 @@ let dayGoalCelebrated = "";
 
 function noteWriting(key: string, words: number) {
   const before = writingLog.today();
-  if (!writingLog.observe(key, words, currentPath ? fileName(currentPath) : "Sans titre")) return;
+  if (!writingLog.observe(key, words, currentPath ? fileName(currentPath) : t("Sans titre"))) return;
   const goal = writingLog.dailyGoal;
   const today = new Date().toDateString();
   if (goal && before < goal && writingLog.today() >= goal && dayGoalCelebrated !== today) {
     dayGoalCelebrated = today;
-    setSaveStatus(`Objectif du jour atteint : ${goal.toLocaleString("fr-FR")} mots, bravo !`);
+    setSaveStatus(t("Objectif du jour atteint : {0} mots, bravo !", goal.toLocaleString(LOCALE)));
   }
   if (goalsDialog.open) renderGoalsDialog();
 }
@@ -1522,7 +1549,7 @@ function tabGoalBar(node: TabNode): HTMLElement {
     const p = percent(words, node.goal);
     fill.style.width = `${p}%`;
     bar.classList.toggle("done", p >= 100);
-    bar.title = `${words.toLocaleString("fr-FR")} mots sur ${node.goal.toLocaleString("fr-FR")} (${p} %)`;
+    bar.title = t("{0} mots sur {1} ({2} %)", words.toLocaleString(LOCALE), node.goal.toLocaleString(LOCALE), p);
   };
   const known = goalWords.get(node.id);
   if (known !== undefined) show(known);
@@ -1559,14 +1586,14 @@ function openGoalsDialog(node?: TabNode) {
 }
 
 function renderGoalsDialog() {
-  const n = (v: number) => v.toLocaleString("fr-FR");
+  const n = (v: number) => v.toLocaleString(LOCALE);
   const tabWords = goalTab ? (goalWords.get(goalTab.id) ?? 0) : 0;
   const tabGoal = Number(tabGoalInput.value) || 0;
   const dayGoal = Number(dayGoalInput.value) || 0;
   const progress = (words: number, goal: number) =>
     goal > 0
       ? `<span class="goal-bar"><span style="width:${percent(words, goal)}%"></span></span> ${n(words)} / ${n(goal)} (${percent(words, goal)} %)`
-      : `${n(words)} mots`;
+      : tp(words, "{0} mot", "{0} mots", n(words));
   $("#goal-tab-progress").innerHTML = progress(tabWords, tabGoal);
   $("#goal-day-progress").innerHTML = progress(writingLog.today(), dayGoal);
 
@@ -1576,34 +1603,34 @@ function renderGoalsDialog() {
   $("#goal-days").innerHTML = days
     .map(({ day, words }) => {
       const date = new Date(`${day}T12:00:00`);
-      const label = date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
+      const label = date.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric" });
       const reached = dayGoal > 0 && words >= dayGoal;
-      return `<div class="goal-day${reached ? " done" : ""}" title="${label} : ${n(words)} mots">
+      return `<div class="goal-day${reached ? " done" : ""}" title="${t("{0} : {1}", label, tp(words, "{0} mot", "{0} mots", n(words)))}">
         <span class="goal-day-bar" style="height:${Math.round((words / max) * 100)}%"></span>
         <span class="goal-day-label">${date.getDate()}</span></div>`;
     })
     .join("");
 
   const sessions = writingLog.sessions().slice(0, 30);
-  const time = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const time = (t: number) => new Date(t).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
   const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   $("#goal-sessions").innerHTML = sessions.length
-    ? `<tr><td class="head">Jour</td><td class="head">Heure</td><td class="head">Durée</td><td class="head">Document</td><td class="head">Mots</td></tr>` +
+    ? `<tr>${[t("Jour"), t("Heure"), t("Durée"), t("Document"), t("Mots")].map((h) => `<td class="head">${h}</td>`).join("")}</tr>` +
       sessions
         .map((s) => {
           const minutes = Math.max(1, Math.round((s.end - s.start) / 60000));
-          const day = new Date(s.start).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
-          return `<tr><td>${day}</td><td>${time(s.start)}</td><td>${minutes} min</td><td class="doc">${escape(s.document)}</td><td>${s.words > 0 ? "+" : ""}${n(s.words)}</td></tr>`;
+          const day = new Date(s.start).toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" });
+          return `<tr><td>${day}</td><td>${time(s.start)}</td><td>${t("{0} min", minutes)}</td><td class="doc">${escape(s.document)}</td><td>${s.words > 0 ? "+" : ""}${n(s.words)}</td></tr>`;
         })
         .join("")
-    : `<tr><td class="empty">Les sessions d'écriture s'afficheront ici dès que vous écrirez.</td></tr>`;
+    : `<tr><td class="empty">${t("Les sessions d'écriture s'afficheront ici dès que vous écrirez.")}</td></tr>`;
 }
 
 tabGoalInput.addEventListener("input", renderGoalsDialog);
 dayGoalInput.addEventListener("input", renderGoalsDialog);
 
 $("#goal-clear").addEventListener("click", async () => {
-  if (!(await confirmDialog("Effacer l'historique des jours et des sessions d'écriture ?", "Effacer"))) return;
+  if (!(await confirmDialog(t("Effacer l'historique des jours et des sessions d'écriture ?"), t("Effacer")))) return;
   writingLog.clear();
   renderGoalsDialog();
 });
@@ -1659,7 +1686,7 @@ let edits = 0;
  * document d'avant (`previousPath`, ou le brouillon s'il n'avait pas de nom).
  */
 let guide: { previousPath: string | null } | null = null;
-const GUIDE_STATUS = "Guide : les modifications ne sont pas enregistrées";
+const GUIDE_STATUS = t("Guide : les modifications ne sont pas enregistrées");
 /** Vrai pendant le chargement d'un document (ce n'est pas une modification). */
 let loading = false;
 let autosaveTimer: number | undefined;
@@ -1674,9 +1701,9 @@ function fileData(): NativeFile {
 
 function setPath(path: string | null) {
   currentPath = path;
-  const name = path ? fileName(path) : "Sans titre";
+  const name = path ? fileName(path) : t("Sans titre");
   $("#file-name").textContent = name;
-  $("#file-name").title = path ?? "Document pas encore enregistré";
+  $("#file-name").title = path ?? t("Document pas encore enregistré");
   document.title = `${name} — Text Machine`;
   wiki?.render();
 }
@@ -1690,7 +1717,7 @@ function markDirty() {
   if (loading) return;
   dirty = true;
   edits++;
-  setSaveStatus(guide ? GUIDE_STATUS : "Modifications non enregistrées");
+  setSaveStatus(guide ? GUIDE_STATUS : t("Modifications non enregistrées"));
   window.clearTimeout(autosaveTimer);
   autosaveTimer = window.setTimeout(autosave, AUTOSAVE_DELAY_MS);
 }
@@ -1719,10 +1746,10 @@ async function autosave() {
     } else {
       const at = edits;
       await invoke("save_draft", { file: fileData() });
-      if (!stillDirty(at)) setSaveStatus("Brouillon enregistré");
+      if (!stillDirty(at)) setSaveStatus(t("Brouillon enregistré"));
     }
   } catch (e) {
-    setSaveStatus(`Échec de l'enregistrement : ${e}`);
+    setSaveStatus(t("Échec de l'enregistrement : {0}", tMessage(e)));
   }
 }
 
@@ -1739,7 +1766,7 @@ async function autosave() {
 function stillDirty(at: number) {
   dirty = edits !== at;
   if (dirty) {
-    setSaveStatus("Modifications non enregistrées");
+    setSaveStatus(t("Modifications non enregistrées"));
     window.clearTimeout(autosaveTimer);
     autosaveTimer = window.setTimeout(autosave, AUTOSAVE_DELAY_MS);
   }
@@ -1747,7 +1774,7 @@ function stillDirty(at: number) {
 }
 
 async function writeFile(path: string) {
-  setSaveStatus("Enregistrement…");
+  setSaveStatus(t("Enregistrement…"));
   const at = edits;
   await invoke("save_document", { path, file: fileData() });
   if (guide) {
@@ -1771,9 +1798,9 @@ async function writeFile(path: string) {
 
 /** Markdown et texte ne gardent pas toute la mise en forme : on le rappelle. */
 function savedLabel(path: string) {
-  if (/\.(md|markdown)$/i.test(path)) return "Enregistré en Markdown (sans couleurs, polices ni styles)";
-  if (/\.txt$/i.test(path)) return "Enregistré en texte brut (sans mise en forme)";
-  return "Enregistré";
+  if (/\.(md|markdown)$/i.test(path)) return t("Enregistré en Markdown (sans couleurs, polices ni styles)");
+  if (/\.txt$/i.test(path)) return t("Enregistré en texte brut (sans mise en forme)");
+  return t("Enregistré");
 }
 
 /**
@@ -1833,7 +1860,7 @@ async function openPath(path: string) {
       if (issue) alert(issue);
     }
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -1843,7 +1870,7 @@ async function openFile() {
 }
 
 async function saveFile() {
-  if (currentPath) return writeFile(currentPath).catch((e) => alert(String(e)));
+  if (currentPath) return writeFile(currentPath).catch((e) => alert(tMessage(e)));
   return saveFileAs();
 }
 
@@ -1857,7 +1884,7 @@ async function saveFileAs() {
   try {
     await writeFile(path);
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -1878,7 +1905,7 @@ function suggestedName() {
   } catch {
     /* nom par défaut */
   }
-  return text.replace(/[\\/:*?"<>|]/g, "").slice(0, 60) || "Sans titre";
+  return text.replace(/[\\/:*?"<>|]/g, "").slice(0, 60) || t("Sans titre");
 }
 
 /** Termine un enregistrement automatique en attente avant de changer de document. */
@@ -1903,11 +1930,11 @@ async function leaveUntitled(): Promise<boolean> {
   if (guide) await closeGuide();
   await flush();
   if (currentPath || !hasText()) return true;
-  const keep = await ask("Ce document n'a pas encore de nom. Voulez-vous l'enregistrer ?", {
-    title: "Text Machine",
+  const keep = await ask(t("Ce document n'a pas encore de nom. Voulez-vous l'enregistrer ?"), {
+    title: t("Text Machine"),
     kind: "warning",
-    okLabel: "Enregistrer…",
-    cancelLabel: "Ne pas enregistrer",
+    okLabel: t("Enregistrer…"),
+    cancelLabel: t("Ne pas enregistrer"),
   });
   if (!keep) return true;
   await saveFileAs();
@@ -1917,7 +1944,7 @@ async function leaveUntitled(): Promise<boolean> {
 async function newFile() {
   if (!(await leaveUntitled())) return;
   const empty: NativeFile = {
-    tabs: [{ title: "Onglet 1", document: { type: "doc", content: [{ type: "paragraph" }] } }],
+    tabs: [{ title: t("Onglet 1"), document: { type: "doc", content: [{ type: "paragraph" }] } }],
     page: structuredClone(DEFAULT_PAGE_SETUP),
     styles: structuredClone(defaultStyles ?? DEFAULT_STYLES),
   };
@@ -1944,9 +1971,9 @@ async function openBackupCopy(path: string, label: string) {
     await invoke("clear_versions", { path: null }).catch(() => {});
     await refreshVersions();
     await invoke("save_draft", { file: fileData() }).catch(() => {});
-    setSaveStatus(`Copie de la sauvegarde (${label}) : « Enregistrer sous… » pour la garder`);
+    setSaveStatus(t("Copie de la sauvegarde ({0}) : « Enregistrer sous… » pour la garder", label));
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -1994,10 +2021,10 @@ async function printDocument() {
 }
 
 const EXPORTS: Record<"docx" | "odt" | "md" | "txt", { name: string; extensions: string[] }> = {
-  docx: { name: "Document Word", extensions: ["docx"] },
-  odt: { name: "Document LibreOffice", extensions: ["odt"] },
-  md: { name: "Markdown", extensions: ["md"] },
-  txt: { name: "Texte brut", extensions: ["txt"] },
+  docx: { name: t("Document Word"), extensions: ["docx"] },
+  odt: { name: t("Document LibreOffice"), extensions: ["odt"] },
+  md: { name: t("Markdown"), extensions: ["md"] },
+  txt: { name: t("Texte brut"), extensions: ["txt"] },
 };
 
 /** Word, LibreOffice, Markdown et texte : tous les onglets, chacun avec son titre. */
@@ -2008,9 +2035,9 @@ async function exportAs(kind: keyof typeof EXPORTS) {
   const path = withExtension(chosen, filter.extensions[0]);
   try {
     await invoke("export_document", { path, file: fileData(), includeNotes });
-    setSaveStatus(`Exporté : ${fileName(path)}`);
+    setSaveStatus(t("Exporté : {0}", fileName(path)));
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -2020,7 +2047,7 @@ async function exportEpub() {
   const title = $<HTMLInputElement>("#epub-title");
   const author = $<HTMLInputElement>("#epub-author");
   title.value = suggestedName();
-  author.value = localStorage.getItem("tm.epubAuthor") ?? (authorName === "Moi" ? "" : authorName);
+  author.value = localStorage.getItem("tm.epubAuthor") ?? (authorName === t("Moi") ? "" : authorName);
   dialog.returnValue = "";
   dialog.showModal();
   title.select();
@@ -2030,16 +2057,16 @@ async function exportEpub() {
   if (!ok || !title.value.trim()) return;
   localStorage.setItem("tm.epubAuthor", author.value.trim());
   const chosen = await save({
-    filters: [{ name: "Livre numérique EPUB", extensions: ["epub"] }],
+    filters: [{ name: t("Livre numérique EPUB"), extensions: ["epub"] }],
     defaultPath: inSaveFolder(`${title.value.trim()}.epub`),
   });
   if (!chosen) return;
   const path = withExtension(chosen, "epub");
   try {
     await invoke("export_epub", { path, file: fileData(), title: title.value.trim(), author: author.value.trim(), includeNotes });
-    setSaveStatus(`Exporté : ${fileName(path)}`);
+    setSaveStatus(t("Exporté : {0}", fileName(path)));
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -2083,17 +2110,17 @@ async function exportPdf(allTabs: boolean) {
     const active = tabs.active();
     file.tabs = [{ id: active.id, title: active.title, document: tabs.documentOf(active), children: [] }];
   }
-  setSaveStatus("Création du PDF…");
+  setSaveStatus(t("Création du PDF…"));
   try {
     await invoke("export_pdf_typst", { path, file, includeNotes });
-    setSaveStatus(`PDF enregistré : ${fileName(path)}`);
+    setSaveStatus(t("PDF enregistré : {0}", fileName(path)));
   } catch (e) {
     setSaveStatus("");
     if (canExportScreenPdf) {
-      alert(`${e}\nLe PDF va être fait à partir de l'écran.`);
+      alert(t("{0}\nLe PDF va être fait à partir de l'écran.", tMessage(e)));
       await writeScreenPdf(path, several);
     } else {
-      alert(`${e}\nLa fenêtre d'impression va s'ouvrir : choisissez « Enregistrer au format PDF ».`);
+      alert(t("{0}\nLa fenêtre d'impression va s'ouvrir : choisissez « Enregistrer au format PDF ».", tMessage(e)));
       printDocument();
     }
   }
@@ -2141,7 +2168,7 @@ async function writeScreenPdf(path: string, several: boolean) {
         document.body.classList.remove("exporting", "notes-out");
       }
     });
-    setSaveStatus(`PDF enregistré : ${fileName(path)}`);
+    setSaveStatus(t("PDF enregistré : {0}", fileName(path)));
   } catch (e) {
     failure = e;
   } finally {
@@ -2151,7 +2178,7 @@ async function writeScreenPdf(path: string, several: boolean) {
     desk.scrollTop = scroll;
   }
   if (failure) {
-    alert(`${failure}\nLa fenêtre d'impression va s'ouvrir : choisissez « Enregistrer au format PDF ».`);
+    alert(t("{0}\nLa fenêtre d'impression va s'ouvrir : choisissez « Enregistrer au format PDF ».", failure));
     printDocument();
     return;
   }
@@ -2163,19 +2190,19 @@ function exportMenu(): MenuItem[] {
   return [
     ...(several
       ? [
-          { label: "PDF, tous les onglets (.pdf)…", action: () => exportPdf(true) },
-          { label: "PDF, onglet actuel (.pdf)…", action: () => exportPdf(false) },
+          { label: t("PDF, tous les onglets (.pdf)…"), action: () => exportPdf(true) },
+          { label: t("PDF, onglet actuel (.pdf)…"), action: () => exportPdf(false) },
         ]
-      : [{ label: "PDF (.pdf)…", action: () => exportPdf(false) }]),
+      : [{ label: t("PDF (.pdf)…"), action: () => exportPdf(false) }]),
     // En secours : le PDF fait par le moteur web, exactement comme l'écran.
     ...(canExportScreenPdf
-      ? [{ label: "PDF tel qu'à l'écran (.pdf)…", action: () => exportScreenPdf(several) }]
+      ? [{ label: t("PDF tel qu'à l'écran (.pdf)…"), action: () => exportScreenPdf(several) }]
       : []),
-    { label: "Word (.docx)…", action: () => exportAs("docx") },
-    { label: "LibreOffice (.odt)…", action: () => exportAs("odt") },
-    { label: "Livre numérique EPUB (.epub)…", action: exportEpub },
-    { label: "Markdown (.md)…", action: () => exportAs("md") },
-    { label: "Texte brut (.txt)…", action: () => exportAs("txt") },
+    { label: t("Word (.docx)…"), action: () => exportAs("docx") },
+    { label: t("LibreOffice (.odt)…"), action: () => exportAs("odt") },
+    { label: t("Livre numérique EPUB (.epub)…"), action: exportEpub },
+    { label: t("Markdown (.md)…"), action: () => exportAs("md") },
+    { label: t("Texte brut (.txt)…"), action: () => exportAs("txt") },
   ];
 }
 
@@ -2186,7 +2213,7 @@ async function refreshRecent() {
 }
 
 function recentMenu(): MenuItem[] {
-  if (!recentFiles.length) return [{ label: "Aucun fichier récent", disabled: true }];
+  if (!recentFiles.length) return [{ label: t("Aucun fichier récent"), disabled: true }];
   return recentFiles.map((path) => ({ label: fileName(path), action: () => openPath(path) }));
 }
 
@@ -2241,9 +2268,9 @@ function setGuide(state: typeof guide) {
   $("#guide-bar").hidden = !state;
   document.body.classList.toggle("guide", !!state);
   if (state) {
-    $("#file-name").textContent = "Guide de Text Machine";
-    $("#file-name").title = "Guide intégré : rien n'y est enregistré";
-    document.title = "Guide — Text Machine";
+    $("#file-name").textContent = t("Guide de Text Machine");
+    $("#file-name").title = t("Guide intégré : rien n'y est enregistré");
+    document.title = t("Guide — Text Machine");
     setSaveStatus(GUIDE_STATUS);
   }
 }
@@ -2254,7 +2281,7 @@ async function openGuide(news = false) {
   try {
     file = await invoke<NativeFile>("open_guide");
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
     return;
   }
   // Le document en cours est enregistré avant d'être remplacé à l'écran.
@@ -2283,7 +2310,7 @@ async function closeGuide() {
   const draft = await invoke<NativeFile | null>("load_draft").catch(() => null);
   loadFile(
     draft ?? {
-      tabs: [{ title: "Onglet 1", document: { type: "doc", content: [{ type: "paragraph" }] } }],
+      tabs: [{ title: t("Onglet 1"), document: { type: "doc", content: [{ type: "paragraph" }] } }],
       page: structuredClone(DEFAULT_PAGE_SETUP),
       styles: structuredClone(defaultStyles ?? DEFAULT_STYLES),
     },
@@ -2318,10 +2345,10 @@ document.addEventListener("visibilitychange", () => {
 // --- Barre de menus ----------------------------------------------------------------
 
 const LINE_HEIGHTS: [string, string][] = [
-  ["1", "Simple"],
+  ["1", t("Simple")],
   ["1.15", "1,15"],
   ["1.5", "1,5"],
-  ["2", "Double"],
+  ["2", t("Double")],
 ];
 
 function lineHeightMenu(): MenuItem[] {
@@ -2334,7 +2361,7 @@ function lineHeightMenu(): MenuItem[] {
     })),
     SEP,
     {
-      label: `Celui du style (${String(getStyle(styles, currentStyleKey()).lineHeight).replace(".", ",")})`,
+      label: t("Celui du style ({0})", String(getStyle(styles, currentStyleKey()).lineHeight).replace(".", ",")),
       checked: current === null,
       action: () => chain().setBlockLineHeight(null).run(),
     },
@@ -2343,85 +2370,85 @@ function lineHeightMenu(): MenuItem[] {
 
 function tableMenu(): MenuItem[] {
   return [
-    { label: "Insérer une ligne au-dessus", action: () => chain().addRowBefore().run() },
-    { label: "Insérer une ligne en dessous", action: () => chain().addRowAfter().run() },
-    { label: "Insérer une colonne à gauche", action: () => chain().addColumnBefore().run() },
-    { label: "Insérer une colonne à droite", action: () => chain().addColumnAfter().run() },
+    { label: t("Insérer une ligne au-dessus"), action: () => chain().addRowBefore().run() },
+    { label: t("Insérer une ligne en dessous"), action: () => chain().addRowAfter().run() },
+    { label: t("Insérer une colonne à gauche"), action: () => chain().addColumnBefore().run() },
+    { label: t("Insérer une colonne à droite"), action: () => chain().addColumnAfter().run() },
     SEP,
-    { label: "Supprimer la ligne", action: () => chain().deleteRow().run() },
-    { label: "Supprimer la colonne", action: () => chain().deleteColumn().run() },
-    { label: "Première ligne en en-tête", action: () => chain().toggleHeaderRow().run() },
+    { label: t("Supprimer la ligne"), action: () => chain().deleteRow().run() },
+    { label: t("Supprimer la colonne"), action: () => chain().deleteColumn().run() },
+    { label: t("Première ligne en en-tête"), action: () => chain().toggleHeaderRow().run() },
     SEP,
-    { label: "Supprimer le tableau", action: () => chain().deleteTable().run() },
+    { label: t("Supprimer le tableau"), action: () => chain().deleteTable().run() },
   ];
 }
 
 setupMenubar($("#menubar"), [
   {
-    label: "Fichier",
+    label: t("Fichier"),
     items: () => [
-      { label: "Nouveau document", shortcut: "⌘N", action: newFile },
-      { label: "Ouvrir…", shortcut: "⌘O", action: openFile },
-      { label: "Ouvrir un dossier (wiki)…", action: openWikiFolder },
+      { label: t("Nouveau document"), shortcut: "⌘N", action: newFile },
+      { label: t("Ouvrir…"), shortcut: "⌘O", action: openFile },
+      { label: t("Ouvrir un dossier (wiki)…"), action: openWikiFolder },
       ...(wiki?.folder
         ? [
-            { label: "Aller à une page…", shortcut: "⌘P", action: () => wiki?.quickOpen() },
-            { label: "Rechercher dans le dossier…", shortcut: "⇧⌘F", action: () => wiki?.searchFolder() },
-            { label: "Nouvelle page du wiki…", action: () => void wiki?.newPage() },
-            { label: "Fermer le dossier", action: () => wiki?.close() },
+            { label: t("Aller à une page…"), shortcut: "⌘P", action: () => wiki?.quickOpen() },
+            { label: t("Rechercher dans le dossier…"), shortcut: "⇧⌘F", action: () => wiki?.searchFolder() },
+            { label: t("Nouvelle page du wiki…"), action: () => void wiki?.newPage() },
+            { label: t("Fermer le dossier"), action: () => wiki?.close() },
           ]
         : []),
-      { label: "Fichiers récents", submenu: recentMenu() },
+      { label: t("Fichiers récents"), submenu: recentMenu() },
       SEP,
-      { label: "Enregistrer", shortcut: "⌘S", action: saveFile },
-      { label: "Enregistrer sous…", shortcut: "⇧⌘S", action: saveFileAs },
-      { label: "Exporter", submenu: exportMenu() },
+      { label: t("Enregistrer"), shortcut: "⌘S", action: saveFile },
+      { label: t("Enregistrer sous…"), shortcut: "⇧⌘S", action: saveFileAs },
+      { label: t("Exporter"), submenu: exportMenu() },
       SEP,
-      { label: "Versions", submenu: versionsMenu() },
-      { label: "Sauvegardes de sécurité…", action: () => backups.openDialog() },
+      { label: t("Versions"), submenu: versionsMenu() },
+      { label: t("Sauvegardes de sécurité…"), action: () => backups.openDialog() },
       SEP,
-      { label: "Dossier d'enregistrement…", action: openFolderDialog },
-      { label: "Mise en page…", action: openPageDialog },
-      { label: "Imprimer…", shortcut: wiki?.folder ? undefined : "⌘P", action: printDocument },
+      { label: t("Dossier d'enregistrement…"), action: openFolderDialog },
+      { label: t("Mise en page…"), action: openPageDialog },
+      { label: t("Imprimer…"), shortcut: wiki?.folder ? undefined : "⌘P", action: printDocument },
     ],
   },
   {
-    label: "Édition",
+    label: t("Édition"),
     items: () => [
-      { label: "Annuler", shortcut: "⌘Z", disabled: !editor.can().undo(), action: () => chain().undo().run() },
-      { label: "Rétablir", shortcut: "⇧⌘Z", disabled: !editor.can().redo(), action: () => chain().redo().run() },
+      { label: t("Annuler"), shortcut: "⌘Z", disabled: !editor.can().undo(), action: () => chain().undo().run() },
+      { label: t("Rétablir"), shortcut: "⇧⌘Z", disabled: !editor.can().redo(), action: () => chain().redo().run() },
       SEP,
-      { label: "Tout sélectionner", shortcut: "⌘A", action: () => chain().selectAll().run() },
+      { label: t("Tout sélectionner"), shortcut: "⌘A", action: () => chain().selectAll().run() },
       SEP,
-      { label: "Rechercher et remplacer", shortcut: "⌘F", action: openFind },
+      { label: t("Rechercher et remplacer"), shortcut: "⌘F", action: openFind },
     ],
   },
   {
-    label: "Affichage",
+    label: t("Affichage"),
     items: () => [
-      { label: "Mode page", checked: !pageSetup.pageless, action: () => setPageless(false) },
-      { label: "Sans pagination (défilement continu)", checked: pageSetup.pageless, action: () => setPageless(true) },
+      { label: t("Mode page"), checked: !pageSetup.pageless, action: () => setPageless(false) },
+      { label: t("Sans pagination (défilement continu)"), checked: pageSetup.pageless, action: () => setPageless(true) },
       SEP,
       {
-        label: "Afficher les onglets et le plan",
+        label: t("Afficher les onglets et le plan"),
         shortcut: "⇧⌘O",
         checked: !sidePanel.hidden,
         action: () => setPanelVisible(sidePanel.hidden),
       },
-      { label: "Afficher le nombre de mots", checked: showWordBox, action: () => setShowWordBox(!showWordBox) },
-      { label: "Afficher les notes de travail", checked: showNotes, action: () => setShowNotes(!showNotes) },
+      { label: t("Afficher le nombre de mots"), checked: showWordBox, action: () => setShowWordBox(!showWordBox) },
+      { label: t("Afficher les notes de travail"), checked: showNotes, action: () => setShowNotes(!showNotes) },
       {
-        label: "Commentaires résolus",
+        label: t("Commentaires résolus"),
         checked: !!commentsView?.showResolved,
         disabled: !commentsView?.resolvedCount && !commentsView?.showResolved,
         action: () => commentsView?.setShowResolved(!commentsView.showResolved),
       },
       SEP,
-      { label: "Plein écran", shortcut: "⌃⌘F", checked: document.body.classList.contains("fullscreen"), action: toggleFullscreen },
-      { label: "Mode sans distraction", shortcut: "⇧⌘D", checked: !!focusMode?.on, action: () => focusMode?.toggle() },
+      { label: t("Plein écran"), shortcut: "⌃⌘F", checked: document.body.classList.contains("fullscreen"), action: toggleFullscreen },
+      { label: t("Mode sans distraction"), shortcut: "⇧⌘D", checked: !!focusMode?.on, action: () => focusMode?.toggle() },
       SEP,
       {
-        label: "Thème",
+        label: t("Thème"),
         submenu: [
           ...THEME_LABELS.map(([value, label]) => ({
             label,
@@ -2429,11 +2456,12 @@ setupMenubar($("#menubar"), [
             action: () => setTheme(value),
           })),
           SEP,
-          { label: "Garder la page blanche en mode sombre", checked: keepPageLight(), action: () => setKeepPageLight(!keepPageLight()) },
+          { label: t("Garder la page blanche en mode sombre"), checked: keepPageLight(), action: () => setKeepPageLight(!keepPageLight()) },
         ],
       },
+      { label: t("Langue"), submenu: languageMenu() },
       {
-        label: "Zoom",
+        label: t("Zoom"),
         submenu: [0.5, 0.75, 0.9, 1, 1.25, 1.5, 2].map((z) => ({
           label: `${z * 100} %`,
           checked: z === zoom,
@@ -2443,97 +2471,97 @@ setupMenubar($("#menubar"), [
     ],
   },
   {
-    label: "Insertion",
+    label: t("Insertion"),
     items: () => [
-      { label: "Image…", action: () => imageInput.click() },
-      { label: "Tableau", action: () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
-      { label: "Lien…", shortcut: "⌘K", action: openLinkDialog },
-      { label: "Ligne horizontale", action: () => chain().setHorizontalRule().run() },
-      { label: "Saut de page", shortcut: "⌘↩", action: () => chain().setPageBreak().run() },
-      { label: "Date du jour", action: insertDate },
+      { label: t("Image…"), action: () => imageInput.click() },
+      { label: t("Tableau"), action: () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+      { label: t("Lien…"), shortcut: "⌘K", action: openLinkDialog },
+      { label: t("Ligne horizontale"), action: () => chain().setHorizontalRule().run() },
+      { label: t("Saut de page"), shortcut: "⌘↩", action: () => chain().setPageBreak().run() },
+      { label: t("Date du jour"), action: insertDate },
       SEP,
-      { label: "Commentaire", shortcut: "⌥⌘M", action: () => commentsView?.start() },
-      { label: "Note de bas de page", shortcut: "⌥⌘F", action: insertFootnote },
-      { label: "Notes de travail", submenu: notesMenu() },
-      { label: "Table des matières", action: () => chain().insertTableOfContents().run() },
-      { label: "En-tête", action: () => editMargin("header") },
-      { label: "Pied de page", action: () => editMargin("footer") },
+      { label: t("Commentaire"), shortcut: "⌥⌘M", action: () => commentsView?.start() },
+      { label: t("Note de bas de page"), shortcut: "⌥⌘F", action: insertFootnote },
+      { label: t("Notes de travail"), submenu: notesMenu() },
+      { label: t("Table des matières"), action: () => chain().insertTableOfContents().run() },
+      { label: t("En-tête"), action: () => editMargin("header") },
+      { label: t("Pied de page"), action: () => editMargin("footer") },
       SEP,
-      { label: "Onglet", action: () => tabs.add({ afterId: tabs.activeId }) },
-      { label: "Onglet Post-it", action: () => addPostitTab({ afterId: tabs.activeId }) },
+      { label: t("Onglet"), action: () => tabs.add({ afterId: tabs.activeId }) },
+      { label: t("Onglet Post-it"), action: () => addPostitTab({ afterId: tabs.activeId }) },
       {
-        label: "Sous-onglet",
+        label: t("Sous-onglet"),
         disabled: (tabs.find(tabs.activeId)?.depth ?? 0) >= MAX_TAB_LEVEL - 1,
         action: () => tabs.add({ parentId: tabs.activeId }),
       },
     ],
   },
   {
-    label: "Format",
+    label: t("Format"),
     items: () => [
       {
-        label: "Texte",
+        label: t("Texte"),
         submenu: [
-          { label: "Gras", shortcut: "⌘B", checked: editor.isActive("bold"), action: () => chain().toggleBold().run() },
-          { label: "Italique", shortcut: "⌘I", checked: editor.isActive("italic"), action: () => chain().toggleItalic().run() },
-          { label: "Souligné", shortcut: "⌘U", checked: editor.isActive("underline"), action: () => chain().toggleUnderline().run() },
-          { label: "Barré", shortcut: "⇧⌘X", checked: editor.isActive("strike"), action: () => chain().toggleStrike().run() },
-          { label: "Exposant", shortcut: "⌘.", checked: editor.isActive("superscript"), action: actions.superscript },
-          { label: "Indice", shortcut: "⌘,", checked: editor.isActive("subscript"), action: actions.subscript },
+          { label: t("Gras"), shortcut: "⌘B", checked: editor.isActive("bold"), action: () => chain().toggleBold().run() },
+          { label: t("Italique"), shortcut: "⌘I", checked: editor.isActive("italic"), action: () => chain().toggleItalic().run() },
+          { label: t("Souligné"), shortcut: "⌘U", checked: editor.isActive("underline"), action: () => chain().toggleUnderline().run() },
+          { label: t("Barré"), shortcut: "⇧⌘X", checked: editor.isActive("strike"), action: () => chain().toggleStrike().run() },
+          { label: t("Exposant"), shortcut: "⌘.", checked: editor.isActive("superscript"), action: actions.superscript },
+          { label: t("Indice"), shortcut: "⌘,", checked: editor.isActive("subscript"), action: actions.subscript },
           SEP,
           {
-            label: "Majuscules",
+            label: t("Majuscules"),
             submenu: [
-              { label: "minuscules", action: () => changeCase("lower") },
-              { label: "MAJUSCULES", action: () => changeCase("upper") },
-              { label: "Majuscule À Chaque Mot", action: () => changeCase("title") },
+              { label: t("minuscules"), action: () => changeCase("lower") },
+              { label: t("MAJUSCULES"), action: () => changeCase("upper") },
+              { label: t("Majuscule À Chaque Mot"), action: () => changeCase("title") },
             ],
           },
         ],
       },
-      { label: "Styles", submenu: styleMenu() },
+      { label: t("Styles"), submenu: styleMenu() },
       {
-        label: "Aligner et mettre en retrait",
+        label: t("Aligner et mettre en retrait"),
         submenu: [
-          { label: "À gauche", shortcut: "⇧⌘L", action: actions.alignLeft },
-          { label: "Centré", shortcut: "⇧⌘E", action: actions.alignCenter },
-          { label: "À droite", shortcut: "⇧⌘R", action: actions.alignRight },
-          { label: "Justifié", shortcut: "⇧⌘J", action: actions.alignJustify },
+          { label: t("À gauche"), shortcut: "⇧⌘L", action: actions.alignLeft },
+          { label: t("Centré"), shortcut: "⇧⌘E", action: actions.alignCenter },
+          { label: t("À droite"), shortcut: "⇧⌘R", action: actions.alignRight },
+          { label: t("Justifié"), shortcut: "⇧⌘J", action: actions.alignJustify },
           SEP,
-          { label: "Augmenter le retrait", shortcut: "Tab", action: actions.indent },
-          { label: "Diminuer le retrait", shortcut: "⇧Tab", action: actions.outdent },
+          { label: t("Augmenter le retrait"), shortcut: "Tab", action: actions.indent },
+          { label: t("Diminuer le retrait"), shortcut: "⇧Tab", action: actions.outdent },
         ],
       },
-      { label: "Interligne", submenu: lineHeightMenu() },
+      { label: t("Interligne"), submenu: lineHeightMenu() },
       {
-        label: "Listes",
+        label: t("Listes"),
         submenu: [
-          { label: "Liste à puces", shortcut: "⇧⌘8", checked: editor.isActive("bulletList"), action: actions.bulletList },
-          { label: "Liste numérotée", shortcut: "⇧⌘7", checked: editor.isActive("orderedList"), action: actions.orderedList },
-          { label: "Cases à cocher", shortcut: "⇧⌘9", checked: editor.isActive("taskList"), action: actions.taskList },
+          { label: t("Liste à puces"), shortcut: "⇧⌘8", checked: editor.isActive("bulletList"), action: actions.bulletList },
+          { label: t("Liste numérotée"), shortcut: "⇧⌘7", checked: editor.isActive("orderedList"), action: actions.orderedList },
+          { label: t("Cases à cocher"), shortcut: "⇧⌘9", checked: editor.isActive("taskList"), action: actions.taskList },
         ],
       },
-      { label: "Citation", checked: editor.isActive("blockquote"), action: actions.blockquote },
-      ...(editor.isActive("table") ? [{ label: "Tableau", submenu: tableMenu() }] : []),
+      { label: t("Citation"), checked: editor.isActive("blockquote"), action: actions.blockquote },
+      ...(editor.isActive("table") ? [{ label: t("Tableau"), submenu: tableMenu() }] : []),
       SEP,
       {
-        label: "Effacer la mise en forme",
+        label: t("Effacer la mise en forme"),
         submenu: [
-          { label: "De la sélection", shortcut: "⌘\\", action: actions.clearFormat },
-          { label: "De tout l'onglet", action: () => clearDocumentFormat(false) },
-          { label: "De tout le document (tous les onglets)", disabled: tabs.count() < 2, action: () => clearDocumentFormat(true) },
+          { label: t("De la sélection"), shortcut: "⌘\\", action: actions.clearFormat },
+          { label: t("De tout l'onglet"), action: () => clearDocumentFormat(false) },
+          { label: t("De tout le document (tous les onglets)"), disabled: tabs.count() < 2, action: () => clearDocumentFormat(true) },
         ],
       },
     ],
   },
   {
-    label: "Outils",
+    label: t("Outils"),
     items: () => [
-      { label: "Nombre de mots…", shortcut: "⇧⌘C", action: openCountDialog },
-      { label: "Objectifs d'écriture…", action: () => openGoalsDialog() },
-      { label: "Statistiques d'écriture…", action: () => statsView.open() },
+      { label: t("Nombre de mots…"), shortcut: "⇧⌘C", action: openCountDialog },
+      { label: t("Objectifs d'écriture…"), action: () => openGoalsDialog() },
+      { label: t("Statistiques d'écriture…"), action: () => statsView.open() },
       {
-        label: "Correcteur du système",
+        label: t("Correcteur du système"),
         checked: spellcheckOn(),
         action: () => {
           nativeSpellcheck = !nativeSpellcheck;
@@ -2541,60 +2569,60 @@ setupMenubar($("#menubar"), [
         },
       },
       {
-        label: "Correcteur Grammalecte",
+        label: t("Correcteur Grammalecte"),
         submenu: grammar?.installed
           ? [
-              { label: "Vérifier pendant la frappe", checked: grammar.enabled, action: () => grammar?.setEnabled(!grammar.enabled) },
-              { label: "Typographie (apostrophes, tirets…)", checked: grammar.typography, action: () => grammar?.setTypography(!grammar.typography) },
-              { label: "Espaces insécables", checked: grammar.nbsp, action: () => grammar?.setNbsp(!grammar.nbsp) },
+              { label: t("Vérifier pendant la frappe"), checked: grammar.enabled, action: () => grammar?.setEnabled(!grammar.enabled) },
+              { label: t("Typographie (apostrophes, tirets…)"), checked: grammar.typography, action: () => grammar?.setTypography(!grammar.typography) },
+              { label: t("Espaces insécables"), checked: grammar.nbsp, action: () => grammar?.setNbsp(!grammar.nbsp) },
               SEP,
-              { label: "Réglages du correcteur…", action: () => void grammar?.openDialog() },
+              { label: t("Réglages du correcteur…"), action: () => void grammar?.openDialog() },
             ]
-          : [{ label: "Installer le correcteur…", action: () => void grammar?.openDialog() }],
+          : [{ label: t("Installer le correcteur…"), action: () => void grammar?.openDialog() }],
       },
       {
-        label: "Sons de machine à écrire",
+        label: t("Sons de machine à écrire"),
         submenu: [
-          { label: "Activer les sons", checked: soundsEnabled(), action: () => setSoundsEnabled(!soundsEnabled()) },
-          { label: "Sonnette au retour à la ligne", checked: soundsBell(), action: () => setSoundsBell(!soundsBell()) },
+          { label: t("Activer les sons"), checked: soundsEnabled(), action: () => setSoundsEnabled(!soundsEnabled()) },
+          { label: t("Sonnette au retour à la ligne"), checked: soundsBell(), action: () => setSoundsBell(!soundsBell()) },
           SEP,
           ...VOLUME_LEVELS.map(([value, label]) => ({
-            label: `Volume ${label.toLowerCase()}`,
+            label: t("Volume {0}", label.toLowerCase()),
             checked: soundsVolume() === value,
             action: () => setSoundsVolume(value),
           })),
         ],
       },
       {
-        label: "Dictée vocale",
+        label: t("Dictée vocale"),
         submenu: [
           dictation?.installed
             ? {
-                label: dictation.listening ? "Arrêter la dictée" : "Commencer la dictée",
+                label: dictation.listening ? t("Arrêter la dictée") : t("Commencer la dictée"),
                 shortcut: DICTATION_SHORTCUT,
                 action: () => dictation?.toggle(),
               }
-            : { label: "Installer la dictée…", action: () => dictation?.openSettings() },
-          { label: "Réglages de la dictée…", action: () => dictation?.openSettings() },
+            : { label: t("Installer la dictée…"), action: () => dictation?.openSettings() },
+          { label: t("Réglages de la dictée…"), action: () => dictation?.openSettings() },
         ],
       },
       SEP,
-      { label: "Suggestions", submenu: suggestionsMenu() },
-      { label: "Comparer avec l'original", action: compareWithOriginal },
+      { label: t("Suggestions"), submenu: suggestionsMenu() },
+      { label: t("Comparer avec l'original"), action: compareWithOriginal },
       SEP,
-      { label: "Modifier les styles…", action: () => openStylesDialog() },
-      { label: "Polices…", action: openToolbarFonts },
+      { label: t("Modifier les styles…"), action: () => openStylesDialog() },
+      { label: t("Polices…"), action: openToolbarFonts },
     ],
   },
   {
-    label: "Aide",
+    label: t("Aide"),
     items: () => [
-      { label: "Guide de Text Machine", action: () => openGuide(false) },
-      { label: "Nouveautés", action: () => openGuide(true) },
-      ...(guide ? [{ label: "Fermer le guide", action: closeGuide }] : []),
+      { label: t("Guide de Text Machine"), action: () => openGuide(false) },
+      { label: t("Nouveautés"), action: () => openGuide(true) },
+      ...(guide ? [{ label: t("Fermer le guide"), action: closeGuide }] : []),
       SEP,
-      { label: "Rechercher des mises à jour…", action: () => updateApp(true) },
-      { label: "Préparer la désinstallation…", action: () => void uninstall.openDialog() },
+      { label: t("Rechercher des mises à jour…"), action: () => updateApp(true) },
+      { label: t("Préparer la désinstallation…"), action: () => void uninstall.openDialog() },
     ],
   },
 ]);
@@ -2663,10 +2691,10 @@ function currentFontSize() {
  * Chaque onglet peut être rétabli avec Annuler (⌘Z) dans cet onglet.
  */
 async function clearDocumentFormat(allTabs: boolean) {
-  const what = allTabs ? "de tous les onglets" : "de tout l'onglet";
+  const what = allTabs ? t("de tous les onglets") : t("de tout l'onglet");
   const ok = await confirmDialog(
-    `Effacer la mise en forme ${what} ? Le texte reprend le style « Texte normal » ; les titres restent des titres. Annuler (⌘Z) la rétablit.`,
-    "Effacer",
+    t("Effacer la mise en forme {0} ? Le texte reprend le style « Texte normal » ; les titres restent des titres. Annuler (⌘Z) la rétablit.", what),
+    t("Effacer"),
   );
   if (!ok) return;
   const tr = clearAllFormatting(editor.state);
@@ -2873,7 +2901,7 @@ function renderChipColors() {
   const custom = document.createElement("input");
   custom.type = "color";
   custom.className = "chip-custom";
-  custom.title = "Autre couleur";
+  custom.title = t("Autre couleur");
   custom.value = linkChipColor;
   custom.addEventListener("input", () => setLinkChipColor(custom.value));
   linkColors.append(custom);
@@ -2898,14 +2926,14 @@ linkChip.addEventListener("change", markLinkChip);
 
 /** Liste « Aller à un onglet ou un titre… » : onglets et titres du document. */
 function renderLinkTargets() {
-  linkTarget.replaceChildren(new Option("Aller à un onglet ou un titre…", ""));
+  linkTarget.replaceChildren(new Option(t("Aller à un onglet ou un titre…"), ""));
   const several = tabs.count() > 1;
-  for (const t of links?.targets() ?? []) {
-    if (!t.title || (t.kind === "tab" && !several)) continue;
-    const pad = "\u00a0\u00a0\u00a0".repeat(t.kind === "tab" ? t.level : (several ? t.level : t.level - 1));
-    const label = t.kind === "tab" ? `${pad}▸ Onglet « ${t.title} »` : `${pad}${t.title}`;
-    const option = new Option(label, anchorHref(t.title));
-    option.dataset.title = t.title;
+  for (const th of links?.targets() ?? []) {
+    if (!th.title || (th.kind === "tab" && !several)) continue;
+    const pad = "\u00a0\u00a0\u00a0".repeat(th.kind === "tab" ? th.level : (several ? th.level : th.level - 1));
+    const label = th.kind === "tab" ? t("{0}▸ Onglet « {1} »", pad, th.title) : `${pad}${th.title}`;
+    const option = new Option(label, anchorHref(th.title));
+    option.dataset.title = th.title;
     linkTarget.append(option);
   }
   linkTarget.disabled = linkTarget.options.length === 1;
@@ -2915,17 +2943,17 @@ function renderLinkTargets() {
 function refreshLinkHint() {
   const href = normalizeTyped(linkUrl.value);
   if (!href) {
-    linkHint.textContent = "Une adresse web, un onglet ou un titre de ce document, ou un autre document.";
+    linkHint.textContent = t("Une adresse web, un onglet ou un titre de ce document, ou un autre document.");
     linkHint.classList.remove("warning");
     return;
   }
   const info = links!.describe(href);
   const kind = linkKind(href);
-  const what = kind === "web" ? "Page web" : kind === "anchor" ? "Dans ce document" : "Document";
+  const what = kind === "web" ? t("Page web") : kind === "anchor" ? t("Dans ce document") : t("Document");
   linkHint.textContent = info.broken ? `${what} : ${info.text} (introuvable)` : `${what} : ${info.text}`;
   linkHint.classList.toggle("warning", info.broken);
   if (kind === "file" && !currentPath && !/^([a-z]:[\\/]|[\\/])/i.test(href)) {
-    linkHint.textContent += " — enregistrez d'abord ce document pour que le lien fonctionne.";
+    linkHint.textContent += t(" — enregistrez d'abord ce document pour que le lien fonctionne.");
     linkHint.classList.add("warning");
   }
 }
@@ -2944,7 +2972,7 @@ linkTarget.addEventListener("change", () => {
 });
 $("#link-file").addEventListener("click", async () => {
   const folder = currentPath ? currentPath.replace(/[\\/][^\\/]*$/, "") : saveFolder();
-  const path = await open({ multiple: false, defaultPath: folder || undefined, title: "Lien vers un document" });
+  const path = await open({ multiple: false, defaultPath: folder || undefined, title: t("Lien vers un document") });
   if (typeof path !== "string") return;
   linkUrl.value = relativePath(path, currentPath);
   linkLabel = baseName(path).replace(/\.[^.]+$/, "");
@@ -3259,25 +3287,25 @@ function notesMenu(): MenuItem[] {
   const { empty } = editor.state.selection;
   return [
     {
-      label: inNote ? "Transformer la note en texte" : empty ? "Nouvelle note" : "Transformer en note",
+      label: inNote ? t("Transformer la note en texte") : empty ? t("Nouvelle note") : t("Transformer en note"),
       shortcut: "⌥⌘N",
       action: toggleNote,
     },
-    { label: "Afficher les notes", checked: showNotes, action: () => setShowNotes(!showNotes) },
+    { label: t("Afficher les notes"), checked: showNotes, action: () => setShowNotes(!showNotes) },
     {
-      label: "Inclure les notes à l'export et à l'impression",
+      label: t("Inclure les notes à l'export et à l'impression"),
       checked: includeNotes,
       action: () => {
         includeNotes = !includeNotes;
         document.body.classList.toggle("print-notes", includeNotes);
-        setSaveStatus(includeNotes ? "Les notes de travail seront incluses à l'export et à l'impression" : "");
+        setSaveStatus(includeNotes ? t("Les notes de travail seront incluses à l'export et à l'impression") : "");
       },
     },
     SEP,
     ...(notes.length
       ? notes.slice(0, 30).map((n) => ({ label: noteLabel(n.text), action: () => goToNote(n.from, n.to) }))
-      : [{ label: "Aucune note dans cet onglet", disabled: true }]),
-    ...(notes.length > 30 ? [{ label: `… et ${notes.length - 30} autres`, disabled: true }] : []),
+      : [{ label: t("Aucune note dans cet onglet"), disabled: true }]),
+    ...(notes.length > 30 ? [{ label: t("… et {0} autres", notes.length - 30), disabled: true }] : []),
   ];
 }
 
@@ -3316,14 +3344,14 @@ function setSuggesting(on: boolean) {
   modeSelect.value = on ? "suggest" : "edit";
   document.body.dataset.revision = String(revisionLevel);
   document.body.classList.toggle("suggesting", on);
-  setSaveStatus(on ? "Mode suggestion : vos modifications seront proposées" : "");
+  setSaveStatus(on ? t("Mode suggestion : vos modifications seront proposées") : "");
   editor.commands.focus();
 }
 
 modeSelect.addEventListener("change", () => setSuggesting(modeSelect.value === "suggest"));
 
 async function askAuthor() {
-  const name = await askText("Suggestions", "Votre nom (affiché sur vos suggestions)", authorName, "OK");
+  const name = await askText(t("Suggestions"), t("Votre nom (affiché sur vos suggestions)"), authorName, "OK");
   if (!name) return;
   authorName = name;
   prefs.set("author", name);
@@ -3353,42 +3381,42 @@ function levelsIn() {
 function suggestionsMenu(): MenuItem[] {
   const changes = listChanges(editor.state.doc).length;
   return [
-    { label: "Mode suggestion", shortcut: "⌥⇧⌘X", checked: suggesting, action: () => setSuggesting(!suggesting) },
+    { label: t("Mode suggestion"), shortcut: "⌥⇧⌘X", checked: suggesting, action: () => setSuggesting(!suggesting) },
     SEP,
-    { label: `Accepter toutes les suggestions${changes ? ` (${changes})` : ""}`, disabled: !changes, action: () => resolveAll(true) },
-    { label: "Refuser toutes les suggestions", disabled: !changes, action: () => resolveAll(false) },
+    { label: t("Accepter toutes les suggestions{0}", changes ? ` (${changes})` : ""), disabled: !changes, action: () => resolveAll(true) },
+    { label: t("Refuser toutes les suggestions"), disabled: !changes, action: () => resolveAll(false) },
     SEP,
     {
-      label: "Niveau de révision",
+      label: t("Niveau de révision"),
       submenu: REVISION_COLORS.map((color, i) => ({
-        label: `Révision ${i + 1} (${color})`,
+        label: t("Révision {0} ({1})", i + 1, color),
         checked: revisionLevel === i + 1,
         action: () => setRevisionLevel(i + 1),
       })),
     },
     {
-      label: "Accepter un niveau de révision",
+      label: t("Accepter un niveau de révision"),
       disabled: !changes,
       submenu: levelsIn().map((n) => ({
-        label: `Révision ${n} (${REVISION_COLORS[n - 1]})`,
+        label: t("Révision {0} ({1})", n, REVISION_COLORS[n - 1]),
         action: () => resolveAll(true, n),
       })),
     },
     {
-      label: "Refuser un niveau de révision",
+      label: t("Refuser un niveau de révision"),
       disabled: !changes,
       submenu: levelsIn().map((n) => ({
-        label: `Révision ${n} (${REVISION_COLORS[n - 1]})`,
+        label: t("Révision {0} ({1})", n, REVISION_COLORS[n - 1]),
         action: () => resolveAll(false, n),
       })),
     },
     SEP,
-    { label: `Votre nom : ${authorName}…`, action: askAuthor },
+    { label: t("Votre nom : {0}…", authorName), action: askAuthor },
   ];
 }
 
 // Bulle « Accepter / Refuser » quand le curseur est dans une suggestion.
-const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const DATE_FORMAT = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function refreshChangeBubble() {
   const bubble = document.getElementById("change-bubble");
@@ -3399,9 +3427,9 @@ function refreshChangeBubble() {
     bubble.hidden = true;
     return;
   }
-  const kind = change.kind === "insertion" ? "Ajout" : "Suppression";
+  const kind = change.kind === "insertion" ? t("Ajout") : t("Suppression");
   const date = change.date ? DATE_FORMAT.format(new Date(change.date)) : "";
-  const level = change.level > 1 ? ` · révision ${change.level}` : "";
+  const level = change.level > 1 ? t(" · révision {0}", change.level) : "";
   bubble.querySelector(".change-what")!.textContent = `${kind}${change.author ? ` · ${change.author}` : ""}${level}`;
   bubble.querySelector(".change-date")!.textContent = date;
   bubble.dataset.from = String(change.from);
@@ -3493,26 +3521,25 @@ compare = new CompareView({
   },
   showCount: (changes, missing, before, after) => {
     $("#compare-count").textContent = missing
-      ? "Cet onglet n'existe pas dans cette version"
+      ? t("Cet onglet n'existe pas dans cette version")
       : changes === 0
-        ? "Aucune différence"
-        : `${changes.toLocaleString("fr-FR")} ${changes > 1 ? "différences" : "différence"}`;
+        ? t("Aucune différence")
+        : tp(changes, "{0} différence", "{0} différences", num(changes));
     const line = (s: { words: number; characters: number }) =>
       `${plural(s.words, "mot")} · ${plural(s.characters, "signe")}`;
-    const delta = (n: number, word: string) =>
-      n === 0 ? "" : `${n > 0 ? "+" : "−"}${Math.abs(n).toLocaleString("fr-FR")} ${word}${Math.abs(n) > 1 ? "s" : ""}`;
+    const delta = (n: number, word: "mot" | "signe") => (n === 0 ? "" : `${n > 0 ? "+" : "−"}${plural(Math.abs(n), word)}`);
     $("#stats-before").textContent = line(before);
     const changed = [delta(after.words - before.words, "mot"), delta(after.characters - before.characters, "signe")]
       .filter(Boolean)
       .join(", ");
     $("#stats-after").textContent = `${line(after)}${changed ? ` (${changed})` : ""}`;
     $("#stats-after").title = $("#stats-before").title =
-      "Pour l'onglet affiché. Signes : espaces compris ; le texte barré d'une suggestion ne compte pas.";
+      t("Pour l'onglet affiché. Signes : espaces compris ; le texte barré d'une suggestion ne compte pas.");
   },
 });
 
 const versionDate = (iso: string) =>
-  new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+  new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 
 /** Nom d'une version dans les menus, suivi de sa date (sauf si le nom la contient déjà). */
 const versionLabel = (v: VersionInfo) =>
@@ -3529,12 +3556,12 @@ async function refreshVersions() {
 
 async function saveVersion(name?: string) {
   if (guide) {
-    alert("Le guide n'a pas de versions. Enregistrez-en une copie (Fichier > Enregistrer sous…) pour essayer.");
+    alert(t("Le guide n'a pas de versions. Enregistrez-en une copie (Fichier > Enregistrer sous…) pour essayer."));
     return null;
   }
   const now = new Date();
   const label =
-    name ?? (await askText("Enregistrer une version", "Nom de la version", `Version du ${versionDate(now.toISOString())}`, "Enregistrer"));
+    name ?? (await askText(t("Enregistrer une version"), t("Nom de la version"), t("Version du {0}", versionDate(now.toISOString())), t("Enregistrer")));
   if (!label) return null;
   try {
     const info = await invoke<VersionInfo>("save_version", {
@@ -3544,10 +3571,10 @@ async function saveVersion(name?: string) {
       tabs: tabs.toData(),
     });
     await refreshVersions();
-    setSaveStatus(`Version enregistrée : ${label}`);
+    setSaveStatus(t("Version enregistrée : {0}", label));
     return info;
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
     return null;
   }
 }
@@ -3557,7 +3584,7 @@ async function compareWithVersion(version: VersionInfo) {
     const data = await invoke<TabData[]>("read_version", { path: currentPath, id: version.id });
     compare!.open({ label: `${version.name} (${versionDate(version.date)})`, tabs: data, versionId: version.id });
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -3569,7 +3596,7 @@ async function showVersionOnRight(version: VersionInfo | null) {
     const data = await invoke<TabData[]>("read_version", { path: currentPath, id: version.id });
     compare.setTarget({ label: `${version.name} (${versionDate(version.date)})`, tabs: data, versionId: version.id });
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -3580,7 +3607,7 @@ async function compareWithFile() {
     const file = await invoke<NativeFile>("open_document", { path });
     compare!.open({ label: fileName(path), tabs: file.tabs });
   } catch (e) {
-    alert(String(e));
+    alert(tMessage(e));
   }
 }
 
@@ -3591,11 +3618,11 @@ async function compareWithOriginal() {
   const original = list[list.length - 1];
   if (original) return compareWithVersion(original);
   const ok = await confirmDialog(
-    "Ce document n'a pas encore de version enregistrée. Enregistrer l'état actuel comme original ? Vos prochaines corrections seront comparées à lui.",
-    "Enregistrer l'original",
+    t("Ce document n'a pas encore de version enregistrée. Enregistrer l'état actuel comme original ? Vos prochaines corrections seront comparées à lui."),
+    t("Enregistrer l'original"),
   );
   if (!ok) return;
-  const info = await saveVersion("Original");
+  const info = await saveVersion(t("Original"));
   if (info) await compareWithVersion(info);
 }
 
@@ -3603,11 +3630,11 @@ async function restoreVersion() {
   const source = compare?.source;
   if (!source) return;
   const ok = await confirmDialog(
-    `Remplacer le texte en cours par « ${source.label} » ? L'état actuel est d'abord enregistré comme version, vous pourrez y revenir.`,
-    "Restaurer",
+    t("Remplacer le texte en cours par « {0} » ? L'état actuel est d'abord enregistré comme version, vous pourrez y revenir.", source.label),
+    t("Restaurer"),
   );
   if (!ok) return;
-  await saveVersion(`Avant restauration (${versionDate(new Date().toISOString())})`);
+  await saveVersion(t("Avant restauration ({0})", versionDate(new Date().toISOString())));
   const tabsData = structuredClone(source.tabs);
   compare?.close();
   loading = true;
@@ -3621,9 +3648,9 @@ async function restoreVersion() {
 }
 
 async function deleteVersion(version: VersionInfo) {
-  const ok = await confirmDialog(`Supprimer la version « ${version.name} » ?`, "Supprimer");
+  const ok = await confirmDialog(t("Supprimer la version « {0} » ?", version.name), t("Supprimer"));
   if (!ok) return;
-  await invoke("delete_version", { path: currentPath, id: version.id }).catch((e) => alert(String(e)));
+  await invoke("delete_version", { path: currentPath, id: version.id }).catch((e) => alert(tMessage(e)));
   if (compare?.source?.versionId === version.id) compare.close();
   else if (compare?.target?.versionId === version.id) compare.setTarget(null);
   await refreshVersions();
@@ -3634,7 +3661,7 @@ function renderCompareSelect() {
   const current = compare?.source;
   compareSelect.replaceChildren(
     ...versionList.map((v) => new Option(versionLabel(v), v.id)),
-    new Option("Un autre fichier…", "__file"),
+    new Option(t("Un autre fichier…"), "__file"),
   );
   if (current && !current.versionId) {
     compareSelect.prepend(new Option(current.label, "__current"));
@@ -3647,7 +3674,7 @@ function renderCompareSelect() {
 /** À droite : « Texte en cours » ou une autre version (pour comparer deux versions). */
 function renderTargetSelect() {
   compareTarget.replaceChildren(
-    new Option("Texte en cours", ""),
+    new Option(t("Texte en cours"), ""),
     ...versionList.map((v) => new Option(versionLabel(v), v.id)),
   );
   compareTarget.value = compare?.target?.versionId ?? "";
@@ -3670,12 +3697,12 @@ function renderHistory() {
   const right = compare?.target?.versionId;
   const comparing = !!compare?.isOpen;
   $("#history-hint").textContent = guide
-    ? "Le guide n'a pas de versions."
+    ? t("Le guide n'a pas de versions.")
     : versionList.length === 0
-      ? "Aucune version pour l'instant. Après chaque passe de correction, enregistrez une version : vous pourrez ensuite la comparer au texte en cours."
+      ? t("Aucune version pour l'instant. Après chaque passe de correction, enregistrez une version : vous pourrez ensuite la comparer au texte en cours.")
       : comparing
-        ? "Cliquez sur une version pour la mettre à gauche. « À droite » compare deux versions entre elles."
-        : "Cliquez sur une version pour la comparer au texte en cours.";
+        ? t("Cliquez sur une version pour la mettre à gauche. « À droite » compare deux versions entre elles.")
+        : t("Cliquez sur une version pour la comparer au texte en cours.");
   const item = (name: string, date: string, side: string, classes: string[]) => {
     const li = document.createElement("li");
     li.className = ["history-item", ...classes].join(" ");
@@ -3698,8 +3725,8 @@ function renderHistory() {
   };
   const rows: HTMLElement[] = [];
   // En haut, comme « Version actuelle » dans Google Docs : le texte en cours.
-  const current = item("Texte en cours", "", comparing && !right ? "À droite" : "", comparing && !right ? ["right"] : []);
-  current.open.title = right ? "Montrer de nouveau le texte en cours à droite" : "Le document tel qu'il est maintenant";
+  const current = item(t("Texte en cours"), "", comparing && !right ? t("À droite") : "", comparing && !right ? ["right"] : []);
+  current.open.title = right ? t("Montrer de nouveau le texte en cours à droite") : t("Le document tel qu'il est maintenant");
   current.open.addEventListener("click", () => {
     if (right) void showVersionOnRight(null);
   });
@@ -3707,21 +3734,21 @@ function renderHistory() {
   versionList.forEach((v, i) => {
     const isLeft = comparing && v.id === left;
     const isRight = comparing && v.id === right;
-    const original = i === versionList.length - 1 ? "La plus ancienne" : "";
+    const original = i === versionList.length - 1 ? t("La plus ancienne") : "";
     const row = item(
       v.name,
       // « Version du 2 déc. 2026, 14:49 » porte déjà sa date : on ne la répète pas.
       [v.name.includes(versionDate(v.date)) ? "" : versionDate(v.date), original].filter(Boolean).join(" · "),
-      isLeft ? "À gauche" : isRight ? "À droite" : "",
+      isLeft ? t("À gauche") : isRight ? t("À droite") : "",
       isLeft ? ["left"] : isRight ? ["right"] : [],
     );
-    row.open.title = comparing ? "Mettre cette version à gauche" : "Comparer cette version au texte en cours";
+    row.open.title = comparing ? t("Mettre cette version à gauche") : t("Comparer cette version au texte en cours");
     row.open.addEventListener("click", () => void compareWithVersion(v));
     if (comparing && !isRight && !isLeft) {
       const toRight = document.createElement("button");
       toRight.type = "button";
-      toRight.textContent = "À droite";
-      toRight.title = "Comparer cette version avec celle de gauche, au lieu du texte en cours";
+      toRight.textContent = t("À droite");
+      toRight.title = t("Comparer cette version avec celle de gauche, au lieu du texte en cours");
       toRight.addEventListener("click", () => void showVersionOnRight(v));
       row.li.append(toRight);
     }
@@ -3735,7 +3762,7 @@ $("#history-save").addEventListener("click", () => void saveVersion());
 
 /** ⌥⌘S : figer une version tout de suite, avec un nom automatique. */
 function saveVersionNow() {
-  return saveVersion(`Version du ${versionDate(new Date().toISOString())}`);
+  return saveVersion(t("Version du {0}", versionDate(new Date().toISOString())));
 }
 
 compareSelect.addEventListener("change", () => {
@@ -3809,7 +3836,7 @@ $("#diff-colors-reset").addEventListener("click", () => {
 const folderDialog = $<HTMLDialogElement>("#folder-dialog");
 function showFolder() {
   const dir = saveFolder();
-  $("#folder-path").textContent = dir || "Aucun : le système propose le dernier dossier utilisé.";
+  $("#folder-path").textContent = dir || t("Aucun : le système propose le dernier dossier utilisé.");
   $("#folder-path").classList.toggle("muted", !dir);
   $<HTMLButtonElement>("#folder-reset").hidden = !dir;
 }
@@ -3835,36 +3862,70 @@ function versionsMenu(): MenuItem[] {
   const list = versionList;
   return [
     {
-      label: "Historique des versions",
+      label: t("Historique des versions"),
       shortcut: "⌥⇧⌘H",
       checked: !historyPanel.hidden,
       action: () => setHistoryVisible(historyPanel.hidden),
     },
     SEP,
-    { label: "Enregistrer une version…", action: () => saveVersion() },
-    { label: "Enregistrer une version maintenant", shortcut: "⌥⌘S", action: () => void saveVersionNow() },
+    { label: t("Enregistrer une version…"), action: () => saveVersion() },
+    { label: t("Enregistrer une version maintenant"), shortcut: "⌥⌘S", action: () => void saveVersionNow() },
     SEP,
-    { label: "Comparer avec l'original", action: compareWithOriginal },
+    { label: t("Comparer avec l'original"), action: compareWithOriginal },
     {
-      label: "Comparer avec une version",
+      label: t("Comparer avec une version"),
       submenu: list.length
         ? list.map((v) => ({
             label: versionLabel(v),
             checked: compare?.source?.versionId === v.id,
             action: () => compareWithVersion(v),
           }))
-        : [{ label: "Aucune version enregistrée", disabled: true }],
+        : [{ label: t("Aucune version enregistrée"), disabled: true }],
     },
-    { label: "Comparer avec un autre fichier…", action: compareWithFile },
-    ...(compare?.isOpen ? [{ label: "Fermer la comparaison", action: () => compare?.close() }] : []),
+    { label: t("Comparer avec un autre fichier…"), action: compareWithFile },
+    ...(compare?.isOpen ? [{ label: t("Fermer la comparaison"), action: () => compare?.close() }] : []),
     SEP,
     {
-      label: "Supprimer une version",
+      label: t("Supprimer une version"),
       submenu: list.length
         ? list.map((v) => ({ label: versionLabel(v), action: () => deleteVersion(v) }))
-        : [{ label: "Aucune version enregistrée", disabled: true }],
+        : [{ label: t("Aucune version enregistrée"), disabled: true }],
     },
   ];
+}
+
+// --- Langue de l'interface ---
+// Affichage > Langue. Les textes sont traduits au démarrage (i18n.ts) :
+// après un changement, on propose de redémarrer (le document est enregistré).
+
+function languageMenu(): MenuItem[] {
+  const choice = languageChoice();
+  return [
+    {
+      label: t("Comme le système ({0})", LANGUAGES.find((l) => l.code === systemLanguage())!.name),
+      checked: choice === "auto",
+      action: () => void chooseLanguage("auto"),
+    },
+    SEP,
+    ...LANGUAGES.map((l) => ({ label: l.name, checked: choice === l.code, action: () => void chooseLanguage(l.code) })),
+  ];
+}
+
+async function chooseLanguage(choice: string) {
+  if (choice === languageChoice()) return;
+  setLanguageChoice(choice);
+  // La question est posée dans la nouvelle langue : c'est celle qu'on lit.
+  const lang = choice === "auto" ? systemLanguage() : choice;
+  if (!("__TAURI_INTERNALS__" in window)) return location.reload();
+  const now = await ask(tIn(lang, "La nouvelle langue s'affichera au prochain démarrage. Redémarrer Text Machine maintenant ? Votre document sera enregistré."), {
+    title: "Text Machine",
+    okLabel: tIn(lang, "Redémarrer"),
+    cancelLabel: tIn(lang, "Plus tard"),
+  });
+  if (!now) return;
+  window.clearTimeout(autosaveTimer);
+  await autosave();
+  await relaunch();
 }
 
 /** Recherche (et installe) une nouvelle version de l'application. */
@@ -3886,7 +3947,7 @@ function updateApp(manual: boolean) {
 // document (restoreSession), des fichiers ouverts d'un double-clic, et du
 // guide après une mise à jour.
 
-tabs.load([{ title: "Onglet 1", document: editor.getJSON() }]);
+tabs.load([{ title: t("Onglet 1"), document: editor.getJSON() }]);
 localizeShortcutTitles();
 setStyles(styles, false);
 applyPageSetup();
@@ -3895,6 +3956,30 @@ setPanelVisible(prefs.get("panel", "1") === "1");
 refreshToolbar();
 toolbar.querySelector('[data-action="spellcheck"]')?.classList.add("active");
 updateCounts();
+// Le menu du Mac (Text Machine, Édition, Fenêtre…) dans la langue choisie.
+void invoke("traduire_menu", {
+  textes: {
+    about: t("À propos de {0}"),
+    services: t("Services"),
+    hide: t("Masquer {0}"),
+    hide_others: t("Masquer les autres"),
+    quit: t("Quitter {0}"),
+    file: t("Fichier"),
+    close_window: t("Fermer la fenêtre"),
+    edit: t("Édition"),
+    undo: t("Annuler"),
+    redo: t("Rétablir"),
+    cut: t("Couper"),
+    copy: t("Copier"),
+    paste: t("Coller"),
+    select_all: t("Tout sélectionner"),
+    view: t("Affichage"),
+    fullscreen: t("Plein écran"),
+    window: t("Fenêtre"),
+    minimize: t("Réduire"),
+    maximize: t("Agrandir"),
+  },
+}).catch(() => {});
 void listen("open-files", () => openRequestedFiles()).catch(() => {});
 // Fermeture de la fenêtre ou ⌘Q : Text Machine attend qu'on ait enregistré
 // les dernières modifications (voir `request_close` dans src-tauri/src/lib.rs).

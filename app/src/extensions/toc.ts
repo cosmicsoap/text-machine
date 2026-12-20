@@ -7,6 +7,8 @@
 
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 
+import { t } from "../i18n";
+
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     tableOfContents: { insertTableOfContents: () => ReturnType };
@@ -81,7 +83,7 @@ export const TableOfContents = Node.create<TocOptions>({
         signature = next;
         const title = document.createElement("div");
         title.className = "toc-title";
-        title.textContent = "Table des matières";
+        title.textContent = t("Table des matières");
         const list = document.createElement("ol");
         for (const entry of entries) {
           const li = document.createElement("li");
@@ -118,7 +120,7 @@ export const TableOfContents = Node.create<TocOptions>({
         if (!entries.length) {
           const empty = document.createElement("li");
           empty.className = "toc-empty";
-          empty.textContent = "Ajoutez des titres (Titre 1, 2 ou 3) : ils apparaîtront ici.";
+          empty.textContent = t("Ajoutez des titres (Titre 1, 2 ou 3) : ils apparaîtront ici.");
           list.append(empty);
         }
         dom.replaceChildren(title, list);

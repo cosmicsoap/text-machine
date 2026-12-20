@@ -13,6 +13,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
+import { t, LOCALE, tMessage } from "./i18n";
+
 export interface WikiPage {
   path: string;
   /** Chemin depuis le dossier du wiki, avec des « / ». */
@@ -57,7 +59,7 @@ export function searchPages(pages: WikiPage[], query: string): WikiPage[] {
     const score = title === q ? 0 : title.startsWith(q) ? 1 : words.every((w) => title.includes(w)) ? 2 : 3;
     scored.push({ page, score });
   }
-  scored.sort((a, b) => a.score - b.score || a.page.title.localeCompare(b.page.title, "fr"));
+  scored.sort((a, b) => a.score - b.score || a.page.title.localeCompare(b.page.title, LOCALE));
   return scored.map((s) => s.page);
 }
 
@@ -223,7 +225,7 @@ export class Wiki {
     if (!items.length) {
       const li = document.createElement("li");
       li.className = "wiki-empty";
-      li.textContent = filtering ? "Aucune page trouvée." : "Aucune page .md dans ce dossier.";
+      li.textContent = filtering ? t("Aucune page trouvée.") : t("Aucune page .md dans ce dossier.");
       items.push(li);
     }
     this.list.replaceChildren(...items);
@@ -262,7 +264,7 @@ export class Wiki {
     if (!this.quickResults.length) {
       const li = document.createElement("li");
       li.className = "empty";
-      li.textContent = "Aucune page trouvée.";
+      li.textContent = t("Aucune page trouvée.");
       this.quickList.append(li);
     }
     this.quickList.querySelector(".selected")?.scrollIntoView({ block: "nearest" });
@@ -302,7 +304,7 @@ export class Wiki {
       }
       const li = document.createElement("li");
       li.className = "hit";
-      li.title = `Ligne ${hit.line}`;
+      li.title = t("Ligne {0}", hit.line);
       // Le passage trouvé en gras (le reste en texte simple, sans HTML).
       const i = hit.snippet.indexOf(hit.matched);
       const strong = document.createElement("strong");
@@ -319,12 +321,12 @@ export class Wiki {
     if (!items.length) {
       const li = document.createElement("li");
       li.className = "empty";
-      li.textContent = "Rien trouvé dans les pages.";
+      li.textContent = t("Rien trouvé dans les pages.");
       items.push(li);
     } else if (hits.length >= 300) {
       const li = document.createElement("li");
       li.className = "empty";
-      li.textContent = "Beaucoup de résultats : seuls les 300 premiers sont montrés.";
+      li.textContent = t("Beaucoup de résultats : seuls les 300 premiers sont montrés.");
       items.push(li);
     }
     this.searchList.replaceChildren(...items);
@@ -335,14 +337,14 @@ export class Wiki {
     if (!this.folder) return;
     const current = this.options.currentPath();
     const dir = this.contains(current) ? parentOf(current!) : this.folder;
-    const title = await this.options.askText("Nouvelle page", "Titre de la page", "", "Créer");
+    const title = await this.options.askText(t("Nouvelle page"), t("Titre de la page"), "", t("Créer"));
     if (!title?.trim()) return;
     try {
       const path = await invoke<string>("create_wiki_page", { folder: dir, title });
       await this.refresh();
       await this.options.openPage(path);
     } catch (e) {
-      alert(String(e));
+      alert(tMessage(e));
     }
   }
 }

@@ -4,6 +4,8 @@
 // Docs. Le même modèle existe côté Rust (`StyleSheet` dans tm-model) : il
 // est enregistré dans le document et exporté dans les styles Word.
 
+import { t } from "./i18n";
+
 export interface ParagraphStyle {
   /** Police ; absente : celle du texte normal. */
   fontFamily?: string | null;
@@ -56,7 +58,7 @@ export const WEIGHT_NAMES: Record<number, string> = {
 export function faceName(weight: number, italic: boolean) {
   const w = WEIGHT_NAMES[Math.round(weight / 100) * 100] ?? String(weight);
   if (!italic) return w;
-  return w === "Regular" ? "Italique" : `${w} Italique`;
+  return w === "Regular" ? t("Italique") : `${w} Italique`;
 }
 
 export type StyleKey =
@@ -99,7 +101,7 @@ export function getStyle(sheet: StyleSheet, ref: StyleRef): ParagraphStyle {
 }
 
 export function styleName(sheet: StyleSheet, ref: StyleRef) {
-  return customId(ref) ? (findCustom(sheet, ref)?.name ?? "Style supprimé") : STYLE_NAMES[ref as StyleKey];
+  return customId(ref) ? (findCustom(sheet, ref)?.name ?? t("Style supprimé")) : STYLE_NAMES[ref as StyleKey];
 }
 
 export function newStyleId() {
@@ -119,15 +121,15 @@ export const STYLE_GROUPS: StyleKey[][] = [
 export const STYLE_KEYS: StyleKey[] = STYLE_GROUPS.flat();
 
 export const STYLE_NAMES: Record<StyleKey, string> = {
-  normal: "Texte normal",
-  title: "Titre",
-  heading1: "Titre 1",
-  heading2: "Titre 2",
-  heading3: "Titre 3",
-  heading4: "Titre 4",
-  heading5: "Titre 5",
-  quote: "Citation",
-  code: "Code",
+  normal: t("Texte normal"),
+  title: t("Titre"),
+  heading1: t("Titre 1"),
+  heading2: t("Titre 2"),
+  heading3: t("Titre 3"),
+  heading4: t("Titre 4"),
+  heading5: t("Titre 5"),
+  quote: t("Citation"),
+  code: t("Code"),
 };
 
 /**
@@ -239,7 +241,7 @@ export const DEFAULT_STYLES: StyleSheet = {
 export const BUILTIN_CUSTOM: CustomStyle[] = [
   {
     id: "sous-titre",
-    name: "Sous-titre",
+    name: t("Sous-titre"),
     kind: "paragraph",
     style: {
       fontFamily: null,
@@ -255,7 +257,7 @@ export const BUILTIN_CUSTOM: CustomStyle[] = [
   },
   {
     id: "legende",
-    name: "Légende",
+    name: t("Légende"),
     kind: "paragraph",
     style: {
       fontFamily: null,
@@ -272,7 +274,7 @@ export const BUILTIN_CUSTOM: CustomStyle[] = [
   },
   {
     id: "note-retrait",
-    name: "Note en retrait",
+    name: t("Note en retrait"),
     kind: "paragraph",
     style: {
       fontFamily: null,

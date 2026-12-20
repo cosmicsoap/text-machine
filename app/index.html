@@ -51,7 +51,7 @@
         <span class="sep"></span>
         <button type="button" id="block-style" class="font-button style-button" title="Style (paragraphe ou caractère)"><span id="block-style-name">Texte normal</span><span class="arrow">▾</span></button>
         <span class="sep"></span>
-        <button type="button" id="font-button" class="font-button" title="Police"><span id="font-name">Lexend</span><span class="arrow">▾</span></button>
+        <button type="button" id="font-button" class="font-button" title="Police"><span id="font-name" data-no-translate>Lexend</span><span class="arrow">▾</span></button>
         <span class="sep"></span>
         <span class="font-size" title="Taille du texte">
           <button data-action="sizeDown" data-icon="minus" title="Diminuer la taille (⇧⌘,)"></button>
@@ -646,10 +646,10 @@
             <table id="dictation-commands-table"></table>
           </details>
           <label>Mots à bien reconnaître (noms de personnages, lieux, mots inventés…), un par ligne
-            <textarea id="dictation-words" rows="3" spellcheck="false" placeholder="Kervadec"></textarea>
+            <textarea id="dictation-words" data-no-translate rows="3" spellcheck="false" placeholder="Kervadec"></textarea>
           </label>
           <label>Remplacements, un par ligne : ce que la dictée écrit → ce que vous voulez
-            <textarea id="dictation-replace" rows="3" spellcheck="false" placeholder="kervadek → Kervadec&#10;nouveau paragraphe → \n"></textarea>
+            <textarea id="dictation-replace" data-no-translate rows="3" spellcheck="false" placeholder="kervadek → Kervadec&#10;nouveau paragraphe → \n"></textarea>
           </label>
         </div>
         <p class="dictation-credit">Reconnaissance vocale : modèle Parakeet de NVIDIA (licence CC-BY-4.0) et moteur sherpa-onnx (licence Apache 2.0). Détails dans Aide &gt; Guide &gt; Licences.</p>

@@ -23,6 +23,8 @@ import { ICONS } from "./icons";
 import { isMac } from "./platform";
 import type { TabNode, TabTree } from "./tabs";
 
+import { t, tMessage } from "./i18n";
+
 /** Formats que Text Machine ouvre lui-même. */
 const OWN_FORMATS = /\.(docx|odt|md|markdown|txt|tmd)$/i;
 
@@ -392,12 +394,12 @@ export class Links {
   async open(href: string) {
     const kind = linkKind(href);
     if (kind === "web") {
-      await invoke("open_link", { target: href }).catch((e) => this.toast(String(e)));
+      await invoke("open_link", { target: href }).catch((e) => this.toast(tMessage(e)));
       return;
     }
     if (kind === "anchor") {
       const target = this.findTarget(href);
-      if (!target) return this.toast("Ce titre ou cet onglet n'existe plus dans le document.");
+      if (!target) return this.toast(t("Ce titre ou cet onglet n'existe plus dans le document."));
       this.remember(this.here());
       this.goToTarget(target);
       return;
@@ -406,7 +408,7 @@ export class Links {
     const from = currentPath();
     const path = resolveFile(href, from);
     if (!path) {
-      return this.toast("Enregistrez d'abord ce document : le lien est écrit par rapport à son dossier.");
+      return this.toast(t("Enregistrez d'abord ce document : le lien est écrit par rapport à son dossier."));
     }
     const [found] = await invoke<boolean[]>("paths_exist", { paths: [path] }).catch(() => [true]);
     this.exists.set(path, found);
@@ -418,11 +420,11 @@ export class Links {
         /\.(md|markdown)$/i.test(path) && this.deps.createPage
           ? await this.deps.createPage(path, this.linkAtCursor()?.href === href ? this.linkText() : "")
           : false;
-      if (!created) return this.toast(`Document introuvable : ${baseName(path)}. A-t-il été déplacé ou renommé ?`);
+      if (!created) return this.toast(t("Document introuvable : {0}. A-t-il été déplacé ou renommé ?", baseName(path)));
       this.exists.set(path, true);
     }
     if (!OWN_FORMATS.test(path)) {
-      await invoke("open_link", { target: path }).catch((e) => this.toast(String(e)));
+      await invoke("open_link", { target: path }).catch((e) => this.toast(tMessage(e)));
       return;
     }
     const { anchor } = splitFileHref(href);
@@ -438,7 +440,7 @@ export class Links {
     if (anchor) {
       const target = this.findTarget(anchor);
       if (target) this.goToTarget(target);
-      else this.toast("Ce titre n'existe pas dans ce document.");
+      else this.toast(t("Ce titre n'existe pas dans ce document."));
     }
   }
 
@@ -486,14 +488,14 @@ export class Links {
     const last = this.history[this.history.length - 1];
     this.backButton.hidden = !last;
     if (last) {
-      const where = last.path && last.path !== this.deps.currentPath() ? baseName(last.path) : "l'endroit précédent";
-      this.backButton.title = `Revenir à ${where} (${isMac ? "⌘[" : "Alt+←"})`;
+      const where = last.path && last.path !== this.deps.currentPath() ? baseName(last.path) : t("l'endroit précédent");
+      this.backButton.title = t("Revenir à {0} ({1})", where, isMac ? "⌘[" : "Alt+←");
     }
     const next = this.future[this.future.length - 1];
     this.forwardButton.hidden = !next;
     if (next) {
       const where = next.path && next.path !== this.deps.currentPath() ? baseName(next.path) : "l'endroit suivant";
-      this.forwardButton.title = `Aller à ${where} (${isMac ? "⌘]" : "Alt+→"})`;
+      this.forwardButton.title = t("Aller à {0} ({1})", where, isMac ? "⌘]" : "Alt+→");
     }
   }
 
@@ -524,14 +526,14 @@ export class Links {
       return { icon: "globe", text: text.length > 48 ? `${text.slice(0, 46)}…` : text, title: href, broken: false };
     }
     if (kind === "anchor") {
-      const t = this.findTarget(href);
-      if (!t) return { icon: "hash", text: decode(href), title: "Ce titre ou cet onglet n'existe plus", broken: true };
-      const active = t.tabId === this.deps.tabs.activeId;
+      const th = this.findTarget(href);
+      if (!th) return { icon: "hash", text: decode(href), title: t("Ce titre ou cet onglet n'existe plus"), broken: true };
+      const active = th.tabId === this.deps.tabs.activeId;
       const text =
-        t.kind === "tab"
-          ? `Onglet « ${t.title} »`
-          : `« ${t.title} »${active || this.deps.tabs.count() === 1 ? "" : ` · onglet ${t.tabTitle}`}`;
-      return { icon: t.kind === "tab" ? "tab" : "hash", text, title: "Aller à cet endroit du document", broken: false };
+        th.kind === "tab"
+          ? t("Onglet « {0} »", th.title)
+          : `« ${th.title} »${active || this.deps.tabs.count() === 1 ? "" : t(" · onglet {0}", th.tabTitle)}`;
+      return { icon: th.kind === "tab" ? "tab" : "hash", text, title: t("Aller à cet endroit du document"), broken: false };
     }
     const { path, anchor } = splitFileHref(href);
     const full = resolveFile(href, this.deps.currentPath());
@@ -574,7 +576,7 @@ export class Links {
     if (!link) return;
     if (action === "open") this.open(link.href);
     else if (action === "edit") this.deps.editLink();
-    else if (action === "copy") navigator.clipboard?.writeText(link.href).then(() => this.toast("Adresse du lien copiée."));
+    else if (action === "copy") navigator.clipboard?.writeText(link.href).then(() => this.toast(t("Adresse du lien copiée.")));
     else if (action === "remove") {
       editor
         .chain()
