@@ -12,7 +12,6 @@ use std::collections::{HashMap, HashSet};
 use docx_rs::{BreakType, Comment, Paragraph, Run};
 use tm_model::{Block, CommentAttrs, Document, Inline, Mark};
 
-use crate::DocxError;
 
 #[derive(Default)]
 pub(crate) struct CommentWriter {
@@ -173,16 +172,12 @@ impl CommentWriter {
 }
 
 /// Marque les discussions résolues (`w15:done="1"`) dans `commentsExtended.xml`.
-pub(crate) fn mark_resolved(
-    bytes: &[u8],
-    paragraphs: &HashSet<String>,
-) -> Result<Vec<u8>, DocxError> {
-    let mut parts = crate::notes::read_parts(bytes)?;
+pub(crate) fn mark_resolved(parts: &mut [(String, Vec<u8>)], paragraphs: &HashSet<String>) {
     let Some((_, xml)) = parts
         .iter_mut()
         .find(|(n, _)| n == "word/commentsExtended.xml")
     else {
-        return Ok(bytes.to_vec());
+        return;
     };
     let text = String::from_utf8_lossy(xml).into_owned();
     let mut out = String::with_capacity(text.len());
@@ -204,5 +199,4 @@ pub(crate) fn mark_resolved(
     }
     out.push_str(rest);
     *xml = out.into_bytes();
-    crate::notes::write_parts(&parts)
 }
