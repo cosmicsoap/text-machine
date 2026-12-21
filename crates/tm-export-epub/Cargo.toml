@@ -7,7 +7,6 @@ rust-version.workspace = true
 
 [dependencies]
 tm-model.workspace = true
-base64 = "0.23"
 zip = { version = "8", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]

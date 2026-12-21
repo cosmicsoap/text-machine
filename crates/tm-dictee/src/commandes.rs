@@ -118,7 +118,7 @@ pub fn appliquer(texte: &str) -> String {
             // La ponctuation du modèle juste avant un signe dit à voix haute.
             if ponctuation {
                 if let Some(Piece::Mot(m)) = pieces.last_mut() {
-                    let net = m.trim_end_matches(|c: char| matches!(c, '.' | ',' | ';' | ':' | '!' | '?' | '…')).to_string();
+                    let net = m.trim_end_matches(['.', ',', ';', ':', '!', '?', '…']).to_string();
                     if !net.is_empty() {
                         *m = net;
                     }

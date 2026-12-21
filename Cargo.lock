@@ -6088,7 +6088,6 @@ dependencies = [
 name = "tm-export-epub"
 version = "0.1.0"
 dependencies = [
- "base64 0.23.1",
  "serde_json",
  "tm-model",
  "zip 8.6.0",
@@ -6098,7 +6097,6 @@ dependencies = [
 name = "tm-export-pdf"
 version = "0.1.0"
 dependencies = [
- "base64 0.23.1",
  "serde",
  "serde_json",
  "tm-model",
@@ -6158,6 +6156,7 @@ dependencies = [
 name = "tm-model"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "serde",
  "serde_json",
 ]

@@ -17,7 +17,6 @@
 
 use std::fmt::Write as _;
 
-use base64::Engine as _;
 use tm_model::links;
 use tm_model::{
     Block, BlockStyle, CellAttrs, Inline, Mark, PageSetup, ParagraphStyle, StyleKind, StyleSheet,
@@ -836,7 +835,7 @@ impl<'a> Writer<'a> {
 
     /// Image : dans le texte, en base64 (`data:image/png;base64,…`).
     fn image(&mut self, src: &str, width: Option<f64>) {
-        let Some((mime, data)) = decode_data_url(src) else {
+        let Some((mime, data)) = tm_model::images::decode_data_url(src) else {
             return;
         };
         let ext = match mime.as_str() {
@@ -1333,20 +1332,6 @@ fn css_color(css: &str) -> Option<String> {
 
 fn color(css: &str) -> String {
     css_color(css).unwrap_or_else(|| "black".into())
-}
-
-/// `data:image/png;base64,…` → (type, contenu).
-fn decode_data_url(src: &str) -> Option<(String, Vec<u8>)> {
-    let rest = src.strip_prefix("data:")?;
-    let (meta, data) = rest.split_once(',')?;
-    let mime = meta.split(';').next().unwrap_or("").to_ascii_lowercase();
-    if !meta.ends_with(";base64") {
-        return None;
-    }
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(data.trim())
-        .ok()?;
-    Some((mime, bytes))
 }
 
 /// Texte entre guillemets, pour Typst.

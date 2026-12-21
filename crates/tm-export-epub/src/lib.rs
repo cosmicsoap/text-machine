@@ -26,7 +26,6 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::io::{Cursor, Write};
 
-use base64::Engine;
 use tm_model::{links, postits, Block, Inline, Mark, StyleSheet, Tab};
 use zip::write::SimpleFileOptions;
 use zip::CompressionMethod;
@@ -101,7 +100,6 @@ pub fn export(tabs: &[Tab], styles: &StyleSheet, livre: &Livre) -> Result<Vec<u8
         "OEBPS/content.opf",
         opf(livre, pages.len(), &images).as_bytes(),
     )?;
-    drop(fichier);
     Ok(zip.finish().map_err(erreur)?.into_inner())
 }
 
@@ -305,22 +303,14 @@ impl Images {
         if let Some(&n) = self.deja.get(src) {
             return Some(self.liste[n].nom.clone());
         }
-        let reste = src.strip_prefix("data:")?;
-        let (entete, donnees) = reste.split_once(',')?;
-        let (media, ext) = match entete.split(';').next()? {
+        let (type_image, octets) = tm_model::images::decode_data_url(src)?;
+        let (media, ext) = match type_image.as_str() {
             "image/png" => ("image/png", "png"),
             "image/jpeg" | "image/jpg" => ("image/jpeg", "jpg"),
             "image/gif" => ("image/gif", "gif"),
             "image/webp" => ("image/webp", "webp"),
             "image/svg+xml" => ("image/svg+xml", "svg"),
             _ => return None,
-        };
-        let octets = if entete.ends_with(";base64") {
-            base64::engine::general_purpose::STANDARD
-                .decode(donnees.trim())
-                .ok()?
-        } else {
-            links::percent_decode(donnees).into_bytes()
         };
         let nom = format!("images/image-{:03}.{ext}", self.liste.len() + 1);
         self.deja.insert(src.to_string(), self.liste.len());
@@ -857,9 +847,9 @@ fn ncx(livre: &Livre, entrees: &[Entree]) -> String {
             points.push_str("</navPoint>\n");
             profondeur -= 1;
         }
-        let _ = write!(
+        let _ = writeln!(
             points,
-            "<navPoint id=\"p{0}\" playOrder=\"{0}\"><navLabel><text>{1}</text></navLabel><content src=\"{2}\"/>\n",
+            "<navPoint id=\"p{0}\" playOrder=\"{0}\"><navLabel><text>{1}</text></navLabel><content src=\"{2}\"/>",
             n + 1,
             echapper(&e.titre),
             echapper(&e.href)

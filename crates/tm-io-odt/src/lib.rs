@@ -30,7 +30,6 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::io::Write as _;
 
-use base64::Engine;
 use tm_model::{
     annotations, Block, BlockStyle, ChangeAttrs, CommentAttrs, Document, Inline, Mark, PageSetup,
     ParagraphStyle, StyleKind, StyleSheet,
@@ -230,11 +229,8 @@ fn text_props(style: &ParagraphStyle, fonts: &mut Fonts) -> String {
     if style.small_caps {
         out.push_str(r#" fo:font-variant="small-caps""#);
     }
-    match style.text_transform.as_deref() {
-        Some(t @ ("uppercase" | "lowercase" | "capitalize")) => {
-            let _ = write!(out, r#" fo:text-transform="{t}""#);
-        }
-        _ => {}
+    if let Some(t @ ("uppercase" | "lowercase" | "capitalize")) = style.text_transform.as_deref() {
+        let _ = write!(out, r#" fo:text-transform="{t}""#);
     }
     match style.vertical_align.as_deref() {
         Some("super") => out.push_str(r#" style:text-position="super 58%""#),
@@ -792,10 +788,7 @@ impl Writer {
     }
 
     fn image(&mut self, src: &str, width: Option<f64>, height: Option<f64>, alt: Option<&str>, out: &mut String) {
-        let Some((mime, data)) = src.strip_prefix("data:").and_then(|r| r.split_once(";base64,")) else {
-            return;
-        };
-        let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data.trim()) else {
+        let Some((mime, bytes)) = tm_model::images::decode_data_url(src) else {
             return;
         };
         let Ok(reader) = image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format() else {
@@ -803,12 +796,12 @@ impl Writer {
         };
         // PNG, JPEG et GIF tels quels (on ne lit que leur taille) ; le reste
         // (WebP…) en PNG.
-        let (bytes, mime, ext, (w, h)) = match mime {
+        let (bytes, mime, ext, (w, h)) = match mime.as_str() {
             "image/png" | "image/jpeg" | "image/jpg" | "image/gif" => {
                 let Ok(size) = reader.into_dimensions() else {
                     return;
                 };
-                let (mime, ext) = match mime {
+                let (mime, ext) = match mime.as_str() {
                     "image/png" => ("image/png", "png"),
                     "image/gif" => ("image/gif", "gif"),
                     _ => ("image/jpeg", "jpg"),

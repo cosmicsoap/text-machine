@@ -164,18 +164,11 @@ fn save_images(md_path: &str, doc: &mut tm_model::Document) -> Result<(), String
     let mut count = 0;
     let mut error = None;
     doc.for_each_image_mut(|image| {
-        let Some((mime, data)) = image
-            .src
-            .strip_prefix("data:")
-            .and_then(|rest| rest.split_once(";base64,"))
-        else {
-            return;
-        };
-        let Ok(bytes) = BASE64.decode(data.trim()) else {
+        let Some((mime, bytes)) = tm_model::images::decode_data_url(&image.src) else {
             return;
         };
         count += 1;
-        let ext = match mime {
+        let ext = match mime.as_str() {
             "image/jpeg" | "image/jpg" => "jpg",
             "image/gif" => "gif",
             "image/webp" => "webp",
