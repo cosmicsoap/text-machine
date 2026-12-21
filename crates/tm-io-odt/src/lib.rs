@@ -798,23 +798,35 @@ impl Writer {
         let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data.trim()) else {
             return;
         };
-        let Ok(img) = image::load_from_memory(&bytes) else {
+        let Ok(reader) = image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format() else {
             return;
         };
-        let (w, h) = (img.width() as f64, img.height() as f64);
-        // PNG, JPEG et GIF tels quels ; le reste (WebP…) en PNG.
-        let (bytes, mime, ext) = match mime {
-            "image/png" => (bytes, "image/png", "png"),
-            "image/jpeg" | "image/jpg" => (bytes, "image/jpeg", "jpg"),
-            "image/gif" => (bytes, "image/gif", "gif"),
+        // PNG, JPEG et GIF tels quels (on ne lit que leur taille) ; le reste
+        // (WebP…) en PNG.
+        let (bytes, mime, ext, (w, h)) = match mime {
+            "image/png" | "image/jpeg" | "image/jpg" | "image/gif" => {
+                let Ok(size) = reader.into_dimensions() else {
+                    return;
+                };
+                let (mime, ext) = match mime {
+                    "image/png" => ("image/png", "png"),
+                    "image/gif" => ("image/gif", "gif"),
+                    _ => ("image/jpeg", "jpg"),
+                };
+                (bytes, mime, ext, size)
+            }
             _ => {
+                let Ok(img) = reader.decode() else {
+                    return;
+                };
                 let mut png = std::io::Cursor::new(Vec::new());
                 if img.write_to(&mut png, image::ImageFormat::Png).is_err() {
                     return;
                 }
-                (png.into_inner(), "image/png", "png")
+                (png.into_inner(), "image/png", "png", (img.width(), img.height()))
             }
         };
+        let (w, h) = (w as f64, h as f64);
         let name = format!("Pictures/image{}.{ext}", self.pictures.len() + 1);
         // Taille affichée (pixels à 96 ppp) : celle réglée dans l'éditeur,
         // sinon la taille réelle, sans dépasser la largeur du texte.

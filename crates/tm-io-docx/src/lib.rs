@@ -83,30 +83,69 @@ pub fn export(doc: &Document, page: &PageSetup, styles: &StyleSheet) -> Result<V
         .build()
         .pack(&mut out)
         .map_err(|e| DocxError::Docx(e.to_string()))?;
-    let mut bytes = out.into_inner();
+    // docx-rs range les fichiers du paquet sans les compresser : on le
+    // refait une fois, compressé (un fichier plusieurs fois plus léger),
+    // en profitant de ce passage pour les dernières retouches.
+    let mut parts = notes::read_parts(&out.into_inner())?;
     if has_notes {
-        bytes = notes::add_note_numbers(&bytes)?;
+        notes::add_note_numbers(&mut parts);
     }
     if !resolved.is_empty() {
-        bytes = comments::mark_resolved(&bytes, &resolved)?;
+        comments::mark_resolved(&mut parts, &resolved);
     }
     if has_header_rows {
-        bytes = repeat_header_rows(&bytes)?;
+        repeat_header_rows(&mut parts);
     }
-    Ok(bytes)
+    name_jpeg_images(&mut parts);
+    notes::write_parts(&parts)
+}
+
+/// docx-rs nomme toutes les images « .png ». Une photo gardée en JPEG
+/// prend son vrai nom (« .jpeg »), et le paquet déclare ce type d'image,
+/// pour que Word et LibreOffice la reconnaissent.
+fn name_jpeg_images(parts: &mut [(String, Vec<u8>)]) {
+    let mut renamed = Vec::new();
+    for (name, data) in parts.iter_mut() {
+        if name.starts_with("word/media/") && name.ends_with(".png") && data.starts_with(&[0xFF, 0xD8, 0xFF]) {
+            let file = name["word/".len()..].to_string();
+            *name = format!("{}.jpeg", name.trim_end_matches(".png"));
+            renamed.push(file);
+        }
+    }
+    if renamed.is_empty() {
+        return;
+    }
+    for (name, data) in parts.iter_mut() {
+        if name.starts_with("word/_rels/") && name.ends_with(".rels") {
+            let mut text = String::from_utf8_lossy(data).into_owned();
+            for file in &renamed {
+                let jpeg = format!("{}.jpeg", file.trim_end_matches(".png"));
+                text = text.replace(&format!("\"{file}\""), &format!("\"{jpeg}\""));
+            }
+            *data = text.into_bytes();
+        } else if name == "[Content_Types].xml" {
+            let text = String::from_utf8_lossy(data);
+            if !text.contains("Extension=\"jpeg\"") {
+                let text = text.replacen(
+                    "<Default ",
+                    "<Default Extension=\"jpeg\" ContentType=\"image/jpeg\" /><Default ",
+                    1,
+                );
+                *data = text.into_bytes();
+            }
+        }
+    }
 }
 
 /// Lignes d'en-tête de tableau : le repère `<w:cantSplit />` posé à
 /// l'écriture devient « ne pas couper + répéter en haut de chaque page ».
-fn repeat_header_rows(bytes: &[u8]) -> Result<Vec<u8>, DocxError> {
-    let mut parts = notes::read_parts(bytes)?;
+fn repeat_header_rows(parts: &mut [(String, Vec<u8>)]) {
     if let Some((_, xml)) = parts.iter_mut().find(|(n, _)| n == "word/document.xml") {
         let text = String::from_utf8_lossy(xml)
             .replace("<w:cantSplit />", "<w:cantSplit /><w:tblHeader />")
             .replace("<w:cantSplit/>", "<w:cantSplit/><w:tblHeader/>");
         *xml = text.into_bytes();
     }
-    notes::write_parts(&parts)
 }
 
 /// Exporte le document dans un fichier `.docx`.
@@ -1042,10 +1081,25 @@ impl Writer {
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(data.trim())
             .ok()?;
-        let img = image::load_from_memory(&bytes).ok()?;
-        let (w, h) = (img.width() as f64, img.height() as f64);
-        let mut png = std::io::Cursor::new(Vec::new());
-        img.write_to(&mut png, image::ImageFormat::Png).ok()?;
+        let reader = image::ImageReader::new(std::io::Cursor::new(&bytes))
+            .with_guessed_format()
+            .ok()?;
+        // PNG et JPEG (les photos) sont gardés tels quels : on ne lit que
+        // leur taille. Les autres (GIF, WebP…) sont convertis en PNG, que
+        // Word sait toujours afficher.
+        let (image, (w, h)) = match reader.format() {
+            Some(image::ImageFormat::Png | image::ImageFormat::Jpeg) => {
+                let size = reader.into_dimensions().ok()?;
+                (bytes, size)
+            }
+            _ => {
+                let img = reader.decode().ok()?;
+                let mut png = std::io::Cursor::new(Vec::new());
+                img.write_to(&mut png, image::ImageFormat::Png).ok()?;
+                (png.into_inner(), (img.width(), img.height()))
+            }
+        };
+        let (w, h) = (w as f64, h as f64);
         // Taille affichée : celle réglée dans l'éditeur, sinon la taille
         // réelle, sans dépasser la largeur de la page.
         let mut dw = width.unwrap_or(w);
@@ -1054,7 +1108,7 @@ impl Writer {
             dh *= self.content_width_px / dw;
             dw = self.content_width_px;
         }
-        let pic = Pic::new_with_dimensions(png.into_inner(), w as u32, h as u32)
+        let pic = Pic::new_with_dimensions(image, w as u32, h as u32)
             .size((dw * EMU_PER_PX) as u32, (dh * EMU_PER_PX) as u32);
         Some(Run::new().add_image(pic))
     }
@@ -1185,6 +1239,61 @@ mod tests {
         let bytes = export(&doc, &PageSetup::default(), &StyleSheet::default()).unwrap();
         let zip = zip_reader(&bytes);
         assert!(zip.file_names().any(|n| n.starts_with("word/media/")));
+    }
+
+    #[test]
+    fn paquet_compresse_et_photo_gardee_en_jpeg() {
+        // Une petite photo JPEG (8 × 8 pixels), fabriquée pour le test.
+        let mut jpeg = std::io::Cursor::new(Vec::new());
+        image::RgbImage::from_fn(8, 8, |x, y| image::Rgb([x as u8 * 30, y as u8 * 30, 90]))
+            .write_to(&mut jpeg, image::ImageFormat::Jpeg)
+            .unwrap();
+        let jpeg = jpeg.into_inner();
+        let mut content: Vec<Block> = (0..200).map(|i| Block::paragraph(&format!("Paragraphe {i}"))).collect();
+        content.push(Block::Image {
+            attrs: tm_model::ImageAttrs {
+                src: format!(
+                    "data:image/jpeg;base64,{}",
+                    base64::engine::general_purpose::STANDARD.encode(&jpeg)
+                ),
+                alt: None,
+                title: None,
+                width: None,
+                height: None,
+            },
+        });
+        let bytes = export(&Document::new(content), &PageSetup::default(), &StyleSheet::default()).unwrap();
+
+        let mut zip = zip_reader(&bytes);
+        // Le texte est compressé…
+        let doc = zip.by_name("word/document.xml").unwrap();
+        assert_eq!(doc.compression(), zip::CompressionMethod::Deflated);
+        assert!(doc.compressed_size() * 5 < doc.size());
+        drop(doc);
+        // …et la photo est gardée telle quelle, sous son vrai nom.
+        let name = zip
+            .file_names()
+            .find(|n| n.starts_with("word/media/") && !n.ends_with('/'))
+            .unwrap()
+            .to_string();
+        assert!(name.ends_with(".jpeg"), "{name}");
+        let mut stored = Vec::new();
+        zip.by_name(&name).unwrap().read_to_end(&mut stored).unwrap();
+        assert_eq!(stored, jpeg);
+        let mut rels = String::new();
+        zip.by_name("word/_rels/document.xml.rels").unwrap().read_to_string(&mut rels).unwrap();
+        assert!(rels.contains(&format!("\"{}\"", &name["word/".len()..])), "{rels}");
+        let mut types = String::new();
+        zip.by_name("[Content_Types].xml").unwrap().read_to_string(&mut types).unwrap();
+        assert!(types.contains("Extension=\"jpeg\""));
+
+        // Relu par Text Machine : la photo revient en JPEG.
+        let (relu, _, _) = crate::import(&bytes).unwrap();
+        let src = relu.content.iter().find_map(|b| match b {
+            Block::Image { attrs } => Some(attrs.src.clone()),
+            _ => None,
+        });
+        assert!(src.is_some_and(|s| s.starts_with("data:image/jpeg;base64,")));
     }
 
     #[test]

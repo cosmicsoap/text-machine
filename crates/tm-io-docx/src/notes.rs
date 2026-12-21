@@ -34,11 +34,17 @@ pub(crate) fn read_parts(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, DocxErr
     Ok(parts)
 }
 
+/// Remet les fichiers dans un paquet `.docx`, compressés. Les images
+/// (`word/media/`) le sont déjà : elles sont rangées telles quelles, ce qui
+/// évite de les recompresser pour rien.
 pub(crate) fn write_parts(parts: &[(String, Vec<u8>)]) -> Result<Vec<u8>, DocxError> {
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    let options = zip::write::SimpleFileOptions::default()
+    let compressed = zip::write::SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated);
+    let stored = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Stored);
     for (name, data) in parts {
+        let options = if name.starts_with("word/media/") { stored } else { compressed };
         zip.start_file(name.as_str(), options).map_err(zip_err)?;
         zip.write_all(data)?;
     }
@@ -46,10 +52,9 @@ pub(crate) fn write_parts(parts: &[(String, Vec<u8>)]) -> Result<Vec<u8>, DocxEr
 }
 
 /// Met le vrai numéro de note (`<w:footnoteRef/>`) à la place du repère.
-pub(crate) fn add_note_numbers(bytes: &[u8]) -> Result<Vec<u8>, DocxError> {
-    let mut parts = read_parts(bytes)?;
+pub(crate) fn add_note_numbers(parts: &mut [(String, Vec<u8>)]) {
     let Some((_, xml)) = parts.iter_mut().find(|(n, _)| n == "word/footnotes.xml") else {
-        return Ok(bytes.to_vec());
+        return;
     };
     let text = String::from_utf8_lossy(xml).into_owned();
     let mut out = String::with_capacity(text.len());
@@ -67,7 +72,6 @@ pub(crate) fn add_note_numbers(bytes: &[u8]) -> Result<Vec<u8>, DocxError> {
     }
     out.push_str(rest);
     *xml = out.into_bytes();
-    write_parts(&parts)
 }
 
 /// Lit le texte des notes et remplace chaque appel de note du document par
