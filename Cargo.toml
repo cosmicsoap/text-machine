@@ -28,5 +28,13 @@ tm-export-epub = { path = "crates/tm-export-epub" }
 
 # Version publiée : sans les informations de débogage (le programme est
 # bien plus léger à télécharger ; il marche exactement pareil).
+#
+# `lto` et `codegen-units = 1` : le compilateur optimise tout le programme
+# d'un bloc (bibliothèques comprises). L'application est plus petite et un
+# peu plus rapide ; en échange, la compilation sur GitHub est plus longue.
+# Ne pas ajouter `panic = "abort"` : il empêcherait `catch_unwind`
+# (formats.rs) de rattraper l'erreur d'un fichier Word abîmé.
 [profile.release]
 strip = true
+lto = true
+codegen-units = 1
