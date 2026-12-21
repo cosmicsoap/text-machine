@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 21 décembre 2026
 
+- **Plus de petits gels pendant l'enregistrement** : l'enregistrement automatique, le brouillon, les exports (Word, EPUB…) et le compteur de mots travaillent maintenant à côté de la fenêtre. Avec un long document ou des photos, on peut continuer à écrire pendant qu'il enregistre.
 - **Long documents plus fluides** : en mode page, déplacer le curseur (flèches, clic) ne recalcule plus toutes les pages, et taper une lettre ne les recalcule plus qu'une fois au lieu de deux. Sur un document de plus de 200 pages, les flèches ne font plus ramer la fenêtre et la frappe est environ trois fois plus légère.
 
 ## 20 décembre 2026

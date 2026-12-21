@@ -38,9 +38,19 @@ use tauri::{AppHandle, Emitter, Manager};
 use tm_io_native::NativeFile;
 use tm_model::{Document, PageSetup, StyleSheet, TextStats};
 
+/// Un seul enregistrement ou export à la fois. Ces commandes travaillent à
+/// côté de la fenêtre (`command(async)`) pour ne pas la figer ; sans ce
+/// verrou, un ⌘S pendant l'enregistrement automatique pourrait écrire le
+/// même fichier deux fois en même temps.
+static ECRITURE: Mutex<()> = Mutex::new(());
+
+fn un_a_la_fois() -> std::sync::MutexGuard<'static, ()> {
+    ECRITURE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// Mots et signes d'un document (ou d'une sélection, envoyée comme un
 /// petit document).
-#[tauri::command]
+#[tauri::command(async)]
 fn text_stats(doc: Document) -> TextStats {
     doc.stats()
 }
@@ -62,8 +72,9 @@ async fn open_document(app: AppHandle, path: String) -> Result<NativeFile, Strin
 
 /// Enregistre le document dans `path`, au format donné par l'extension
 /// (voir `formats.rs`), puis le note dans les fichiers récents.
-#[tauri::command]
+#[tauri::command(async)]
 fn save_document(app: AppHandle, path: String, file: NativeFile) -> Result<(), String> {
+    let _verrou = un_a_la_fois();
     formats::write(&path, &file)?;
     remember(&app, &path);
     Ok(())
@@ -200,8 +211,9 @@ fn forget_last_file(app: AppHandle) -> Result<(), String> {
 }
 
 /// Enregistre le document sans titre dans le brouillon.
-#[tauri::command]
+#[tauri::command(async)]
 fn save_draft(app: AppHandle, file: NativeFile) -> Result<(), String> {
+    let _verrou = un_a_la_fois();
     tm_io_native::save(session::draft_path(&app)?, &file).map_err(|e| e.to_string())
 }
 
@@ -225,14 +237,16 @@ fn print_document(webview: tauri::Webview) -> Result<(), String> {
 
 /// Exporte une copie (Word, Markdown, texte…) sans changer le fichier ouvert.
 /// Les notes de travail n'y sont pas, sauf si `include_notes` est vrai.
-#[tauri::command]
+#[tauri::command(async)]
 fn export_document(path: String, file: NativeFile, include_notes: Option<bool>) -> Result<(), String> {
+    let _verrou = un_a_la_fois();
     formats::write(&path, &file.for_output(include_notes.unwrap_or(false)))
 }
 
 /// Export en livre numérique (EPUB), voir le crate tm-export-epub.
-#[tauri::command]
+#[tauri::command(async)]
 fn export_epub(path: String, file: NativeFile, title: String, author: String, include_notes: Option<bool>) -> Result<(), String> {
+    let _verrou = un_a_la_fois();
     let file = file.for_output(include_notes.unwrap_or(false));
     let identifiant = tm_export_epub::identifiant(&path);
     let date = tm_export_epub::maintenant();
