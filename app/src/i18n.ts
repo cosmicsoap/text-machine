@@ -16,16 +16,6 @@
 // « Comme le système » prend celle de l'ordinateur si elle est disponible,
 // sinon l'anglais. Le changement prend effet au prochain démarrage.
 
-import en from "./locales/en.json";
-import es from "./locales/es.json";
-import de from "./locales/de.json";
-import it from "./locales/it.json";
-import pt from "./locales/pt.json";
-import ru from "./locales/ru.json";
-import zh from "./locales/zh.json";
-import ja from "./locales/ja.json";
-
-/** Une traduction : un texte, ou un objet par forme du pluriel (one, few, many, other…). */
 type Entry = string | Partial<Record<Intl.LDMLPluralRule, string>>;
 type Dictionary = Record<string, Entry>;
 
@@ -42,7 +32,20 @@ export const LANGUAGES: { code: string; name: string; locale: string }[] = [
   { code: "ja", name: "日本語", locale: "ja-JP" },
 ];
 
-const DICTIONARIES: Record<string, Dictionary> = { en, es, de, it, pt, ru, zh, ja };
+/**
+ * Les fichiers de langue, chargés à la demande : seule la langue choisie
+ * est lue au démarrage (les neuf ensemble pesaient un tiers de l'appli).
+ */
+const DICTIONARIES = import.meta.glob<Dictionary>("./locales/*.json", { import: "default" });
+
+async function loadDictionary(lang: string): Promise<Dictionary> {
+  if (lang === "fr") return {};
+  try {
+    return (await DICTIONARIES[`./locales/${lang}.json`]?.()) ?? {};
+  } catch {
+    return {};
+  }
+}
 
 const KEY = "tm.lang";
 
@@ -81,7 +84,7 @@ export const LANG = resolve(languageChoice());
 /** Pour les nombres et les dates : « 1 234 » en français, « 1,234 » en anglais… */
 export const LOCALE = LANGUAGES.find((l) => l.code === LANG)!.locale;
 
-const dictionary: Dictionary = DICTIONARIES[LANG] ?? {};
+const dictionary: Dictionary = await loadDictionary(LANG);
 const pluralRules = new Intl.PluralRules(LOCALE);
 
 function fill(text: string, args: unknown[]) {
@@ -96,8 +99,8 @@ export function t(french: string, ...args: unknown[]): string {
 }
 
 /** Traduit dans une autre langue que celle de l'interface (pour annoncer un changement). */
-export function tIn(lang: string, french: string): string {
-  const entry = DICTIONARIES[lang]?.[french];
+export async function tIn(lang: string, french: string): Promise<string> {
+  const entry = (await loadDictionary(lang))[french];
   return typeof entry === "string" && entry ? entry : french;
 }
 

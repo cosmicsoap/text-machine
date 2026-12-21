@@ -3960,11 +3960,12 @@ async function chooseLanguage(choice: string) {
   // La question est posée dans la nouvelle langue : c'est celle qu'on lit.
   const lang = choice === "auto" ? systemLanguage() : choice;
   if (!("__TAURI_INTERNALS__" in window)) return location.reload();
-  const now = await ask(tIn(lang, "La nouvelle langue s'affichera au prochain démarrage. Redémarrer Text Machine maintenant ? Votre document sera enregistré."), {
-    title: "Text Machine",
-    okLabel: tIn(lang, "Redémarrer"),
-    cancelLabel: tIn(lang, "Plus tard"),
-  });
+  const [question, okLabel, cancelLabel] = await Promise.all([
+    tIn(lang, "La nouvelle langue s'affichera au prochain démarrage. Redémarrer Text Machine maintenant ? Votre document sera enregistré."),
+    tIn(lang, "Redémarrer"),
+    tIn(lang, "Plus tard"),
+  ]);
+  const now = await ask(question, { title: "Text Machine", okLabel, cancelLabel });
   if (!now) return;
   window.clearTimeout(autosaveTimer);
   await autosave();
