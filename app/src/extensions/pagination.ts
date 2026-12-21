@@ -18,7 +18,7 @@
 // déborde encore.
 
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
@@ -500,6 +500,18 @@ export const Pagination = Extension.create<PaginationOptions>({
   addProseMirrorPlugins() {
     const options = this.options;
     let frame = 0;
+    // Vrai pendant que ce plugin pose ses propres espaces entre les pages :
+    // cette mise à jour-là ne demande pas de nouveau calcul.
+    let placing = false;
+
+    // Seul le curseur a bougé (flèches, clic) : le texte et ce qui est
+    // affiché autour (commentaires, suggestions, table des matières…) sont
+    // les mêmes, les pages aussi. Mesurer tout le document pour rien
+    // rendait les longs documents lents.
+    const onlyCursorMoved = (state: EditorState, prev: EditorState) =>
+      state.doc === prev.doc &&
+      key.getState(state)!.breaks !== "" &&
+      state.plugins.every((p) => p.spec.key === key || p.getState(state) === p.getState(prev));
 
     // Recalcul des pages, au plus une fois par image affichée
     // (requestAnimationFrame) : taper plusieurs lettres très vite ne lance
@@ -551,9 +563,14 @@ export const Pagination = Extension.create<PaginationOptions>({
               : []),
           ]),
         );
-        view.dispatch(
-          view.state.tr.setMeta(key, { decorations, breaks: wanted || "-" }).setMeta("addToHistory", false),
-        );
+        placing = true;
+        try {
+          view.dispatch(
+            view.state.tr.setMeta(key, { decorations, breaks: wanted || "-" }).setMeta("addToHistory", false),
+          );
+        } finally {
+          placing = false;
+        }
       });
     };
 
@@ -576,9 +593,18 @@ export const Pagination = Extension.create<PaginationOptions>({
           // Les images se chargent après coup et changent les hauteurs.
           const onLoad = () => relayout(view);
           view.dom.addEventListener("load", onLoad, true);
+          // De même pour les polices (Lexend, polices importées) : le texte
+          // change de largeur une fois la police arrivée.
+          document.fonts?.addEventListener("loadingdone", onLoad);
           return {
-            update: (v) => relayout(v),
-            destroy: () => view.dom.removeEventListener("load", onLoad, true),
+            update: (v, prev) => {
+              if (placing || onlyCursorMoved(v.state, prev)) return;
+              relayout(v);
+            },
+            destroy: () => {
+              view.dom.removeEventListener("load", onLoad, true);
+              document.fonts?.removeEventListener("loadingdone", onLoad);
+            },
           };
         },
       }),

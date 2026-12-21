@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 21 décembre 2026
+
+- **Long documents plus fluides** : en mode page, déplacer le curseur (flèches, clic) ne recalcule plus toutes les pages, et taper une lettre ne les recalcule plus qu'une fois au lieu de deux. Sur un document de plus de 200 pages, les flèches ne font plus ramer la fenêtre et la frappe est environ trois fois plus légère.
+
 ## 20 décembre 2026
 
 - **Fermer et Quitter** : le menu **Fichier** a enfin **Fermer** (⌘W, Ctrl+W sous Windows et Linux), qui enregistre le document et le referme pour laisser une page vide, et **Quitter Text Machine** (⌘Q, Ctrl+Q). Un document sans nom qui contient du texte : Text Machine propose d'abord de l'enregistrer. En quittant, rien n'est perdu : le brouillon sans nom est rouvert au lancement suivant.

@@ -65,6 +65,33 @@ try {
       console.log(`OK (${where}) : ${pages} pages, aucune ligne à cheval.`);
     }
   }
+
+  // Déplacer seulement le curseur ne doit pas remesurer tout le document
+  // (c'est ce qui rendait les flèches lentes sur un long texte).
+  await page.mouse.click(620, 450);
+  await page.waitForTimeout(500);
+  const measures = await page.evaluate(async () => {
+    let n = 0;
+    const original = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      n++;
+      return original.call(this);
+    };
+    const view = document.querySelector(".ProseMirror");
+    for (let i = 0; i < 10; i++) {
+      view.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    Element.prototype.getBoundingClientRect = original;
+    return n;
+  });
+  const blocks = await page.evaluate(() => document.querySelector(".ProseMirror").childElementCount);
+  if (measures > blocks) {
+    failures++;
+    console.log(`ÉCHEC : 10 flèches ont lancé ${measures} mesures, les pages sont recalculées pour rien.`);
+  } else {
+    console.log(`OK : déplacer le curseur ne recalcule pas les pages (${measures} mesures).`);
+  }
 } finally {
   await browser.close();
   await server.close();
