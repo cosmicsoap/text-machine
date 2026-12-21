@@ -222,7 +222,10 @@ passe, étape par étape :
    de nouveau les paragraphes et décale à la page suivante ceux qui ne
    tiennent plus : les listes et les citations élément par élément, les
    tableaux ligne par ligne, et un long paragraphe ou bloc de code coupé
-   entre deux lignes (fonction `splitLines`).
+   entre deux lignes (fonction `splitLines`). Pendant la frappe, elle ne
+   refait tout de suite que les pages autour de la lettre tapée et celles
+   à l'écran (fonction `computeLayout` avec `resume`) ; le reste du
+   document est refait à la première pause, comme dans LibreOffice.
 
 3. **L'éditeur prévient `main.ts`.** Dans [main.ts](app/src/main.ts),
    l'option `onUpdate` de `new Editor({ … })` est appelée. Elle lance

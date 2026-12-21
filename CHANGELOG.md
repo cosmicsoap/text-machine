@@ -4,6 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 21 décembre 2026
 
+- **Frappe plus rapide dans les longs documents** : en mode page, une lettre tapée ne refait plus tout de suite que les pages autour d'elle et celles à l'écran ; le reste du document est refait dès qu'on fait une pause (ou qu'on fait défiler). Sur un document de plus de 200 pages, chaque lettre demande environ trois fois moins de travail. Corrigé au passage : dans les très longs documents, le texte pouvait glisser peu à peu par rapport aux feuilles, et quelques lignes finissaient à cheval entre deux pages.
 - **Démarrage plus léger** : Text Machine ne charge plus que la langue de l'interface choisie, au lieu des neuf. L'éditeur à lire au lancement est un tiers plus petit.
 - **Fichiers Word bien plus légers** : les fichiers .docx enregistrés par Text Machine sont maintenant compressés, comme ceux de Word (souvent plusieurs fois plus petits). Les photos y restent en JPEG au lieu d'être converties en PNG, bien plus lourd, et l'enregistrement d'un document avec des photos est beaucoup plus rapide (en .docx comme en .odt).
 - **Plus de petits gels pendant l'enregistrement** : l'enregistrement automatique, le brouillon, les exports (Word, EPUB…) et le compteur de mots travaillent maintenant à côté de la fenêtre. Avec un long document ou des photos, on peut continuer à écrire pendant qu'il enregistre.

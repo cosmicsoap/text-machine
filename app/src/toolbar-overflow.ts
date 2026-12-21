@@ -91,8 +91,13 @@ export function setupToolbarOverflow(toolbar: HTMLElement) {
   };
   new ResizeObserver(schedule).observe(toolbar);
   // Les outils de tableau apparaissent ou disparaissent avec le curseur.
-  const observer = new MutationObserver(schedule);
-  for (const el of items) observer.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  // L'état des boutons est remis à chaque lettre tapée, souvent à
+  // l'identique : seul un vrai changement compte (sinon la barre était
+  // remesurée à chaque lettre, ce qui ralentissait la frappe).
+  const observer = new MutationObserver((records) => {
+    if (records.some((r) => r.oldValue !== (r.target as HTMLElement).getAttribute("hidden"))) schedule();
+  });
+  for (const el of items) observer.observe(el, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
   // Les polices chargées changent la largeur des textes.
   void document.fonts?.ready.then(schedule);
   layout();
