@@ -15,4 +15,4 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # Empreinte SHA-256 : vérifie que le fichier téléchargé est le bon.
 sha2 = "0.10"
 # Le module est une archive .xpi (un .zip), comme les fichiers Word.
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "8", default-features = false, features = ["deflate"] }
