@@ -324,9 +324,10 @@ mod tests_liens {
 
 /// Familles des polices installées sur l'ordinateur (lues une seule fois).
 #[tauri::command]
-async fn list_system_fonts() -> Vec<fonts::FontFamily> {
+async fn list_system_fonts(app: AppHandle) -> Vec<fonts::FontFamily> {
     static CACHE: std::sync::OnceLock<Vec<fonts::FontFamily>> = std::sync::OnceLock::new();
-    CACHE.get_or_init(fonts::system_families).clone()
+    let disk = app.path().app_cache_dir().ok().map(|d| d.join("polices-systeme.json"));
+    CACHE.get_or_init(|| fonts::system_families(disk.as_deref())).clone()
 }
 
 #[tauri::command]

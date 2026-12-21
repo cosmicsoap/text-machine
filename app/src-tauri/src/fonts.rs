@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
 const FONT_EXTENSIONS: [&str; 4] = ["ttf", "otf", "ttc", "otc"];
@@ -31,7 +31,7 @@ pub struct ImportedFont {
 
 /// Une forme d'une famille : une graisse (ou une plage, pour une police
 /// variable) et un style droit ou italique.
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
 pub struct FontFace {
     pub weight: u16,
@@ -119,8 +119,28 @@ fn family_name(face: &ttf_parser::Face) -> Option<String> {
     find(TYPOGRAPHIC_FAMILY).or_else(|| find(FAMILY))
 }
 
+/// Ce qu'on a lu dans un fichier de police, gardé d'un lancement à l'autre :
+/// tant que le fichier n'a pas changé (même taille, même date), inutile de le
+/// relire. Sur un Mac, les polices du système pèsent des centaines de Mo.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+struct Known {
+    size: u64,
+    modified: u128,
+    faces: Vec<(String, FontFace)>,
+}
+
+type Cache = std::collections::HashMap<PathBuf, Known>;
+
+/// Taille et date de modification d'un fichier (en nanosecondes).
+fn stamp(path: &Path) -> Option<(u64, u128)> {
+    let meta = std::fs::metadata(path).ok()?;
+    let modified = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+    Some((meta.len(), modified))
+}
+
 /// Familles des polices installées sur l'ordinateur, avec leurs formes.
-pub fn system_families() -> Vec<FontFamily> {
+/// `cache` : fichier où garder ce qui a été lu (voir `Known`).
+pub fn system_families(cache: Option<&Path>) -> Vec<FontFamily> {
     let mut dirs = vec![
         PathBuf::from("/System/Library/Fonts"),
         PathBuf::from("/Library/Fonts"),
@@ -141,15 +161,39 @@ pub fn system_families() -> Vec<FontFamily> {
     for dir in dirs {
         font_files(&dir, 0, &mut files);
     }
+    let old: Cache = cache
+        .and_then(|c| std::fs::read(c).ok())
+        .and_then(|data| serde_json::from_slice(&data).ok())
+        .unwrap_or_default();
+    let mut new = Cache::with_capacity(files.len());
     let mut families: std::collections::BTreeMap<String, BTreeSet<FontFace>> = Default::default();
     for file in files {
-        let Ok(data) = std::fs::read(&file) else {
+        let Some((size, modified)) = stamp(&file) else {
             continue;
         };
-        for d in describe(&data) {
+        let known = match old.get(&file) {
+            Some(k) if k.size == size && k.modified == modified => k.clone(),
+            _ => {
+                let Ok(data) = std::fs::read(&file) else {
+                    continue;
+                };
+                let faces = describe(&data).into_iter().map(|d| (d.family, d.face)).collect();
+                Known { size, modified, faces }
+            }
+        };
+        for (family, face) in &known.faces {
             // Les polices dont le nom commence par un point sont réservées au système.
-            if !d.family.starts_with('.') {
-                families.entry(d.family).or_default().insert(d.face);
+            if !family.starts_with('.') {
+                families.entry(family.clone()).or_default().insert(*face);
+            }
+        }
+        new.insert(file, known);
+    }
+    if let Some(cache) = cache {
+        if new != old {
+            if let Ok(json) = serde_json::to_vec(&new) {
+                let _ = cache.parent().map(std::fs::create_dir_all);
+                let _ = std::fs::write(cache, json);
             }
         }
     }
@@ -285,6 +329,27 @@ mod tests {
             let data = std::fs::read(file).unwrap();
             assert!(!describe(&data).is_empty(), "{file:?}");
         }
+    }
+
+    #[test]
+    fn garde_la_liste_des_polices_d_un_lancement_a_l_autre() {
+        let cache = std::env::temp_dir().join(format!("tm-polices-{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&cache);
+        let sans = system_families(None);
+        let premier = system_families(Some(&cache));
+        assert_eq!(premier, sans);
+        if sans.is_empty() {
+            return; // machine sans police
+        }
+        // Le fichier gardé suffit : une police qu'on y « invente » apparaît,
+        // preuve que les fichiers n'ont pas été relus.
+        let mut gardé: Cache = serde_json::from_slice(&std::fs::read(&cache).unwrap()).unwrap();
+        let known = gardé.values_mut().next().unwrap();
+        known.faces = vec![("Police du test".into(), FontFace { weight: 400, weight_max: 400, italic: false })];
+        std::fs::write(&cache, serde_json::to_vec(&gardé).unwrap()).unwrap();
+        let second = system_families(Some(&cache));
+        assert!(second.iter().any(|f| f.family == "Police du test"));
+        let _ = std::fs::remove_file(&cache);
     }
 
     #[test]
