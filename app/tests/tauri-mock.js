@@ -5,7 +5,8 @@
   const p = (text) => ({ type: "text", text });
   const para = (text) => ({ type: "paragraph", content: [p(text)] });
   const content = [];
-  for (let d = 0; d < 30; d++) {
+  // `window.__TM_JOURS` : un document plus long (test des longs documents).
+  for (let d = 0; d < (window.__TM_JOURS ?? 30); d++) {
     content.push({ type: "heading", attrs: { level: 2 }, content: [p(`${d + 1} décembre 2026`)] });
     const items = [];
     for (let k = 0; k < 4; k++) {

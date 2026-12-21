@@ -49,6 +49,7 @@ import {
   mmToPx,
   pageSizePx,
   refreshPagination,
+  flushPagination,
   type PageSetup,
 } from "./extensions/pagination";
 import { Search, getSearchState } from "./extensions/search";
@@ -2023,6 +2024,8 @@ const uninstall = new Uninstall({
 
 /** Impression du système ; sur Mac, « PDF > Enregistrer au format PDF ». */
 async function printDocument() {
+  // Pendant la frappe, les pages du bas attendent une pause : on les refait.
+  flushPagination(editor.view);
   // Les notes de travail ne sont pas imprimées (sauf si on l'a demandé) :
   // cachées, et les pages refaites sans elles, le temps de l'impression.
   if (!includeNotes && !document.body.classList.contains("notes-out")) {
