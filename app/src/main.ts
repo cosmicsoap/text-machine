@@ -1393,6 +1393,12 @@ let showWordBox = prefs.get("wordBox", "0") === "1";
 let tabStats: TextStats = { words: 0, characters: 0, charactersNoSpaces: 0 };
 let selectionStats: TextStats | null = null;
 let countTimer: number | undefined;
+/**
+ * Le texte déjà compté dans `tabStats`. Quand seul le curseur ou la
+ * sélection a bougé, le texte est le même : inutile de renvoyer tout
+ * l'onglet au cœur Rust pour le recompter (c'était lent sur un long texte).
+ */
+let countedDoc: typeof editor.state.doc | null = null;
 
 const stats = (doc: JSONContent) =>
   invoke<TextStats>("text_stats", { doc }).catch(() => ({ words: 0, characters: 0, charactersNoSpaces: 0 }));
@@ -1423,7 +1429,13 @@ async function updateCounts() {
   const key = `${currentPath ?? ""}#${tabs.activeId}`;
   const tabId = tabs.activeId;
   const counting = !guide && !loading;
-  [tabStats, selectionStats] = await Promise.all([stats(editor.getJSON()), sel ? stats(sel) : null]);
+  const doc = editor.state.doc;
+  const sameText = doc === countedDoc;
+  [tabStats, selectionStats] = await Promise.all([
+    sameText ? tabStats : stats(doc.toJSON()),
+    sel ? stats(sel) : null,
+  ]);
+  countedDoc = doc;
   goalWords.set(tabId, tabStats.words);
   if (counting) noteWriting(key, tabStats.words);
   renderWordBox();
