@@ -247,7 +247,7 @@ fn dicter(
     let frequence = reglage.sample_rate();
     let (envoi, reception) = mpsc::channel::<Vec<f32>>();
     let erreur = |e: cpal::Error| eprintln!("micro : {e}");
-    let config: cpal::StreamConfig = reglage.clone().into();
+    let config: cpal::StreamConfig = reglage.into();
 
     // Le son arrive dans le format du micro : on le ramène en nombres à
     // virgule entre -1 et 1, sur une seule voie (moyenne des voies).

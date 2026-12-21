@@ -7,7 +7,6 @@ rust-version.workspace = true
 
 [dependencies]
 tm-model.workspace = true
-base64 = "0.23"
 # Typst (licence Apache 2.0) : compose les pages et écrit le PDF.
 typst = "0.15.1"
 typst-pdf = "0.15.1"

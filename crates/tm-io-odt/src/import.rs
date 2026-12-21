@@ -391,7 +391,6 @@ impl Reader {
         let inner = Ctx {
             list_style: style,
             list_level: ctx.list_level + 1,
-            ..ctx.clone()
         };
         let mut items = Vec::new();
         let mut start = 1;
@@ -1311,11 +1310,10 @@ fn take_checkbox(content: &mut Vec<Inline>) -> Option<bool> {
     let checked = if let Some(rest) = text.strip_prefix("☑ ").or_else(|| text.strip_prefix("☒ ")) {
         *text = rest.to_string();
         true
-    } else if let Some(rest) = text.strip_prefix("☐ ") {
+    } else {
+        let rest = text.strip_prefix("☐ ")?;
         *text = rest.to_string();
         false
-    } else {
-        return None;
     };
     if text.is_empty() {
         content.remove(0);

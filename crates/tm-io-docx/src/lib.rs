@@ -13,7 +13,6 @@ mod prepare;
 
 pub use import::{import, open, Imported};
 
-use base64::Engine;
 use docx_rs::{
     AbstractNumbering, AlignmentType, BookmarkStart, BreakType, Delete, Docx, Footer, Footnote,
     Header, Hyperlink, HyperlinkType, IndentLevel, Insert, Level, LevelJc, LevelText, LineSpacing,
@@ -1077,10 +1076,7 @@ impl Writer {
     /// Une image `data:` (base64). Les autres adresses sont ignorées : pas
     /// de téléchargement, l'application fonctionne hors ligne.
     fn image_run(&self, src: &str, width: Option<f64>, height: Option<f64>) -> Option<Run> {
-        let data = src.strip_prefix("data:")?.split_once(";base64,")?.1;
-        let bytes = base64::engine::general_purpose::STANDARD
-            .decode(data.trim())
-            .ok()?;
+        let (_, bytes) = tm_model::images::decode_data_url(src)?;
         let reader = image::ImageReader::new(std::io::Cursor::new(&bytes))
             .with_guessed_format()
             .ok()?;
@@ -1182,6 +1178,7 @@ fn plain_text(content: &[Inline]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::Engine;
     use std::io::Read;
 
     pub(crate) fn document_xml(bytes: &[u8]) -> String {
@@ -1249,7 +1246,7 @@ mod tests {
             .write_to(&mut jpeg, image::ImageFormat::Jpeg)
             .unwrap();
         let jpeg = jpeg.into_inner();
-        let mut content: Vec<Block> = (0..200).map(|i| Block::paragraph(&format!("Paragraphe {i}"))).collect();
+        let mut content: Vec<Block> = (0..200).map(|i| Block::paragraph(format!("Paragraphe {i}"))).collect();
         content.push(Block::Image {
             attrs: tm_model::ImageAttrs {
                 src: format!(
