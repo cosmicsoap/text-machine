@@ -77,5 +77,12 @@ export function setKeepPageLight(on: boolean) {
 export function initTheme() {
   apply();
   media.addEventListener("change", apply);
+  // Le thème a été changé dans une autre fenêtre.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== KEY && e.key !== PAGE_KEY) return;
+    choice = (read(KEY, "system") as ThemeChoice) || "system";
+    pageLight = read(PAGE_KEY, "0") === "1";
+    apply();
+  });
   if (choice !== "system") void getCurrentWindow().setTheme(choice).catch(() => {});
 }

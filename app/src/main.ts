@@ -74,7 +74,9 @@ import { clearAllFormatting, clearSelectionFormatting } from "./extensions/clear
 import { FocusMode, toggleFullscreen, isFullscreen } from "./focus";
 import { CompareView } from "./compare";
 import { choiceLabel, facesOf, initFonts, onFontsChange, openFontPicker, type FontChoice } from "./fonts";
-import { MAX_TAB_LEVEL, TabTree, type TabData, type TabNode } from "./tabs";
+import { Templates } from "./templates";
+import { DocBar, docKey, docLabels, newDoc, type OpenDoc } from "./documents";
+import { MAX_TAB_LEVEL, TabTree, tabsToData, type TabData, type TabNode } from "./tabs";
 import { WritingLog, percent } from "./goals";
 import { Wiki, searchPages } from "./wiki";
 import { WikiLink } from "./extensions/wiki-link";
@@ -114,8 +116,9 @@ import { SpecialChars } from "./special-chars";
 import { checkForUpdates } from "./updates";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
-import { listen } from "@tauri-apps/api/event";
-import { ask, open, save } from "@tauri-apps/plugin-dialog";
+import { emit } from "@tauri-apps/api/event";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { isLinux, isMac, localizeShortcutTitles, shortcutLabel } from "./platform";
 import { MarginsView } from "./headers";
@@ -196,6 +199,21 @@ const prefs = {
   },
 };
 
+/**
+ * Cette fenêtre. Il peut y en avoir plusieurs, chacune avec ses documents
+ * (src-tauri/src/fenetres.rs) ; la première s'appelle « main ».
+ */
+const appWindow = getCurrentWebviewWindow();
+const isMainWindow = appWindow.label === "main";
+/** Écoute un message envoyé à cette fenêtre (ou à toutes), pas aux autres. */
+const onMessage = <T>(name: string, handle: (payload: T) => unknown) =>
+  void appWindow.listen<T>(name, (e) => void handle(e.payload)).catch(() => {});
+
+/** Documents ouverts : un onglet en haut de la fenêtre pour chacun (documents.ts). */
+const docs: OpenDoc[] = [newDoc()];
+/** Celui qui est à l'écran. */
+let currentDoc: OpenDoc = docs[0];
+/** Son fichier (`null` : pas encore de nom, ou le guide). */
 let currentPath: string | null = null;
 /** Dossier wiki ouvert dans le panneau (créé au démarrage, voir « Dossier wiki »). */
 let wiki: Wiki | null = null;
@@ -300,8 +318,9 @@ const editor = new Editor({
         drawSheets(pages);
         commentsView?.schedule();
         notesView?.setPages(notePages);
-        refreshTocs();
       },
+      // Les numéros de page se lisent à l'écran : après la mise en place.
+      onPlaced: refreshTocs,
       noteHeight: (content, index) => notesView?.height(content, index) ?? 0,
     }),
     // Images collées (⌘V) ou glissées dans la page.
@@ -382,7 +401,7 @@ const places = new Places({
   editor,
   tabs,
   desk: $("#desk"),
-  current: () => (guide || busy || loading || compare?.isOpen ? null : (currentPath ?? "")),
+  current: () => (guide || busy || loading || compare?.isOpen ? null : (docKey(currentDoc) ?? "")),
 });
 
 // Liens : bulle sous le lien, ⌘ + clic, bouton « Retour » (links.ts).
@@ -390,7 +409,13 @@ links = new Links({
   editor,
   tabs,
   currentPath: () => currentPath,
-  openDocument: (path) => openPath(path),
+  currentDoc: () => currentDoc.id,
+  openDocument: (path) => openPath(path, true),
+  returnTo: async (id, path) => {
+    const doc = docs.find((d) => d.id === id);
+    if (doc) return showDoc(doc);
+    return path ? openPath(path, true) : false;
+  },
   editLink: () => openLinkDialog(),
   isBusy: () => busy,
   createPage: async (path, title) => {
@@ -1468,7 +1493,8 @@ async function updateCounts() {
   if (busy) return;
   const sel = selectionDoc();
   // Pour l'historique d'écriture : quel onglet de quel fichier on compte.
-  const key = `${currentPath ?? ""}#${tabs.activeId}`;
+  const counted = currentDoc;
+  const key = `${docKey(counted) ?? ""}#${tabs.activeId}`;
   const tabId = tabs.activeId;
   const counting = !guide && !loading;
   const doc = editor.state.doc;
@@ -1477,6 +1503,8 @@ async function updateCounts() {
     sameText ? tabStats : stats(doc.toJSON()),
     sel ? stats(sel) : null,
   ]);
+  // Un autre document est arrivé pendant le calcul : il fera le sien.
+  if (counted !== currentDoc) return;
   countedDoc = doc;
   goalWords.set(tabId, tabStats.words);
   if (counting) noteWriting(key, tabStats.words);
@@ -1726,6 +1754,8 @@ interface Session {
   defaultStyles: StyleSheet | null;
   /** Le dernier fichier, s'il est introuvable au lancement. */
   missingFile?: string | null;
+  /** Documents ouverts la dernière fois, par fenêtre. */
+  windows?: Record<string, { docs: { path?: string; draft?: string }[]; active: number }>;
 }
 
 /** Modifications pas encore écrites sur le disque. */
@@ -1737,11 +1767,10 @@ let dirty = false;
  */
 let edits = 0;
 /**
- * Guide intégré ouvert (Aide > Guide de Text Machine) : rien n'est
- * enregistré tant qu'il est affiché, et « Fermer le guide » rouvre le
- * document d'avant (`previousPath`, ou le brouillon s'il n'avait pas de nom).
+ * Le guide intégré est à l'écran (Aide > Guide de Text Machine), dans son
+ * propre onglet : rien n'y est enregistré.
  */
-let guide: { previousPath: string | null } | null = null;
+let guide = false;
 const GUIDE_STATUS = t("Guide : les modifications ne sont pas enregistrées");
 /** Vrai pendant le chargement d'un document (ce n'est pas une modification). */
 let loading = false;
@@ -1757,10 +1786,14 @@ function fileData(): NativeFile {
 
 function setPath(path: string | null) {
   currentPath = path;
+  currentDoc.path = path;
   const name = path ? fileName(path) : t("Sans titre");
   $("#file-name").textContent = name;
   $("#file-name").title = path ? `${path}\n${t("Cliquer pour renommer")}` : t("Document pas encore enregistré");
   document.title = `${name} — Text Machine`;
+  // Le nom dans la barre de la fenêtre : utile quand il y en a plusieurs.
+  void appWindow.setTitle(document.title).catch(() => {});
+  docsChanged();
   wiki?.render();
 }
 
@@ -1772,6 +1805,7 @@ function setSaveStatus(text: string) {
 function markDirty() {
   if (loading) return;
   dirty = true;
+  welcome = false;
   edits++;
   setSaveStatus(guide ? GUIDE_STATUS : t("Modifications non enregistrées"));
   window.clearTimeout(autosaveTimer);
@@ -1802,8 +1836,9 @@ async function autosave() {
       await writeFile(currentPath);
     } else {
       const at = edits;
-      await invoke("save_draft", { file: fileData() });
-      if (!stillDirty(at)) setSaveStatus(t("Brouillon enregistré"));
+      const doc = currentDoc;
+      await invoke("save_draft", { id: doc.id, file: fileData() });
+      if (!stillDirty(at, doc)) setSaveStatus(t("Brouillon enregistré"));
     }
   } catch (e) {
     setSaveStatus(t("Échec de l'enregistrement : {0}", tMessage(e)));
@@ -1811,16 +1846,17 @@ async function autosave() {
 }
 
 /**
- * Écrit le document dans `path`. Le vrai travail (Word, Markdown…) est fait
- * par la commande Rust `save_document` (app/src-tauri/src/lib.rs) : `invoke`
- * lui envoie le document et attend qu'elle ait fini (`await`).
+ * Après un enregistrement de `doc` commencé au compteur `at` : s'il y a eu
+ * des modifications pendant qu'il écrivait, elles restent à enregistrer (et
+ * un nouvel enregistrement est prévu). Renvoie vrai dans ce cas, ou si un
+ * autre document est maintenant à l'écran : il n'y a rien à y afficher.
  */
-/**
- * Après un enregistrement commencé au compteur `at` : s'il y a eu des
- * modifications pendant qu'il écrivait, elles restent à enregistrer (et un
- * nouvel enregistrement est prévu). Renvoie vrai dans ce cas.
- */
-function stillDirty(at: number) {
+function stillDirty(at: number, doc: OpenDoc) {
+  if (doc !== currentDoc) {
+    if (doc.parked?.edits === at) doc.parked.dirty = false;
+    docsChanged();
+    return true;
+  }
   dirty = edits !== at;
   if (dirty) {
     setSaveStatus(t("Modifications non enregistrées"));
@@ -1830,31 +1866,45 @@ function stillDirty(at: number) {
   return dirty;
 }
 
+/**
+ * Écrit le document dans `path`. Le vrai travail (Word, Markdown…) est fait
+ * par la commande Rust `save_document` (app/src-tauri/src/lib.rs) : `invoke`
+ * lui envoie le document et attend qu'elle ait fini (`await`).
+ *
+ * Pendant cette attente, un autre document a pu venir à l'écran : on
+ * travaille donc sur `doc`, celui du départ, pas sur « celui qu'on voit ».
+ */
 async function writeFile(path: string, force = false) {
   setSaveStatus(t("Enregistrement…"));
   const at = edits;
+  const doc = currentDoc;
   try {
     // Un autre nom que celui du document ouvert : « Enregistrer sous » a déjà
     // demandé s'il fallait remplacer un fichier existant.
-    await invoke("save_document", { path, file: fileData(), force: force || path !== currentPath });
+    await invoke("save_document", { path, file: fileData(), force: force || path !== doc.path });
   } catch (e) {
     if (String(e) !== FILE_CHANGED) throw e;
-    void askConflict();
+    if (doc === currentDoc) void askConflict();
+    else if (doc.parked) doc.parked.conflict = true;
     return;
   }
-  conflict = false;
-  if (guide) {
+  if (doc === currentDoc) conflict = false;
+  else if (doc.parked) doc.parked.conflict = false;
+  if (doc.guide) {
     // « Enregistrer sous » depuis le guide : c'en est une copie, qui devient
-    // un document comme un autre (sans les versions du brouillon).
-    setGuide(null);
-  } else if (path !== currentPath) {
+    // un document comme un autre.
+    doc.guide = false;
+    if (doc === currentDoc) setGuide(false);
+  } else if (path !== doc.path) {
     // Nouveau nom (premier enregistrement, « Enregistrer sous ») : les
     // versions suivent le document.
-    await invoke("copy_versions", { from: currentPath, to: path }).catch(() => {});
+    await invoke("copy_versions", { from: docKey(doc), to: path }).catch(() => {});
+    if (!doc.path) forgetDraft(doc);
     window.setTimeout(refreshVersions, 0);
   }
-  setPath(path);
-  if (!stillDirty(at)) setSaveStatus(savedLabel(path));
+  doc.path = path;
+  if (doc === currentDoc) setPath(path);
+  if (!stillDirty(at, doc)) setSaveStatus(savedLabel(path));
   refreshRecent();
   // Copie de sécurité dans le dossier des sauvegardes (une par jour).
   backups.afterSave(path);
@@ -1973,6 +2023,17 @@ async function saveBeforeExit() {
       await keepAsVersion(currentPath, name, tabs.toData());
       prefs.set("conflictNotice", currentPath);
     }
+    // Un document d'un autre onglet qui n'avait pas pu être enregistré.
+    for (const doc of docs) {
+      await saveParked(doc);
+      if (!doc.parked?.dirty || !doc.path) continue;
+      const name = t("Pas enregistré à la fermeture ({0})", versionDate(new Date().toISOString()));
+      await keepAsVersion(doc.path, name, tabsToData(doc.parked.tabs.roots)).then(
+        () => prefs.set("conflictNotice", doc.path!),
+        () => {},
+      );
+    }
+    await savingDocs;
   } finally {
     closing = false;
   }
@@ -2014,7 +2075,9 @@ function stylesForFile(file: NativeFile, path: string | null): StyleSheet {
 function loadFile(file: NativeFile, path: string | null) {
   compare?.close();
   places.cancel();
+  if (guide) setGuide(false);
   conflict = false;
+  welcome = false;
   loading = true;
   writingLog.reset();
   goalWords.clear();
@@ -2034,19 +2097,440 @@ function loadFile(file: NativeFile, path: string | null) {
   links?.documentChanged();
 }
 
-async function openPath(path: string) {
-  if (!(await leaveUntitled())) return;
+// --- Documents ouverts ---
+//
+// Les onglets du haut (documents.ts). Un seul document est dans l'éditeur ;
+// quand on en change, celui qu'on quitte est enregistré, puis « rangé » avec
+// son historique d'annulation, et l'autre prend sa place. Entre la dernière
+// attente (`await`) et la fin de l'échange, rien d'autre ne peut s'intercaler :
+// un document ne peut pas s'enregistrer sous le nom d'un autre.
+
+/** Le texte d'accueil du tout premier lancement, pas encore modifié. */
+let welcome = true;
+/** Vrai une fois les documents de la dernière fois retrouvés. */
+let docsReady = false;
+let savedDocs = "";
+let savingDocs: Promise<void> = Promise.resolve();
+let visits = 0;
+
+const docBar = new DocBar({
+  docs: () => docs,
+  current: () => currentDoc,
+  show: (doc) => void showDoc(doc).then(focusText),
+  close: (doc) => void closeDoc(doc),
+  create: () => void newFile(),
+  moved: () => docsChanged(),
+  menu: (doc, tab) =>
+    popup(tab, [
+      { label: t("Fermer"), action: () => void closeDoc(doc) },
+      { label: t("Fermer les autres"), disabled: docs.length < 2, action: () => void closeOthers(doc) },
+      SEP,
+      {
+        label: otherWindows ? t("Mettre dans l'autre fenêtre") : t("Afficher à côté"),
+        disabled: doc.guide || (docs.length < 2 && !otherWindows),
+        action: () => void sendBeside(doc),
+      },
+      {
+        label: revealLabel(),
+        disabled: !doc.path,
+        action: () => void invoke("montrer_fichier", { path: doc.path }).catch((e) => alert(tMessage(e))),
+      },
+    ]),
+});
+
+/** Redessine les onglets du haut et retient les documents ouverts pour le prochain lancement. */
+function docsChanged() {
+  docBar.render();
+  if (!docsReady) return;
+  // L'un après l'autre : le dernier état écrit est toujours le bon.
+  savingDocs = savingDocs.then(async () => {
+    const kept = docs.filter((d) => !d.guide);
+    const open = {
+      docs: kept.map((d) => (d.path ? { path: d.path } : { draft: d.id })),
+      // Le guide est affiché : au prochain lancement, le document d'avant.
+      active: Math.max(0, kept.indexOf(guide ? recentDocs(kept)[0] : currentDoc)),
+    };
+    const json = JSON.stringify(open);
+    if (json === savedDocs) return;
+    await invoke("save_open_docs", { open }).then(() => (savedDocs = json), () => {});
+  });
+}
+
+/** Des documents, le dernier regardé d'abord. */
+const recentDocs = (list: OpenDoc[]) => [...list].sort((a, b) => b.visit - a.visit);
+
+/** Un export est en cours (l'éditeur montre un document temporaire) : on attend sa fin. */
+async function whenIdle() {
+  while (busy) await new Promise((resolve) => window.setTimeout(resolve, 100));
+}
+
+/** Enregistre le document affiché avant d'en montrer un autre. Faux : on y reste. */
+async function leaveCurrent(): Promise<boolean> {
+  await whenIdle();
+  if (guide) return true;
+  await flush();
+  // Tapé pendant l'enregistrement : encore une fois.
+  if (dirty && !conflict) await flush();
+  if (!(await settleConflict())) return false;
+  await whenIdle();
+  return true;
+}
+
+/** Range le document affiché, pour le retrouver tel quel. */
+function park() {
+  // La comparaison d'abord : elle colorie le texte.
+  compare?.close();
+  places.save();
+  window.clearTimeout(autosaveTimer);
+  currentDoc.parked = {
+    tabs: tabs.snapshot(),
+    page: pageSetup,
+    styles,
+    dirty: dirty && !guide,
+    edits,
+    conflict,
+    scroll: desk.scrollTop,
+  };
+  void saveParked(currentDoc);
+}
+
+/** Remet un document rangé à l'écran. */
+function unpark(doc: OpenDoc) {
+  const parked = doc.parked!;
+  doc.parked = null;
+  currentDoc = doc;
+  doc.visit = ++visits;
+  guide = doc.guide;
+  places.cancel();
+  loading = true;
+  writingLog.reset();
+  goalWords.clear();
+  tabs.restore(parked.tabs);
+  setStyles(parked.styles, false);
+  setPageSetup(parked.page, false);
+  loading = false;
+  ({ dirty, edits, conflict } = parked);
+  setPath(doc.path);
+  setGuide(doc.guide);
+  if (!guide) setSaveStatus(conflict ? conflictStatus() : doc.path ? savedLabel(doc.path) : t("Brouillon enregistré"));
+  if (dirty) {
+    setSaveStatus(t("Modifications non enregistrées"));
+    autosaveTimer = window.setTimeout(autosave, AUTOSAVE_DELAY_MS);
+  }
+  void refreshVersions();
+  void updateCounts();
+  renderPanel();
+  desk.scrollTop = parked.scroll;
+  if (!guide) places.restore(docKey(doc) ?? "");
+  links?.documentChanged();
+}
+
+/** Nouvel essai pour un document rangé dont l'enregistrement avait échoué. */
+async function saveParked(doc: OpenDoc) {
+  const parked = doc.parked;
+  if (!parked?.dirty || parked.conflict) return;
+  const file: NativeFile = { tabs: tabsToData(parked.tabs.roots), page: parked.page, styles: parked.styles };
   try {
-    loadFile(await invoke<NativeFile>("open_document", { path }), path);
-    refreshRecent();
-    // Accents abîmés ou ancien encodage : on prévient tout de suite.
-    if (/\.(md|markdown|txt)$/i.test(path)) {
-      const issue = await invoke<string | null>("text_encoding_issue", { path }).catch(() => null);
-      if (issue) alert(issue);
+    if (doc.path) await invoke("save_document", { path: doc.path, file, force: false });
+    else await invoke("save_draft", { id: doc.id, file });
+    parked.dirty = false;
+  } catch (e) {
+    if (String(e) === FILE_CHANGED) parked.conflict = true;
+  }
+  docBar.render();
+}
+
+/** Le brouillon d'un document sans titre ne sert plus (il est fermé, ou il a un nom). */
+function forgetDraft(doc: OpenDoc) {
+  void invoke("delete_draft", { id: doc.id }).catch(() => {});
+  void invoke("clear_versions", { path: docKey({ ...doc, path: null }) }).catch(() => {});
+}
+
+/**
+ * Prépare un onglet pour un document qui arrive (`loadFile` le remplit juste
+ * après) : à la place d'une page vide, sinon à droite de l'onglet affiché.
+ * `replace` : toujours à la place du document affiché.
+ */
+function placeNew(replace = false) {
+  const old = currentDoc;
+  const doc = newDoc();
+  const index = docs.indexOf(old);
+  if (replace || (!guide && !currentPath && (welcome || !hasText()))) {
+    window.clearTimeout(autosaveTimer);
+    places.save();
+    docs[index] = doc;
+    if (!old.path && !old.guide) forgetDraft(old);
+  } else {
+    park();
+    docs.splice(index + 1, 0, doc);
+  }
+  currentDoc = doc;
+  doc.visit = ++visits;
+  dirty = false;
+  edits = 0;
+}
+
+/** Le document déjà ouvert pour ce fichier, même si son chemin est écrit autrement. */
+async function findOpen(path: string): Promise<OpenDoc | undefined> {
+  const exact = docs.find((d) => d.path === path);
+  if (exact) return exact;
+  const named = docs.filter((d) => d.path);
+  const rank = await invoke<number | null>("same_file", { path, others: named.map((d) => d.path) }).catch(() => null);
+  return typeof rank === "number" ? named[rank] : undefined;
+}
+
+/** Affiche un document ouvert. Faux : on reste où l'on était. */
+async function showDoc(doc: OpenDoc): Promise<boolean> {
+  if (doc === currentDoc) return true;
+  let file: NativeFile | null = null;
+  if (!doc.parked) {
+    // Rouvert au lancement, mais pas encore lu.
+    try {
+      if (doc.path) file = await invoke<NativeFile>("open_document", { path: doc.path });
+      else file = await invoke<NativeFile | null>("load_draft", { id: doc.id });
+      if (!file) throw t("Ce brouillon ne peut pas être lu.");
+    } catch (e) {
+      // Un autre clic l'a peut-être déjà retiré.
+      if (docs.includes(doc) && doc !== currentDoc) {
+        docs.splice(docs.indexOf(doc), 1);
+        docsChanged();
+        alert(tMessage(e));
+      }
+      return false;
     }
+  }
+  if (!(await leaveCurrent())) return false;
+  // Pendant ces attentes, il a pu être affiché ou fermé.
+  if (doc === currentDoc) return true;
+  if (!docs.includes(doc)) return false;
+  park();
+  if (doc.parked) unpark(doc);
+  else {
+    currentDoc = doc;
+    doc.visit = ++visits;
+    edits = 0;
+    loadFile(file!, doc.path);
+    if (!doc.path) places.restore(docKey(doc) ?? "");
+  }
+  // Modifié par un autre programme pendant qu'on était ailleurs ?
+  if (conflict) void askConflict();
+  else void checkFileChanged();
+  return true;
+}
+
+/** ⌃⇥ et ⇧⌃⇥ : le document suivant ou précédent. */
+function stepDoc(direction: 1 | -1) {
+  const index = docs.indexOf(currentDoc);
+  void showDoc(docs[(index + direction + docs.length) % docs.length]).then(focusText);
+}
+
+/**
+ * Ferme un document : il est d'abord enregistré. S'il n'a pas de nom, on
+ * demande. Faux : l'utilisateur a changé d'avis, il reste ouvert.
+ */
+async function closeDoc(doc: OpenDoc): Promise<boolean> {
+  if (!docs.includes(doc)) return true;
+  if (doc !== currentDoc) {
+    const safe = doc.guide || (doc.path && (!doc.parked || (!doc.parked.dirty && !doc.parked.conflict)));
+    if (safe) {
+      docs.splice(docs.indexOf(doc), 1);
+      docsChanged();
+      return true;
+    }
+    // Il y a une question à poser : on le montre d'abord.
+    if (!(await showDoc(doc))) return false;
+  }
+  if (!guide) {
+    if (!(await leaveCurrent()) || doc !== currentDoc) return false;
+    if (!currentPath && hasText() && !welcome) {
+      const labels = { yes: t("Enregistrer…"), no: t("Ne pas enregistrer"), cancel: t("Annuler") };
+      const answer = await message(t("Ce document n'a pas encore de nom. Voulez-vous l'enregistrer ?"), {
+        title: "Text Machine",
+        kind: "warning",
+        buttons: labels,
+      });
+      if (answer === labels.yes || answer === "Yes") {
+        await saveFileAs();
+        if (!currentPath) return false;
+      } else if (answer !== labels.no && answer !== "No") return false;
+    } else if (dirty && currentPath) {
+      const lose = await ask(t("« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.", fileName(currentPath)), {
+        title: "Text Machine",
+        kind: "warning",
+        okLabel: t("Fermer quand même"),
+        cancelLabel: t("Annuler"),
+      });
+      if (!lose) return false;
+    }
+    if (doc !== currentDoc) return false;
+  }
+  // Le document regardé juste avant prend la place, sinon un voisin.
+  const index = docs.indexOf(doc);
+  const near = (d: OpenDoc) => Math.abs(docs.indexOf(d) - index);
+  const others = docs.filter((d) => d !== doc).sort((a, b) => b.visit - a.visit || near(a) - near(b));
+  let left = false;
+  for (const next of others) if ((left = await showDoc(next))) break;
+  if (!left) {
+    if (docs.length > 1 && docs.some((d) => d !== doc)) return false;
+    placeNew(true);
+    loadFile(emptyFile(), null);
+    void invoke("save_draft", { id: currentDoc.id, file: fileData() }).catch(() => {});
+    return true;
+  }
+  if (docs.includes(doc) && doc !== currentDoc) {
+    docs.splice(docs.indexOf(doc), 1);
+    if (!doc.path && !doc.guide) forgetDraft(doc);
+    docsChanged();
+  }
+  return true;
+}
+
+// --- Deux documents côte à côte ---
+//
+// Chaque côté est une vraie fenêtre, avec ses propres onglets : on peut
+// écrire des deux côtés, ou en mettre une sur un second écran.
+
+/** Les autres fenêtres ouvertes (tenu à jour en revenant dans celle-ci). */
+let otherWindows = 0;
+async function countWindows() {
+  otherWindows = (await invoke<number>("autres_fenetres").catch(() => 0)) ?? 0;
+}
+window.addEventListener("focus", () => void countWindows());
+
+/** Ce qu'il faut à l'autre fenêtre pour ouvrir ce document. */
+const docRef = (doc: OpenDoc) => (doc.path ? { path: doc.path } : { draft: doc.id });
+
+/** Déplace un document dans l'autre fenêtre, à côté de celle-ci (créée s'il n'y en a pas). */
+async function sendBeside(doc: OpenDoc) {
+  await countWindows();
+  if (doc.guide || !docs.includes(doc) || (docs.length < 2 && !otherWindows)) return;
+  // Pas enregistré, ou une question à régler : on le montre, il reste ici.
+  if (doc.parked?.dirty || doc.parked?.conflict) return void (await showDoc(doc));
+  if (doc === currentDoc) {
+    if (!(await leaveCurrent()) || dirty || doc !== currentDoc) return;
+    if (!doc.path) await invoke("save_draft", { id: doc.id, file: fileData() });
+    if (docs.length === 1) {
+      // Le dernier document de cette fenêtre : elle se ferme.
+      await savingDocs;
+      return void (await invoke("close_now", { docs: [docRef(doc)], vides: [] }));
+    }
+    const index = docs.indexOf(doc);
+    if (!(await showDoc(recentDocs(docs.filter((d) => d !== doc))[0] ?? docs[index - 1]))) return;
+  }
+  const index = docs.indexOf(doc);
+  if (index < 0) return;
+  docs.splice(index, 1);
+  docsChanged();
+  // L'autre fenêtre ne l'ouvre que s'il n'est plus noté dans celle-ci.
+  await savingDocs;
+  await openBeside(docRef(doc)).catch((e) => {
+    docs.splice(index, 0, doc);
+    docsChanged();
+    alert(tMessage(e));
+  });
+}
+
+async function openBeside(doc: { path?: string; draft?: string }) {
+  await invoke("ouvrir_a_cote", { doc });
+  await countWindows();
+}
+
+/** Le bouton à droite des onglets : quel document mettre à côté de celui-ci ? */
+async function besideMenu(anchor: HTMLElement) {
+  await countWindows();
+  const labels = docLabels(docs);
+  const others = docs.map((doc, i) => ({ doc, label: labels[i] })).filter(({ doc }) => doc !== currentDoc && !doc.guide);
+  popup(
+    anchor,
+    [
+      { label: t("Afficher à côté :"), disabled: true },
+      ...others.map(({ doc, label }) => ({ label, action: () => void sendBeside(doc) })),
+      SEP,
+      {
+        label: t("Nouveau document"),
+        action: async () => {
+          const doc = newDoc();
+          try {
+            await invoke("save_draft", { id: doc.id, file: emptyFile() });
+            await openBeside(docRef(doc));
+          } catch (e) {
+            alert(tMessage(e));
+          }
+        },
+      },
+      {
+        label: t("Ouvrir…"),
+        action: async () => {
+          const path = await open({ multiple: false, filters: OPEN_FILTERS, defaultPath: saveFolder() || undefined });
+          if (typeof path !== "string") return;
+          const known = await findOpen(path);
+          if (known) return known === currentDoc ? undefined : sendBeside(known);
+          if (await openElsewhere(path, true)) return;
+          await openBeside({ path }).catch((e) => alert(tMessage(e)));
+        },
+      },
+    ],
+    { root: anchor, align: "right" },
+  );
+}
+$("#doc-beside").addEventListener("click", (e) => void besideMenu(e.currentTarget as HTMLElement));
+
+/** Ce fichier est-il ouvert dans une autre fenêtre ? `show` : elle passe devant et le montre. */
+const openElsewhere = async (path: string, show: boolean) =>
+  (await invoke<boolean>("ouvert_ailleurs", { path, montrer: show }).catch(() => false)) === true;
+
+/** Un document arrive d'une autre fenêtre (l'un après l'autre). */
+let adopting: Promise<unknown> = Promise.resolve();
+function adoptDoc({ path, draft }: { path?: string; draft?: string }) {
+  adopting = adopting.then(async () => {
+    await restored;
+    if (path) await openPath(path);
+    else if (draft !== undefined) {
+      const known = docs.find((d) => !d.path && d.id === draft);
+      const doc = known ?? newDoc(null, draft);
+      if (!known) docs.splice(docs.indexOf(currentDoc) + 1, 0, doc);
+      docsChanged();
+      await showDoc(doc);
+    }
+    focusText();
+  });
+}
+
+async function closeOthers(doc: OpenDoc) {
+  for (const other of docs.filter((d) => d !== doc)) if (!(await closeDoc(other))) return;
+  await showDoc(doc);
+}
+
+/**
+ * Ouvre un fichier dans un nouvel onglet, ou montre le sien s'il est déjà
+ * ouvert : jamais deux copies du même fichier, l'une écraserait l'autre.
+ * `follow` : on suit un lien. D'une page du wiki à une autre, la nouvelle
+ * prend la place de l'ancienne, comme en naviguant sur un site.
+ */
+async function openPath(path: string, follow = false): Promise<boolean> {
+  const known = await findOpen(path);
+  if (known) return showDoc(known);
+  if (await openElsewhere(path, true)) return false;
+  let file: NativeFile;
+  try {
+    file = await invoke<NativeFile>("open_document", { path });
   } catch (e) {
     alert(tMessage(e));
+    return false;
   }
+  if (!(await leaveCurrent())) return false;
+  // Ouvert entre-temps (double-clic trop rapide).
+  const twin = docs.find((d) => d.path === path);
+  if (twin) return showDoc(twin);
+  placeNew(follow && !dirty && !!wiki?.contains(currentPath) && wiki.contains(path));
+  loadFile(file, path);
+  refreshRecent();
+  // Accents abîmés ou ancien encodage : on prévient tout de suite.
+  if (/\.(md|markdown|txt)$/i.test(path)) {
+    const issue = await invoke<string | null>("text_encoding_issue", { path }).catch(() => null);
+    if (issue) alert(issue);
+  }
+  return true;
 }
 
 async function openFile() {
@@ -2066,6 +2550,11 @@ async function saveFileAs() {
   });
   if (!path) return;
   path = withExtension(path, "docx", ["docx", "odt", "md", "markdown", "txt", "tmd"]);
+  const other = await findOpen(path);
+  if (other ? other !== currentDoc : await openElsewhere(path, false)) {
+    alert(t("« {0} » est déjà ouvert dans Text Machine. Fermez-le d'abord, ou choisissez un autre nom.", fileName(path)));
+    return;
+  }
   try {
     await writeFile(path);
   } catch (e) {
@@ -2129,15 +2618,6 @@ $("#file-name").addEventListener("keydown", (e) => {
   void renameDocument();
 });
 
-/** Le texte d'un onglet (sans mise en forme). */
-function tabText(node: TabNode) {
-  try {
-    return editor.schema.nodeFromJSON(tabs.documentOf(node)).textContent;
-  } catch {
-    return "";
-  }
-}
-
 /** Nom proposé : le premier titre (ou la première ligne) du premier onglet. */
 function suggestedName() {
   let text = "";
@@ -2156,61 +2636,93 @@ async function flush() {
   await autosave();
 }
 
-/** Le document contient-il du texte (dans un onglet quelconque) ? */
+/** Le document contient-il du texte, une image… (dans un onglet quelconque) ? */
 function hasText() {
-  return tabs.flat().some(({ node }) => tabText(node).trim());
+  return tabsHaveText(tabs.toData());
 }
 
-/**
- * Avant de quitter un document sans titre qui contient du texte, propose de
- * l'enregistrer (sinon il serait remplacé par le suivant dans le brouillon).
- * Renvoie `false` si l'utilisateur annule.
- */
-async function leaveUntitled(): Promise<boolean> {
-  // Depuis le guide : on revient d'abord au document d'avant, qui suit
-  // ensuite le chemin habituel.
-  if (guide) await closeGuide();
-  await flush();
-  if (!(await settleConflict())) return false;
-  if (currentPath || !hasText()) return true;
-  const keep = await ask(t("Ce document n'a pas encore de nom. Voulez-vous l'enregistrer ?"), {
-    title: t("Text Machine"),
-    kind: "warning",
-    okLabel: t("Enregistrer…"),
-    cancelLabel: t("Ne pas enregistrer"),
+function tabsHaveText(list: TabData[]): boolean {
+  return list.some((tab) => {
+    let found = false;
+    try {
+      editor.schema.nodeFromJSON(tab.document).descendants((n) => {
+        if (n.isText ? n.text!.trim() : n.isAtom && n.type.name !== "hardBreak") found = true;
+        return !found;
+      });
+    } catch {
+      return true; // dans le doute, on ne jette rien
+    }
+    return found || tabsHaveText(tab.children ?? []);
   });
-  if (!keep) return true;
-  await saveFileAs();
-  return currentPath !== null;
 }
+
+/** Une page vide, avec les styles par défaut. */
+const emptyFile = (): NativeFile => ({
+  tabs: [{ title: t("Onglet 1"), document: { type: "doc", content: [{ type: "paragraph" }] } }],
+  page: structuredClone(DEFAULT_PAGE_SETUP),
+  styles: structuredClone(defaultStyles ?? DEFAULT_STYLES),
+});
 
 async function newFile() {
-  if (!(await leaveUntitled())) return;
-  const empty: NativeFile = {
-    tabs: [{ title: t("Onglet 1"), document: { type: "doc", content: [{ type: "paragraph" }] } }],
-    page: structuredClone(DEFAULT_PAGE_SETUP),
-    styles: structuredClone(defaultStyles ?? DEFAULT_STYLES),
-  };
-  loadFile(empty, null);
-  await invoke("forget_last_file").catch(() => {});
-  // Les versions de l'ancien brouillon ne concernent pas ce nouveau texte.
-  await invoke("clear_versions", { path: null }).catch(() => {});
-  await refreshVersions();
-  await invoke("save_draft", { file: fileData() }).catch(() => {});
-  editor.commands.focus();
+  if (await showUntitled(emptyFile())) editor.commands.focus();
+}
+
+/** Affiche un nouveau document sans nom, dans son onglet. */
+async function showUntitled(file: NativeFile): Promise<boolean> {
+  if (!(await leaveCurrent())) return false;
+  placeNew();
+  loadFile(file, null);
+  await invoke("save_draft", { id: currentDoc.id, file: fileData() }).catch(() => {});
+  return true;
+}
+
+/** Fichier > Nouveau à partir d'un modèle… : une copie, le modèle ne change pas. */
+const templates = new Templates({
+  create: async (list, cursor) => {
+    if (await showUntitled({ ...emptyFile(), tabs: list })) editor.commands.focus(cursor);
+  },
+  openCopy: async (path) => {
+    try {
+      const file = await invoke<NativeFile>("open_document", { path, aside: true });
+      if (await showUntitled({ ...file, styles: stylesForFile(file, path) })) editor.commands.focus("start");
+    } catch (e) {
+      alert(tMessage(e));
+    }
+  },
+});
+
+/** Fichier > Enregistrer comme modèle… : une copie dans le dossier des modèles. */
+async function saveAsTemplate() {
+  if (guide) return;
+  const suggestion = currentPath ? fileName(currentPath).replace(/\.[^.]*$/, "") : suggestedName();
+  const name = await askText(t("Enregistrer comme modèle"), t("Nom du modèle"), suggestion, t("Enregistrer"));
+  if (!name) return;
+  const file = fileData();
+  try {
+    await invoke("modeles_enregistrer", { name, file, replace: false }).catch(async (e) => {
+      if (e !== "TM_MODELE_EXISTE") throw e;
+      const replace = await ask(t("Un modèle « {0} » existe déjà. Le remplacer ?", name), {
+        title: t("Text Machine"),
+        kind: "warning",
+        okLabel: t("Remplacer"),
+        cancelLabel: t("Annuler"),
+      });
+      if (!replace) return Promise.reject(null);
+      await invoke("modeles_enregistrer", { name, file, replace: true });
+    });
+    setSaveStatus(t("Modèle « {0} » enregistré", name));
+  } catch (e) {
+    if (e !== null) alert(tMessage(e));
+  }
 }
 
 /**
- * Fichier > Fermer (⌘W) : enregistre le document et le referme. Une seule
- * fenêtre : il laisse la place à une page vide, comme « Nouveau document ».
- * Un document sans nom qui contient du texte : on propose de l'enregistrer
- * (« Ne pas enregistrer » le jette).
+ * Fichier > Fermer (⌘W) : enregistre le document et referme son onglet. Le
+ * dernier laisse la place à une page vide.
  */
 async function closeDocument() {
-  // Le guide ouvert : on le referme, et on retrouve son document.
-  if (guide) return closeGuide();
-  if (!currentPath && !hasText()) return; // déjà rien d'ouvert
-  await newFile();
+  if (docs.length === 1 && !guide && !currentPath && !hasText()) return; // déjà rien d'ouvert
+  if (await closeDoc(currentDoc)) focusText();
 }
 
 /**
@@ -2227,14 +2739,9 @@ function quitApp() {
  * sous… » (ou on recopie le passage voulu).
  */
 async function openBackupCopy(path: string, label: string) {
-  if (!(await leaveUntitled())) return;
   try {
     const file = await invoke<NativeFile>("ouvrir_sauvegarde", { path });
-    loadFile(file, null);
-    await invoke("forget_last_file").catch(() => {});
-    await invoke("clear_versions", { path: null }).catch(() => {});
-    await refreshVersions();
-    await invoke("save_draft", { file: fileData() }).catch(() => {});
+    if (!(await showUntitled(file))) return;
     setSaveStatus(t("Copie de la sauvegarde ({0}) : « Enregistrer sous… » pour la garder", label));
   } catch (e) {
     alert(tMessage(e));
@@ -2244,9 +2751,8 @@ async function openBackupCopy(path: string, label: string) {
 const backups = new Backups({ currentPath: () => currentPath, openCopy: openBackupCopy });
 const uninstall = new Uninstall({
   prepare: async () => {
-    if (guide) await closeGuide();
     await flush();
-    return !currentPath && hasText();
+    return docs.some((d) => !d.path && !d.guide && (d !== currentDoc || hasText()));
   },
 });
 
@@ -2502,6 +3008,17 @@ function recentMenu(): MenuItem[] {
   ];
 }
 
+/** Fichier > Documents ouverts : les onglets du haut, au clavier. */
+function openDocsMenu(): MenuItem[] {
+  const labels = docLabels(docs);
+  return [
+    ...docs.map((doc, i) => ({ label: labels[i], checked: doc === currentDoc, action: () => void showDoc(doc).then(focusText) })),
+    SEP,
+    { label: t("Document suivant"), shortcut: "⌃⇥", disabled: docs.length < 2, action: () => stepDoc(1) },
+    { label: t("Document précédent"), shortcut: "⌃⇧⇥", disabled: docs.length < 2, action: () => stepDoc(-1) },
+  ];
+}
+
 /** Le dossier d'un fichier, le dossier personnel écrit « ~ » : « ~/Documents/Roman ». */
 function shortFolder(path: string) {
   const folder = path.slice(0, path.length - fileName(path).length).replace(/(.)[\\/]$/, "$1");
@@ -2529,8 +3046,6 @@ async function explainStart(openedFile: boolean) {
   if (unreadable) return alert(unreadable);
   if (!missingFile) return;
   const path = missingFile;
-  // Dit une seule fois, pas à chaque lancement.
-  await invoke("forget_last_file").catch(() => {});
   const search = await ask(
     t("« {0} », le dernier document ouvert, est introuvable. Il a peut-être été déplacé, renommé ou supprimé, ou son disque n'est pas branché.\n\nIl était ici : {1}", fileName(path), path),
     { title: "Text Machine", kind: "warning", okLabel: t("Chercher le fichier…"), cancelLabel: t("Continuer sans lui") },
@@ -2538,7 +3053,10 @@ async function explainStart(openedFile: boolean) {
   if (search) await openFile();
 }
 
-/** Au lancement : on rouvre le dernier fichier, ou le brouillon. */
+/**
+ * Au lancement : les documents de la dernière fois retrouvent leur onglet.
+ * Seul celui qu'on regardait est lu maintenant.
+ */
 async function restoreSession() {
   try {
     const session = await invoke<Session>("load_session");
@@ -2558,67 +3076,93 @@ async function restoreSession() {
     }
     // Pas de question « enregistrer ? » ici : le document d'accueil n'est
     // pas celui de l'utilisateur.
-    if (session.lastFile) {
-      // Fichier déplacé ou supprimé : on reprend le brouillon.
-      const file = await invoke<NativeFile>("open_document", { path: session.lastFile }).catch((e) => {
-        unreadable = tMessage(e);
-        return null;
-      });
-      if (file) return loadFile(file, session.lastFile);
+    const saved = session.windows?.[appWindow.label];
+    const opened = (saved?.docs ?? []).map((d) => newDoc(d.path ?? null, d.path ? undefined : (d.draft ?? "")));
+    let first: OpenDoc | undefined = opened[saved?.active ?? 0] ?? opened[0];
+    if (!saved) {
+      // Première fois depuis les documents multiples (ou premier lancement) :
+      // le dernier fichier, sinon l'ancien brouillon unique.
+      if (session.lastFile) opened.push(newDoc(session.lastFile));
+      opened.push(newDoc(null, ""));
+      first = opened[0];
+    } else missingFile = null;
+    while (first) {
+      const doc: OpenDoc = first;
+      const file = doc.path
+        ? await invoke<NativeFile>("open_document", { path: doc.path }).catch(async (e) => {
+            const [exists] = await invoke<boolean[]>("paths_exist", { paths: [doc.path] }).catch(() => [true]);
+            if (exists) unreadable ??= tMessage(e);
+            else missingFile ??= doc.path;
+            return null;
+          })
+        : await invoke<NativeFile | null>("load_draft", { id: doc.id }).catch(() => null);
+      if (file) {
+        // L'ancien brouillon ne sert que s'il n'y a rien d'autre à rouvrir.
+        docs.splice(0, docs.length, ...(saved ? opened : [doc]));
+        currentDoc = doc;
+        doc.visit = ++visits;
+        loadFile(file, doc.path);
+        if (!doc.path) places.restore(docKey(doc) ?? "");
+        return;
+      }
+      // Fichier déplacé ou supprimé : on montre un autre document.
+      opened.splice(opened.indexOf(doc), 1);
+      first = opened[0];
     }
-    const draft = await invoke<NativeFile | null>("load_draft");
-    if (draft) {
-      loadFile(draft, null);
-      places.restore("");
-    } else if (defaultStyles) setStyles(defaultStyles, false);
+    if (defaultStyles) setStyles(defaultStyles, false);
   } catch {
     // Pas de session (premier lancement) : on garde le document d'accueil.
+  } finally {
+    docsReady = true;
+    docsChanged();
   }
 }
 
 /**
  * Fichiers ouverts d'un double-clic (ou « Ouvrir avec » Text Machine) : au
- * lancement, ou pendant que l'app tourne. Une seule fenêtre : on ouvre le
- * dernier reçu.
+ * lancement, ou pendant que l'app tourne. Chacun a son onglet.
  */
 async function openRequestedFiles(): Promise<boolean> {
   const paths = await invoke<string[]>("take_opened_files").catch(() => [] as string[]);
-  const last = paths.at(-1);
-  if (last) await openPath(last);
-  return !!last;
+  for (const path of paths) await openPath(path);
+  return paths.length > 0;
 }
 
 // --- Guide intégré -------------------------------------------------------------
 
-function setGuide(state: typeof guide) {
+function setGuide(state: boolean) {
   guide = state;
+  currentDoc.guide = state;
+  docsChanged();
   $("#guide-bar").hidden = !state;
-  document.body.classList.toggle("guide", !!state);
+  document.body.classList.toggle("guide", state);
   if (state) {
     $("#file-name").textContent = t("Guide de Text Machine");
     $("#file-name").title = t("Guide intégré : rien n'y est enregistré");
     document.title = t("Guide — Text Machine");
+    void appWindow.setTitle(document.title).catch(() => {});
     setSaveStatus(GUIDE_STATUS);
   }
 }
 
-/** Ouvre le guide, sur sa présentation ou sur ses nouveautés. */
+/** Ouvre le guide dans son onglet, sur sa présentation ou sur ses nouveautés. */
 async function openGuide(news = false) {
-  let file: NativeFile;
-  try {
-    file = await invoke<NativeFile>("open_guide");
-  } catch (e) {
-    alert(tMessage(e));
-    return;
+  const known = docs.find((d) => d.guide);
+  if (known) {
+    if (!(await showDoc(known))) return;
+  } else {
+    let file: NativeFile;
+    try {
+      file = await invoke<NativeFile>("open_guide");
+    } catch (e) {
+      alert(tMessage(e));
+      return;
+    }
+    if (!(await leaveCurrent())) return;
+    placeNew();
+    loadFile(file, null);
+    setGuide(true);
   }
-  // Le document en cours est enregistré avant d'être remplacé à l'écran.
-  if (!guide) {
-    await flush();
-    if (!(await settleConflict())) return;
-  }
-  guide = { previousPath: guide ? guide.previousPath : currentPath };
-  loadFile(file, null);
-  setGuide(guide);
   // Le panneau des onglets est montré : le guide se lit par ses onglets.
   setPanelVisible(true);
   const target = news
@@ -2628,26 +3172,9 @@ async function openGuide(news = false) {
   editor.commands.focus("start");
 }
 
-/** Ferme le guide et rouvre le document d'avant. */
+/** Ferme le guide : on revient au document d'avant. */
 async function closeGuide() {
-  if (!guide) return;
-  const { previousPath } = guide;
-  setGuide(null);
-  if (previousPath) {
-    const file = await invoke<NativeFile>("open_document", { path: previousPath }).catch(() => null);
-    if (file) return loadFile(file, previousPath);
-  }
-  // (sans nom : le brouillon)
-  const draft = await invoke<NativeFile | null>("load_draft").catch(() => null);
-  loadFile(
-    draft ?? {
-      tabs: [{ title: t("Onglet 1"), document: { type: "doc", content: [{ type: "paragraph" }] } }],
-      page: structuredClone(DEFAULT_PAGE_SETUP),
-      styles: structuredClone(defaultStyles ?? DEFAULT_STYLES),
-    },
-    null,
-  );
-  if (draft) places.restore("");
+  if (guide && (await closeDoc(currentDoc))) focusText();
 }
 
 /**
@@ -2794,6 +3321,7 @@ function setQuoteStyle(style: QuoteStyle) {
 
 const specialChars = new SpecialChars(editor);
 $("#chars-dialog").addEventListener("close", focusText);
+$("#templates-dialog").addEventListener("close", focusText);
 
 const UNDO_LABEL = t("Annuler (⌘Z)").replace(/\s*[(（].*$/, "");
 
@@ -2802,6 +3330,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
     label: t("Fichier"),
     items: () => [
       { label: t("Nouveau document"), shortcut: "⌘N", action: newFile },
+      { label: t("Nouveau à partir d'un modèle…"), action: () => void templates.open() },
       { label: t("Ouvrir…"), shortcut: "⌘O", action: openFile },
       { label: t("Ouvrir un dossier (wiki)…"), action: openWikiFolder },
       ...(wiki?.folder
@@ -2813,9 +3342,11 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
           ]
         : []),
       { label: t("Fichiers récents"), submenu: recentMenu() },
+      { label: t("Documents ouverts"), submenu: openDocsMenu() },
       SEP,
       { label: t("Enregistrer"), shortcut: "⌘S", action: saveFile },
       { label: t("Enregistrer sous…"), shortcut: "⇧⌘S", action: saveFileAs },
+      { label: t("Enregistrer comme modèle…"), disabled: !!guide, action: () => void saveAsTemplate() },
       { label: t("Renommer…"), disabled: !!guide, action: () => void renameDocument() },
       { label: revealLabel(), disabled: !!guide || !currentPath, action: revealDocument },
       { label: t("Exporter"), submenu: exportMenu() },
@@ -3574,6 +4105,12 @@ window.addEventListener("keydown", (event) => {
   // Sous Windows, AltGr compte comme Ctrl+Alt : AltGr+0 (@), AltGr+3 (#)…
   // doivent écrire le caractère, pas changer de style.
   if (event.getModifierState("AltGraph")) return;
+  // ⌃⇥ : le document suivant, comme les onglets d'un navigateur.
+  if (event.key === "Tab" && event.ctrlKey && !event.altKey && !event.metaKey) {
+    event.preventDefault();
+    if (docs.length > 1 && !document.querySelector("dialog[open]")) stepDoc(event.shiftKey ? -1 : 1);
+    return;
+  }
   const key = event.key.toLowerCase();
   // ⌘⌥0 : texte normal ; ⌘⌥1 à 5 : titres 1 à 5 (comme Google Docs) ;
   // ⌘⌥6 : « Titre » (le titre du document).
@@ -3999,7 +4536,7 @@ window.addEventListener("resize", () => {
  */
 let panelNarrow: boolean | undefined;
 function fitPanel() {
-  const narrow = window.innerWidth < paper.getBoundingClientRect().width + 270 + 64;
+  const narrow = window.innerWidth < paper.getBoundingClientRect().width + 270 + 16;
   if (narrow === panelNarrow) return;
   panelNarrow = narrow;
   if (narrow && !sidePanel.hidden) {
@@ -4074,7 +4611,11 @@ const versionLabel = (v: VersionInfo) =>
 async function refreshVersions() {
   // Le guide n'a pas de versions (celles du brouillon ne le concernent pas).
   if (guide) return (versionList = []);
-  versionList = await invoke<VersionInfo[]>("list_versions", { path: currentPath }).catch(() => []);
+  const doc = currentDoc;
+  const list = await invoke<VersionInfo[]>("list_versions", { path: docKey(doc) }).catch(() => []);
+  // Un autre document est arrivé à l'écran pendant ce temps : il a les siennes.
+  if (doc !== currentDoc || guide) return versionList;
+  versionList = list;
   renderHistory();
   renderCompareSelect();
   return versionList;
@@ -4091,7 +4632,7 @@ async function saveVersion(name?: string) {
   if (!label) return null;
   try {
     const info = await invoke<VersionInfo>("save_version", {
-      path: currentPath,
+      path: docKey(currentDoc),
       name: label,
       date: now.toISOString(),
       tabs: tabs.toData(),
@@ -4107,7 +4648,7 @@ async function saveVersion(name?: string) {
 
 async function compareWithVersion(version: VersionInfo) {
   try {
-    const data = await invoke<TabData[]>("read_version", { path: currentPath, id: version.id });
+    const data = await invoke<TabData[]>("read_version", { path: docKey(currentDoc), id: version.id });
     compare!.open({ label: `${version.name} (${versionDate(version.date)})`, tabs: data, versionId: version.id });
   } catch (e) {
     alert(tMessage(e));
@@ -4119,7 +4660,7 @@ async function showVersionOnRight(version: VersionInfo | null) {
   if (!compare?.isOpen) return;
   if (!version) return compare.setTarget(null);
   try {
-    const data = await invoke<TabData[]>("read_version", { path: currentPath, id: version.id });
+    const data = await invoke<TabData[]>("read_version", { path: docKey(currentDoc), id: version.id });
     compare.setTarget({ label: `${version.name} (${versionDate(version.date)})`, tabs: data, versionId: version.id });
   } catch (e) {
     alert(tMessage(e));
@@ -4176,7 +4717,7 @@ async function restoreVersion() {
 async function deleteVersion(version: VersionInfo) {
   const ok = await confirmDialog(t("Supprimer la version « {0} » ?", version.name), t("Supprimer"));
   if (!ok) return;
-  await invoke("delete_version", { path: currentPath, id: version.id }).catch((e) => alert(tMessage(e)));
+  await invoke("delete_version", { path: docKey(currentDoc), id: version.id }).catch((e) => alert(tMessage(e)));
   if (compare?.source?.versionId === version.id) compare.close();
   else if (compare?.target?.versionId === version.id) compare.setTarget(null);
   await refreshVersions();
@@ -4504,21 +5045,27 @@ async function chooseLanguage(choice: string) {
   ]);
   const now = await ask(question, { title: "Text Machine", okLabel, cancelLabel });
   if (!now) return;
+  await saveEverything();
+  await relaunch();
+}
+
+/** Avant de redémarrer : tout est enregistré, dans toutes les fenêtres. */
+async function saveEverything() {
   await flush();
   await settleConflict();
   await saveBeforeExit();
-  await relaunch();
+  await countWindows();
+  if (!otherWindows) return;
+  await emit("save-now", appWindow.label);
+  await new Promise((resolve) => window.setTimeout(resolve, 1500));
 }
+onMessage<string>("save-now", (from) => from !== appWindow.label && saveBeforeExit());
 
 /** Recherche (et installe) une nouvelle version de l'application. */
 function updateApp(manual: boolean) {
   return checkForUpdates({
     manual,
-    save: async () => {
-      await flush();
-      await settleConflict();
-      await saveBeforeExit();
-    },
+    save: saveEverything,
     status: setSaveStatus,
   });
 }
@@ -4536,6 +5083,9 @@ setStyles(styles, false);
 applyPageSetup();
 setZoom(zoom);
 setPanelVisible(prefs.get("panel", "1") === "1");
+// Fenêtre étroite (deux documents côte à côte) : la page d'abord.
+panelNarrow = undefined;
+fitPanel();
 refreshToolbar();
 applySpellcheck();
 updateCounts();
@@ -4566,23 +5116,31 @@ void invoke("traduire_menu", {
     maximize: t("Agrandir"),
   },
 }).catch(() => {});
-void listen("open-files", () => openRequestedFiles()).catch(() => {});
-// Mac : Fichier > Fermer (⌘W) du menu du haut.
-void listen("menu-paste-plain", () => pasteFromMenu(true)).catch(() => {});
-void listen("menu-settings", () => openSettings()).catch(() => {});
-void listen("menu-about", () => openAbout()).catch(() => {});
-void listen("menu-close-document", () => closeDocument()).catch(() => {});
+onMessage("open-files", () => openRequestedFiles());
+onMessage("adopt-document", adoptDoc);
+// Le menu du haut sur Mac (Rust l'envoie à la fenêtre utilisée).
+onMessage("menu-paste-plain", () => pasteFromMenu(true));
+onMessage("menu-settings", () => openSettings());
+onMessage("menu-about", () => openAbout());
+onMessage("menu-close-document", () => closeDocument());
 // Fermeture de la fenêtre ou ⌘Q : Text Machine attend qu'on ait enregistré
-// les dernières modifications (voir `request_close` dans src-tauri/src/lib.rs).
-void listen("before-close", async () => {
+// les dernières modifications (voir src-tauri/src/fenetres.rs).
+onMessage("before-close", async () => {
   try {
     await saveBeforeExit();
   } finally {
-    await invoke("close_now");
+    // S'il reste d'autres fenêtres, elles reprennent les documents sans titre.
+    const drafts = docs.filter((d) => !d.path && !d.guide);
+    const filled = (d: OpenDoc) =>
+      d === currentDoc ? hasText() && !welcome : !d.parked || tabsHaveText(tabsToData(d.parked.tabs.roots));
+    await invoke("close_now", {
+      docs: drafts.filter(filled).map(docRef),
+      vides: drafts.filter((d) => !filled(d)).map((d) => d.id),
+    });
   }
-}).catch(() => {});
+});
 wiki = new Wiki({
-  openPage: (path) => openPath(path),
+  openPage: async (path, newTab) => void (await openPath(path, !newTab)),
   currentPath: () => currentPath,
   askText,
   reveal: (text) => {
@@ -4598,14 +5156,19 @@ wiki = new Wiki({
 void wiki.restore();
 // Curseur prêt à écrire, avant de reprendre un document (qui le déplacera).
 editor.commands.focus("end");
-restoreSession()
-  .then(openRequestedFiles)
+const restored = restoreSession();
+void restored
+  .then(() => (isMainWindow ? openRequestedFiles() : false))
   .then(async (openedFile) => {
+    await countWindows();
+    if (!isMainWindow) return;
     await explainStart(openedFile);
     await showGuideIfNew(openedFile);
   });
 // Un peu après le lancement, pour ne pas ralentir l'ouverture du document.
-setTimeout(() => updateApp(false), 3000);
+if (isMainWindow) setTimeout(() => updateApp(false), 3000);
+// Une autre fenêtre a pu ouvrir des fichiers.
+window.addEventListener("focus", () => void refreshRecent());
 onFontsChange(() => {
   if (stylesDialog.open) renderStyleDialog();
   refreshToolbar();

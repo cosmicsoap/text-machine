@@ -66,6 +66,138 @@ input {
   background: var(--desk);
 }
 
+/* Les documents ouverts, comme les onglets d'un navigateur (documents.ts). */
+.doc-bar {
+  display: flex;
+  align-items: flex-end;
+  margin: -6px -12px 6px;
+  padding: 5px 8px 0;
+  background: var(--toolbar);
+}
+
+.doc-tabs {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.doc-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.doc-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* Largeur du nom ; ils se serrent quand il y en a beaucoup. */
+  flex: 0 1 auto;
+  min-width: 96px;
+  max-width: 220px;
+  height: 30px;
+  padding: 0 4px 0 12px;
+  box-sizing: border-box;
+  border-radius: 8px 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.doc-tab:hover {
+  background: var(--hover);
+}
+
+.doc-tab.active {
+  background: var(--desk);
+  color: var(--ink);
+}
+
+.doc-tab:focus-visible,
+.doc-new:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Un trait entre deux onglets au repos. */
+.doc-tab:not(.active):not(:hover) + .doc-tab:not(.active):not(:hover)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line);
+}
+
+.doc-tab.drop-before {
+  box-shadow: inset 2px 0 var(--accent);
+}
+
+.doc-tab.drop-after {
+  box-shadow: inset -2px 0 var(--accent);
+}
+
+.doc-tab-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* L'enregistrement a échoué : un point devant le nom. */
+.doc-tab.unsaved .doc-tab-name::before {
+  content: "● ";
+  color: var(--accent);
+}
+
+.doc-tab-close,
+.doc-new {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 16px;
+  line-height: 20px;
+  cursor: default;
+}
+
+.doc-new {
+  width: 26px;
+  height: 26px;
+  margin: 0 4px 2px;
+  font-size: 19px;
+  line-height: 24px;
+}
+
+.doc-beside {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  margin: 0 0 2px auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.doc-tab-close:hover,
+.doc-beside:hover,
+.doc-beside.open,
+.doc-new:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
 .title-row {
   display: flex;
   align-items: center;
@@ -4764,4 +4896,42 @@ body:not(.guide) .file-name:hover {
 .report-status {
   min-height: 1.4em;
   color: var(--ink) !important;
+}
+
+/* Nouveau à partir d'un modèle */
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.templates-grid:empty {
+  display: none;
+}
+
+#templates-dialog .template-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#templates-dialog .template-card:hover,
+#templates-dialog .template-card:focus-visible {
+  border-color: #0b57d0;
+}
+
+.template-card strong {
+  font-weight: 500;
+}
+
+.template-card small {
+  color: var(--muted);
 }

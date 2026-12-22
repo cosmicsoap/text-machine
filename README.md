@@ -14,7 +14,7 @@ document qui présente toutes les fonctionnalités (un sous-onglet par
 thème), et **Aide > Nouveautés** la liste des changements, version par
 version (tirée de [CHANGELOG.md](CHANGELOG.md)). Le guide s'ouvre tout seul
 au premier lancement et après chaque mise à jour. Rien n'y est enregistré :
-« Fermer le guide » ramène au document en cours.
+il a son propre onglet, et « Fermer le guide » ramène au document en cours.
 
 ## Ce que fait Text Machine
 
@@ -30,7 +30,9 @@ Guide de Text Machine**). En bref :
 - **Pages comme sur papier** (A4 ou Lettre US, marges, sauts de page,
   numéros de page) ou **sans pagination**, zoom, plein écran et mode sans
   distraction, **mode sombre**, sons de machine à écrire (en option).
-- **Onglets et sous-onglets** (trois niveaux), chacun avec son plan,
+- **Plusieurs documents ouverts**, un onglet chacun en haut de la fenêtre, ou
+  deux documents côte à côte.
+- **Onglets et sous-onglets** dans un document (trois niveaux), chacun avec son plan,
   réorganisables par glisser-déposer, et **onglets Post-it** (une grille de
   notes courtes en couleur).
 - **Styles** : Texte normal, Titre, Sous-titre, Titre 1 à 5, Citation,

@@ -5,7 +5,7 @@
 
 Text Machine est un traitement de texte **local**, inspiré de Google Docs. Tout se passe sur votre ordinateur : pas de compte, pas de connexion nécessaire, vos documents restent chez vous.
 
-Ce guide est lui-même un document Text Machine. Vous pouvez y essayer ce que vous voulez : **rien de ce que vous changez ici n'est enregistré**, et vos propres documents ne sont pas touchés. Pour revenir à votre document, cliquez sur **Fermer le guide** en haut de la page. Le guide se rouvre à tout moment par le menu **Aide > Guide de Text Machine**.
+Ce guide est lui-même un document Text Machine. Vous pouvez y essayer ce que vous voulez : **rien de ce que vous changez ici n'est enregistré**, et vos propres documents ne sont pas touchés. Il est dans son propre onglet, en haut de la fenêtre : pour revenir à votre document, cliquez sur le sien, ou sur **Fermer le guide**. Le guide se rouvre à tout moment par le menu **Aide > Guide de Text Machine**.
 
 Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **Affichage > Afficher les onglets et le plan** s'il est caché). L'onglet **Nouveautés** liste ce qui a changé à chaque mise à jour.
 
@@ -322,7 +322,26 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Enregistrement automatique
 
-Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon** et rouvert au lancement suivant ; au lancement, l'application rouvre le dernier document, sur le même onglet et au même endroit. S'il est introuvable (déplacé, renommé, disque débranché), Text Machine le dit et propose de le chercher. **Fichier > Fichiers récents** liste les derniers ouverts, avec leur dossier ; **Vider la liste** les oublie, sans effacer les fichiers. **Fichier > Fermer** (⌘W) referme le document (enregistré) et laisse une page vide ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
+Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon**. Au lancement, l'application rouvre tous les documents de la dernière fois, chacun sur le même onglet et au même endroit. Si celui que vous regardiez est introuvable (déplacé, renommé, disque débranché), Text Machine le dit et propose de le chercher. **Fichier > Fichiers récents** liste les derniers ouverts, avec leur dossier ; **Vider la liste** les oublie, sans effacer les fichiers. **Fichier > Fermer** (⌘W) enregistre le document et ferme son onglet ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
+
+## Plusieurs documents ouverts
+
+Chaque document a son **onglet tout en haut** de la fenêtre, comme les pages d'un navigateur. (Les onglets du panneau de gauche, eux, sont les parties d'un même document.)
+
+- **+** (ou ⌘N) crée un document, **Fichier > Ouvrir…** (⌘O) en ouvre un dans un nouvel onglet. Un fichier déjà ouvert n'est jamais ouvert en double : son onglet s'affiche.
+- **×**, ⌘W ou un clic du milieu ferme l'onglet. Pour un document sans nom, Text Machine demande s'il faut l'enregistrer.
+- **Ctrl+Tab** passe au document suivant, **Ctrl+Maj+Tab** au précédent. **Fichier > Documents ouverts** les liste.
+- Glissez un onglet pour changer l'ordre. Un clic droit propose aussi de **fermer les autres**.
+- Chaque document garde son curseur et ses annulations (⌘Z). Un point ● devant un nom veut dire que ce document n'a pas pu être enregistré.
+- Dans un dossier wiki, une page prend la place de la précédente ; **⌘ + clic** l'ouvre dans un nouvel onglet.
+
+## Deux documents côte à côte
+
+Le bouton **tout à droite des onglets** (un rectangle coupé en deux) affiche un autre document à côté de celui que vous regardez : un document déjà ouvert, un nouveau, ou un fichier à choisir. Il s'ouvre dans **sa propre fenêtre**, et les deux se partagent l'écran. Vous pouvez écrire dans les deux, ou en glisser une sur un second écran.
+
+- Un clic droit sur un onglet propose **Afficher à côté**, puis **Mettre dans l'autre fenêtre** pour le déplacer de l'une à l'autre. L'annulation (⌘Z) repart alors de zéro pour ce document.
+- Fermer une fenêtre enregistre et referme ses documents ; ceux qui n'ont pas encore de nom passent dans l'autre fenêtre.
+- **Quitter** (⌘Q) ferme tout, et les deux fenêtres reviennent au lancement suivant.
 
 ## Fichier modifié par un autre programme
 
@@ -379,6 +398,14 @@ Différences possibles avec l'écran : les pages peuvent être coupées à des e
 - La liseuse garde la police et la taille choisies par le lecteur ; le gras, l'italique, les couleurs et les alignements sont gardés.
 - Les suggestions sont montrées acceptées, les commentaires et les notes de travail ne sont pas dans le livre (sauf si **Inclure les notes de travail à l'export et à l'impression** est coché).
 
+## Modèles de documents
+
+**Fichier > Nouveau à partir d'un modèle…** commence un document déjà préparé : lettre, CV, compte rendu de réunion, rapport ou roman (un onglet par chapitre, les personnages et un tableau d'idées). Remplacez les textes d'exemple par les vôtres.
+
+Pour créer votre modèle, préparez un document (textes, styles, onglets, mise en page), puis **Fichier > Enregistrer comme modèle…**. Il apparaît ensuite sous **Mes modèles**. Choisir un modèle ouvre toujours une copie sans nom : le modèle ne change pas.
+
+Vos modèles sont des fichiers Word rangés dans **Documents/Text Machine/Modèles**. Le bouton **Afficher le dossier des modèles** y mène, pour en renommer, en supprimer ou en ajouter (Word, LibreOffice, Markdown ou texte).
+
 ## Renommer un fichier
 
 **Fichier > Renommer…**, ou un clic sur le nom du document en haut de la fenêtre, change le nom du fichier sur place. L'extension (.docx, .odt…) est gardée, un autre fichier n'est jamais remplacé, et l'historique des versions comme les sauvegardes de sécurité suivent. Dans un dossier wiki, les liens des autres pages vers la page renommée sont à refaire.
@@ -418,6 +445,6 @@ Supprimer l'application ne retire pas tout : Text Machine garde aussi sur l'ordi
    - **Windows** : Paramètres > Applications > Text Machine > **Désinstaller**, et cochez « Supprimer les données de l'application » ;
    - **Linux** : supprimez le fichier Text-Machine-linux.AppImage.
 
-**Vos documents** et le dossier des **sauvegardes de sécurité** (Documents/Text Machine/Sauvegardes) ne sont jamais effacés : supprimez-les vous-même si vous n'en voulez plus.
+**Vos documents**, vos **modèles** (Documents/Text Machine/Modèles) et le dossier des **sauvegardes de sécurité** (Documents/Text Machine/Sauvegardes) ne sont jamais effacés : supprimez-les vous-même si vous n'en voulez plus.
 
 Pour ne retirer qu'un module, il y a plus simple : **Réglages de la dictée… > Désinstaller** ou **Réglages du correcteur… > Désinstaller**.

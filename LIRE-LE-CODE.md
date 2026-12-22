@@ -106,6 +106,7 @@ text-machine/
 │   │   ├── main.ts           Le chef d'orchestre : crée l'éditeur et relie tout
 │   │   ├── schema.ts         Ce qu'un document peut contenir (liste des extensions TipTap)
 │   │   ├── extensions/       Les ajouts à TipTap : pagination, notes, suggestions, commentaires…
+│   │   ├── documents.ts      Les documents ouverts (les onglets tout en haut)
 │   │   ├── tabs.ts           Les onglets du document
 │   │   ├── goals.ts          Objectifs d'écriture et sessions (le carnet : mots et temps par jour)
 │   │   ├── stats.ts          Statistiques d'écriture : série, temps passé, graphiques
@@ -132,7 +133,8 @@ text-machine/
 │           ├── lib.rs        Toutes les « commandes » que l'éditeur peut appeler
 │           ├── formats.rs    Choisit Word, LibreOffice, Markdown ou texte d'après l'extension du fichier
 │           ├── wiki.rs       Dossier wiki : liste les pages Markdown, crée une page
-│           ├── session.rs    Fichiers récents, dernier fichier, brouillon
+│           ├── session.rs    Fichiers récents, documents ouverts, brouillons
+│           ├── fenetres.rs   Plusieurs fenêtres, pour deux documents côte à côte
 │           ├── versions.rs   Versions enregistrées (Fichier > Versions)
 │           ├── presse_papiers.rs Lire ce qui a été copié (Édition > Coller)
 │           ├── empreinte.rs  Voir si un autre programme a modifié le fichier
@@ -348,6 +350,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Notes de travail (jamais exportées) | `extensions/annotations.ts`, `main.ts` (« Notes de travail ») | `tm-model/src/annotations.rs` (retrait des notes), marque `Annotation` |
 | Renommer, montrer dans le Finder | `main.ts` (`renameDocument`) | `src-tauri/src/renommer.rs` |
 | Fenêtre Réglages | `settings.ts` (affichage), `main.ts` (« Réglages » : la liste) | |
+| Modèles de documents | `templates.ts` | `src-tauri/src/modeles.rs` |
 | Taille d'un nouveau tableau | `table-size.ts` | |
 | Signaler un problème | `report.ts` | `src-tauri/src/infos.rs` (nom du système) |
 | Caractères spéciaux | `special-chars.ts` | |
@@ -371,6 +374,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Menus | `menus.ts` (affichage), `main.ts` (contenu des menus) | — |
 | Barre d'outils trop large | `toolbar-overflow.ts` | — |
 | Mac / Windows (raccourcis) | `platform.ts` | — |
+| Documents ouverts (onglets du haut, côte à côte) | `documents.ts`, `main.ts` (« Documents ouverts ») | `src-tauri/src/session.rs`, `fenetres.rs` |
 | Enregistrement, brouillon, récents | `main.ts` (« Fichiers ») | `src-tauri/src/session.rs`, `formats.rs` |
 | Markdown | — | `tm-io-markdown` (`import_with_source` / `export_with_source` : les blocs inchangés gardent leur texte d'origine, retenu par `SOURCES` dans `src-tauri/src/formats.rs`) |
 | Export PDF | `main.ts` (`exportPdf`, et `writeScreenPdf` pour « tel qu'à l'écran ») | `tm-export-pdf` (`source.rs` : document → Typst), `src-tauri/src/pdf.rs` |

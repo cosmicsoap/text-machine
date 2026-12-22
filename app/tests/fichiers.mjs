@@ -69,6 +69,11 @@ function fakeTauri() {
           if (args.name === "pris") throw "Un fichier « pris.docx » existe déjà dans ce dossier.";
           return `/tmp/${args.name}.docx`;
         }
+        case "modeles_liste": return (disk.templates ?? []).map((name) => ({ name, path: `/modeles/${name}.docx` }));
+        case "modeles_enregistrer":
+          if (disk.templates?.includes(args.name) && !args.replace) throw "TM_MODELE_EXISTE";
+          (disk.templates ??= []).push(args.name);
+          return null;
         case "infos_systeme": return "macOS 26.1 (aarch64)";
         case "open_link": disk.link = args.target; return null;
         case "montrer_fichier": disk.shown = args.path; return null;
@@ -401,9 +406,72 @@ async function tableAndReport() {
   await context.close();
 }
 
+async function templates() {
+  const { context, page, type } = await start();
+  const capture = (name) => process.env.CAPTURES && page.screenshot({ path: `${process.env.CAPTURES}/${name}.png` });
+  const menu = async (label) => {
+    await page.click(`#menubar >> text="Fichier"`);
+    await page.click(`.menu.popup > .menu-item:has(.label:text-is("${label}"))`);
+  };
+  const card = (name) => page.click(`.template-card:has(strong:text-is("${name}"))`);
+  const settle = () => page.waitForTimeout(250);
+  const name = () => page.textContent("#file-name");
+  const writes = () => page.evaluate(() => window.__disk.writes);
+
+  await menu("Nouveau à partir d'un modèle…");
+  await page.waitForSelector("#templates-dialog[open]");
+  check("Modèles : pas encore de modèle à soi", await page.isVisible("#templates-empty"));
+  await capture("modeles");
+  await card("Lettre");
+  await settle();
+  check("Modèles : la lettre est un document sans nom", (await name()) === "Sans titre");
+  check("Modèles : contenu de la lettre", /Prénom Nom[^]*Madame, Monsieur,/.test(await page.textContent(".ProseMirror")));
+  await capture("lettre");
+  const before = await writes();
+
+  // Chaque modèle s'affiche en entier (un contenu refusé donnerait une page vide).
+  for (const [model, expected] of [["CV", "Diplôme, école"], ["Compte rendu de réunion", "Prochaine réunion"], ["Rapport", "Conclusion"], ["Roman", "Chapitre 1"]]) {
+    await menu("Nouveau à partir d'un modèle…");
+    await card(model);
+    await settle();
+    check(`Modèles : ${model}`, (await page.textContent(".ProseMirror")).includes(expected), await page.textContent(".ProseMirror"));
+    if (model === "Rapport") {
+      await page.waitForTimeout(1500);
+      const pages = await page.$$eval(".ProseMirror [class*=toc] *", (l) => l.filter((e) => !e.children.length && /^\d+$/.test(e.textContent)).map((e) => e.textContent));
+      check("Modèles : la table des matières renvoie à la page 2", pages.length === 4 && pages.every((n) => n === "2"), pages.join());
+    }
+    await capture(model);
+  }
+  await page.keyboard.type("Il était une fois");
+  check("Modèles : on écrit sous le titre du chapitre", (await page.textContent(".ProseMirror p")) === "Il était une fois");
+  const panel = await page.evaluate(() => document.body.innerText);
+  check("Modèles : le roman a ses onglets", ["Chapitre 3", "Personnages", "Idées"].every((s) => panel.includes(s)));
+  await page.click('text="Idées"');
+  await settle();
+  check("Modèles : le tableau d'idées est un Post-it", (await page.textContent(".ProseMirror")).includes("Une idée pour la suite"));
+
+  for (const answer of ["un nouveau", "le même nom"]) {
+    await menu("Enregistrer comme modèle…");
+    await page.fill("#text-dialog input", "Mon modèle");
+    await page.click("#text-ok");
+    await settle();
+    const asked = await page.evaluate(() => window.__disk.asked.at(-1) ?? "");
+    check(`Modèles : enregistrer sous ${answer}`, answer === "un nouveau" ? !asked.includes("Mon modèle") : asked.includes("existe déjà"), asked);
+  }
+  check("Modèles : pas remplacé sans accord", (await page.evaluate(() => window.__disk.templates.length)) === 1);
+  await menu("Nouveau à partir d'un modèle…");
+  await card("Mon modèle");
+  await settle();
+  check("Modèles : le sien s'ouvre en copie sans nom", (await name()) === "Sans titre" && (await page.textContent(".ProseMirror")).includes("Texte du disque"));
+  await type("x");
+  await page.waitForTimeout(1800);
+  check("Modèles : le fichier du modèle n'est jamais réécrit", (await writes()) === before);
+  await context.close();
+}
+
 try {
   // Chaque essai a sa propre fenêtre : ils tournent en même temps.
-  await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout(), menus(), renameSettingsChars(), tableAndReport()]);
+  await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout(), menus(), renameSettingsChars(), tableAndReport(), templates()]);
 } finally {
   await browser.close();
   await server.close();

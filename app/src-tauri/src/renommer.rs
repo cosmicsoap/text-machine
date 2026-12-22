@@ -12,7 +12,7 @@ use crate::{empreinte, sauvegardes, session, un_a_la_fois, versions};
 
 /// Le chemin après renommage : même dossier, même extension. Refuse les noms
 /// que Windows, Mac ou Linux n'acceptent pas (le fichier peut voyager).
-fn nouveau_chemin(ancien: &Path, nom: &str) -> Result<PathBuf, String> {
+pub fn nouveau_chemin(ancien: &Path, nom: &str) -> Result<PathBuf, String> {
     let ext = ancien.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
     let mut nom = nom.trim();
     // « Roman.docx » tapé en entier : l'extension n'est pas doublée.
@@ -79,9 +79,7 @@ pub fn renommer_document(
     if let (Ok(de), Ok(vers)) = (copies, sauvegardes::dossier_du_document(&app, folder, &nouveau)) {
         sauvegardes::deplacer(&de, &vers, &path, &nouveau);
     }
-    let mut s = session::load_raw(&app);
-    s.rename(&path, &nouveau);
-    let _ = session::store(&app, &s);
+    let _ = session::update(&app, |s| s.rename(&path, &nouveau));
     Ok(nouveau)
 }
 

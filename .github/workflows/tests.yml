@@ -37,6 +37,9 @@ jobs:
       - name: Fichiers modifiés ailleurs, reprise au même endroit
         working-directory: app
         run: npm run test:fichiers
+      - name: Plusieurs documents ouverts, rien ne se mélange ni ne se perd
+        working-directory: app
+        run: npm run test:documents
       - name: Guillemets automatiques et mise en page
         working-directory: app
         run: npm run test:typographie
