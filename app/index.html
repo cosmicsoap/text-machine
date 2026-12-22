@@ -24,7 +24,7 @@
         <span class="logo" data-icon="doc"></span>
         <div class="title-block">
           <div class="title-line">
-            <span id="file-name" class="file-name" title="Nom du fichier">Sans titre</span>
+            <span id="file-name" class="file-name" role="button" tabindex="0" title="Nom du fichier">Sans titre</span>
             <span id="save-status" class="save-status"></span>
             <button type="button" id="link-back" class="link-back" hidden>← Retour</button>
             <button type="button" id="link-forward" class="link-back" hidden>Suivant →</button>
@@ -308,6 +308,27 @@
         <h2>Raccourcis clavier</h2>
         <div id="shortcuts-list" class="shortcuts-list" tabindex="0"></div>
         <menu>
+          <button value="ok" type="submit" class="primary" autofocus>Fermer</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog">
+      <form method="dialog">
+        <h2>Réglages</h2>
+        <div id="settings-list" class="settings-list"></div>
+        <menu>
+          <button value="ok" type="submit" class="primary" autofocus>Fermer</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="chars-dialog">
+      <form method="dialog">
+        <h2>Caractères spéciaux</h2>
+        <div id="chars-list" class="chars-list"></div>
+        <menu>
+          <span id="chars-status" class="chars-status" role="status"></span>
           <button value="ok" type="submit" class="primary" autofocus>Fermer</button>
         </menu>
       </form>

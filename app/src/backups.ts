@@ -77,7 +77,7 @@ export class Backups {
   constructor(private options: Options) {
     const enabled = document.querySelector<HTMLInputElement>("#backups-enabled")!;
     enabled.addEventListener("change", () => {
-      setPref("backups", enabled.checked ? "1" : "0");
+      this.enabled = enabled.checked;
       void this.render();
     });
     document.querySelector("#backups-choose")!.addEventListener("click", async () => {
@@ -106,7 +106,12 @@ export class Backups {
     return pref("backups", "1") === "1";
   }
 
-  private folder() {
+  set enabled(on: boolean) {
+    setPref("backups", on ? "1" : "0");
+  }
+
+  /** Le dossier choisi, ou null pour le dossier habituel. */
+  folder() {
     return pref("backupsFolder", "") || null;
   }
 

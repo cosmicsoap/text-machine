@@ -179,6 +179,31 @@ pub fn copy(dir: &Path, from: Option<&str>, to: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Où sont rangées les versions d'un document (à demander avant de le renommer).
+pub fn cle(path: &str) -> String {
+    key(Some(path))
+}
+
+/// Le document a changé de nom : ses versions le suivent. Celles qui
+/// restaient d'un ancien fichier du même nom sont gardées, en premier.
+fn rename(dir: &Path, ancienne: &str, nouveau: &str) -> Result<(), String> {
+    let nouvelle = key(Some(nouveau));
+    let source = load(dir, ancienne);
+    if nouvelle == ancienne || source.versions.is_empty() {
+        return Ok(());
+    }
+    let mut cible = load(dir, &nouvelle);
+    cible.versions.retain(|v| !source.versions.iter().any(|s| s.id == v.id));
+    cible.versions.extend(source.versions);
+    cible.path = nouvelle.clone();
+    save(dir, &nouvelle, &cible)?;
+    save(dir, ancienne, &Store::default())
+}
+
+pub fn deplacer(app: &AppHandle, ancienne: &str, nouveau: &str) -> Result<(), String> {
+    rename(&dir(app)?, ancienne, nouveau)
+}
+
 fn dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(app
         .path()
@@ -226,6 +251,16 @@ pub fn copy_versions(app: AppHandle, from: Option<String>, to: String) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn les_versions_suivent_un_fichier_renomme() {
+        let dir = std::env::temp_dir().join(format!("tm-versions-renommer-{}", std::process::id()));
+        add(&dir, Some("/d/a.docx"), "V1".into(), "2026-12-22".into(), Value::Null).unwrap();
+        rename(&dir, &cle("/d/a.docx"), "/d/b.docx").unwrap();
+        assert!(list(&dir, Some("/d/a.docx")).is_empty());
+        assert_eq!(list(&dir, Some("/d/b.docx"))[0].name, "V1");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn enregistre_relit_et_suit_le_document() {

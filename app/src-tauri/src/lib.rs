@@ -28,6 +28,7 @@ mod guide;
 mod nettoyage;
 mod pdf;
 mod presse_papiers;
+mod renommer;
 mod sauvegardes;
 mod session;
 mod versions;
@@ -468,6 +469,9 @@ fn mac_menu(
                     // La même fenêtre que Aide > À propos, sur les trois systèmes.
                     &MenuItem::with_id(app, "a_propos", l("about", "About {0}"), true, None::<&str>)?,
                     &sep()?,
+                    // Sans raccourci : ⌘, met en indice, comme dans Google Docs.
+                    &MenuItem::with_id(app, "reglages", l("settings", "Settings…"), true, None::<&str>)?,
+                    &sep()?,
                     &PredefinedMenuItem::services(app, Some(l("services", "Services").as_str()))?,
                     &sep()?,
                     &PredefinedMenuItem::hide(app, Some(l("hide", "Hide {0}").as_str()))?,
@@ -629,6 +633,9 @@ pub fn run() {
                 "coller_texte" => {
                     let _ = app.emit("menu-paste-plain", ());
                 }
+                "reglages" => {
+                    let _ = app.emit("menu-settings", ());
+                }
                 "a_propos" => {
                     let _ = app.emit("menu-about", ());
                 }
@@ -668,6 +675,8 @@ pub fn run() {
             open_document,
             save_document,
             file_changed,
+            renommer::renommer_document,
+            renommer::montrer_fichier,
             open_link,
             paths_exist,
             load_session,

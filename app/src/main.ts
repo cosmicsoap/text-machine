@@ -107,6 +107,8 @@ import {
 } from "./stylesheet";
 import { ICONS } from "./icons";
 import { SEP, closeMenus, isMenuOpen, popup, setupMenubar, type MenuItem } from "./menus";
+import { SettingsView } from "./settings";
+import { SpecialChars } from "./special-chars";
 import { checkForUpdates } from "./updates";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
@@ -1755,7 +1757,7 @@ function setPath(path: string | null) {
   currentPath = path;
   const name = path ? fileName(path) : t("Sans titre");
   $("#file-name").textContent = name;
-  $("#file-name").title = path ?? t("Document pas encore enregistré");
+  $("#file-name").title = path ? `${path}\n${t("Cliquer pour renommer")}` : t("Document pas encore enregistré");
   document.title = `${name} — Text Machine`;
   wiki?.render();
 }
@@ -2068,6 +2070,62 @@ async function saveFileAs() {
     alert(tMessage(e));
   }
 }
+
+/**
+ * Fichier > Renommer… (ou un clic sur le nom en haut) : le fichier change de
+ * nom sur place, sans copie. Ses versions, ses sauvegardes et l'endroit où
+ * l'on en était le suivent (src-tauri/src/renommer.rs).
+ */
+async function renameDocument() {
+  if (guide || busy) return;
+  // Pas encore de fichier : lui donner un nom, c'est l'enregistrer.
+  if (!currentPath) return saveFileAs();
+  const path = currentPath;
+  const [, stem, extension] = /^(.+?)(\.[^.]*)?$/.exec(fileName(path))!;
+  const name = await askText(
+    t("Renommer le fichier"),
+    extension ? t("Nouveau nom (l'extension {0} est gardée)", extension) : t("Nouveau nom"),
+    stem,
+    t("Renommer"),
+  );
+  if (!name || name === stem || currentPath !== path || busy) return;
+  await flush();
+  if (!(await settleConflict()) || currentPath !== path) return;
+  // Pendant le changement de nom, rien ne s'enregistre sous l'ancien.
+  busy = true;
+  try {
+    const renamed = await invoke<string>("renommer_document", { path, name, folder: backups.folder() });
+    places.rename(path, renamed);
+    setPath(renamed);
+    setSaveStatus(t("Fichier renommé"));
+    links?.renamed(path, renamed);
+    if (wiki?.contains(renamed)) {
+      wiki.scheduleRefresh();
+      setSaveStatus(t("Fichier renommé. Les liens des autres pages vers celle-ci sont à refaire."));
+    }
+  } catch (e) {
+    alert(tMessage(e));
+  } finally {
+    busy = false;
+  }
+  await refreshRecent();
+  await refreshVersions();
+}
+
+const revealLabel = () =>
+  isMac ? t("Montrer dans le Finder") : isLinux ? t("Montrer dans le gestionnaire de fichiers") : t("Montrer dans l'Explorateur");
+
+/** Ouvre le dossier du document, le fichier sélectionné. */
+function revealDocument() {
+  if (currentPath) void invoke("montrer_fichier", { path: currentPath }).catch((e) => alert(tMessage(e)));
+}
+
+$("#file-name").addEventListener("click", () => void renameDocument());
+$("#file-name").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  void renameDocument();
+});
 
 /** Le texte d'un onglet (sans mise en forme). */
 function tabText(node: TabNode) {
@@ -2604,6 +2662,18 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") flush();
 });
 
+// Entrée dans un champ d'une fenêtre : le bouton principal (OK, Renommer…).
+// Sans cela, c'est le premier bouton de la fenêtre, donc « Annuler ».
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.defaultPrevented || e.isComposing) return;
+  const field = e.target as HTMLElement;
+  if (!(field instanceof HTMLInputElement) || field.type === "button") return;
+  const primary = field.closest("dialog")?.querySelector<HTMLButtonElement>("form menu button.primary");
+  if (!primary || primary.form !== field.form) return;
+  e.preventDefault();
+  primary.click();
+});
+
 // --- À propos ----
 
 const aboutDialog = $<HTMLDialogElement>("#about-dialog");
@@ -2685,6 +2755,26 @@ function tableMenu(): MenuItem[] {
  * « Annuler » veut dire deux choses que les autres langues séparent : défaire
  * (Undo) et renoncer (Cancel). Ici c'est défaire, comme la bulle du bouton.
  */
+const QUOTE_LABELS: [QuoteStyle, string][] = [
+  ["french", t("Guillemets « français »")],
+  ["english", t("Guillemets “anglais”")],
+  ["german", t("Guillemets „allemands“")],
+  ["tight", t("Guillemets «sans espaces»")],
+];
+
+function setTypographyOn(on: boolean) {
+  typographyOn = on;
+  prefs.set("typography", on ? "1" : "0");
+}
+
+function setQuoteStyle(style: QuoteStyle) {
+  quoteStyle = style;
+  prefs.set("quotes", style);
+}
+
+const specialChars = new SpecialChars(editor);
+$("#chars-dialog").addEventListener("close", focusText);
+
 const UNDO_LABEL = t("Annuler (⌘Z)").replace(/\s*[(（].*$/, "");
 
 const MENUS: { label: string; items: () => MenuItem[] }[] = [
@@ -2706,14 +2796,18 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       SEP,
       { label: t("Enregistrer"), shortcut: "⌘S", action: saveFile },
       { label: t("Enregistrer sous…"), shortcut: "⇧⌘S", action: saveFileAs },
+      { label: t("Renommer…"), disabled: !!guide, action: () => void renameDocument() },
+      { label: revealLabel(), disabled: !!guide || !currentPath, action: revealDocument },
       { label: t("Exporter"), submenu: exportMenu() },
       SEP,
       { label: t("Versions"), submenu: versionsMenu() },
       { label: t("Sauvegardes de sécurité…"), action: () => backups.openDialog() },
       SEP,
-      { label: t("Dossier d'enregistrement…"), action: openFolderDialog },
       { label: t("Mise en page…"), action: openPageDialog },
       { label: t("Imprimer…"), shortcut: wiki?.folder ? undefined : "⌘P", action: printDocument },
+      SEP,
+      { label: t("Dossier d'enregistrement…"), action: openFolderDialog },
+      { label: t("Réglages…"), action: () => openSettings() },
       SEP,
       { label: t("Fermer"), shortcut: "⌘W", action: closeDocument },
       { label: t("Quitter {0}", "Text Machine"), shortcut: "⌘Q", action: quitApp },
@@ -2793,6 +2887,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       { label: t("Ligne horizontale"), action: () => chain().setHorizontalRule().run() },
       { label: t("Saut de page"), shortcut: "⌘↩", action: () => chain().setPageBreak().run() },
       { label: t("Date du jour"), action: insertDate },
+      { label: t("Caractères spéciaux…"), action: () => specialChars.open() },
       SEP,
       { label: t("Commentaire"), shortcut: "⌥⌘M", action: () => commentsView?.start() },
       { label: t("Note de bas de page"), shortcut: "⌥⌘F", action: insertFootnote },
@@ -2900,27 +2995,14 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
           {
             label: t("Remplacer pendant la frappe"),
             checked: typographyOn,
-            action: () => {
-              typographyOn = !typographyOn;
-              prefs.set("typography", typographyOn ? "1" : "0");
-            },
+            action: () => setTypographyOn(!typographyOn),
           },
           SEP,
-          ...(
-            [
-              ["french", t("Guillemets « français »")],
-              ["english", t("Guillemets “anglais”")],
-              ["german", t("Guillemets „allemands“")],
-              ["tight", t("Guillemets «sans espaces»")],
-            ] as [QuoteStyle, string][]
-          ).map(([style, label]) => ({
+          ...QUOTE_LABELS.map(([style, label]) => ({
             label,
             checked: quoteStyle === style,
             disabled: !typographyOn,
-            action: () => {
-              quoteStyle = style;
-              prefs.set("quotes", style);
-            },
+            action: () => setQuoteStyle(style),
           })),
         ],
       },
@@ -3758,7 +3840,7 @@ function askText(title: string, label: string, value: string, ok: string): Promi
       () => {
         const text = textInput.value.trim();
         resolve(textDialog.returnValue === "ok" && text ? text : null);
-        editor.commands.focus();
+        focusText();
       },
       { once: true },
     );
@@ -3782,6 +3864,10 @@ modeSelect.addEventListener("change", () => setSuggesting(modeSelect.value === "
 
 async function askAuthor() {
   const name = await askText(t("Suggestions"), t("Votre nom (affiché sur vos suggestions)"), authorName, "OK");
+  if (name) setAuthor(name);
+}
+
+function setAuthor(name: string) {
   if (!name) return;
   authorName = name;
   prefs.set("author", name);
@@ -4324,6 +4410,60 @@ function versionsMenu(): MenuItem[] {
   ];
 }
 
+// --- Réglages ---
+// Fichier > Réglages… : les options des menus, réunies dans une fenêtre
+// (settings.ts). Les menus et cette fenêtre lisent et changent les mêmes.
+
+const settingsView = new SettingsView(() => [
+  {
+    title: t("Apparence"),
+    settings: [
+      { kind: "select", label: t("Langue"), options: [["auto", t("Comme le système")], ...LANGUAGES.map((l): [string, string] => [l.code, l.name])], get: languageChoice, set: (v) => void chooseLanguage(v) },
+      { kind: "select", label: t("Thème"), options: THEME_LABELS, get: themeChoice, set: (v) => setTheme(v as (typeof THEME_LABELS)[number][0]) },
+      { kind: "toggle", label: t("Garder la page blanche en mode sombre"), get: keepPageLight, set: setKeepPageLight },
+      { kind: "toggle", label: t("Afficher les onglets et le plan"), get: () => !sidePanel.hidden, set: setPanelVisible },
+      { kind: "toggle", label: t("Afficher le nombre de mots"), get: () => showWordBox, set: setShowWordBox },
+      { kind: "toggle", label: t("Afficher les notes de travail"), get: () => showNotes, set: setShowNotes },
+    ],
+  },
+  {
+    title: t("Écriture"),
+    settings: [
+      { kind: "toggle", label: t("Guillemets et tirets automatiques"), get: () => typographyOn, set: setTypographyOn },
+      { kind: "select", label: t("Style des guillemets"), options: QUOTE_LABELS, disabled: () => !typographyOn, get: () => quoteStyle, set: (v) => setQuoteStyle(v as QuoteStyle) },
+      { kind: "toggle", label: t("Correcteur du système"), get: () => nativeSpellcheck, set: (on) => (setNativeSpellcheck(on), applySpellcheck()) },
+      { kind: "button", label: t("Correcteur Grammalecte"), button: () => (grammar?.installed ? t("Réglages du correcteur…") : t("Installer le correcteur…")), run: () => void grammar?.openDialog() },
+      { kind: "button", label: t("Dictée vocale"), button: () => (dictation?.installed ? t("Réglages de la dictée…") : t("Installer la dictée…")), run: () => void dictation?.openSettings() },
+      { kind: "text", label: t("Votre nom"), hint: t("Affiché sur vos suggestions et vos commentaires"), get: () => authorName, set: setAuthor },
+    ],
+  },
+  {
+    title: t("Sons de machine à écrire"),
+    settings: [
+      { kind: "toggle", label: t("Activer les sons"), get: soundsEnabled, set: setSoundsEnabled },
+      { kind: "toggle", label: t("Sonnette au retour à la ligne"), disabled: () => !soundsEnabled(), get: soundsBell, set: setSoundsBell },
+      { kind: "select", label: t("Volume"), disabled: () => !soundsEnabled(), options: VOLUME_LEVELS.map(([v, label]): [string, string] => [String(v), label]), get: () => String(soundsVolume()), set: (v) => setSoundsVolume(Number(v)) },
+    ],
+  },
+  {
+    title: t("Fichiers"),
+    settings: [
+      { kind: "button", label: t("Dossier d'enregistrement"), hint: t("Où commencent « Ouvrir », « Enregistrer sous » et les exports"), button: () => t("Choisir…"), run: openFolderDialog },
+      { kind: "toggle", label: t("Faire des sauvegardes de sécurité"), hint: t("Une copie du document par jour, dans un dossier à part"), get: () => backups.enabled, set: (on) => (backups.enabled = on) },
+      { kind: "button", label: t("Copies et dossier des sauvegardes"), button: () => t("Afficher…"), run: () => void backups.openDialog() },
+    ],
+  },
+  {
+    title: t("Nouveaux documents"),
+    settings: [
+      { kind: "button", label: t("Styles du document ouvert"), hint: t("Titres, texte normal, citation…"), button: () => t("Modifier les styles…"), run: () => openStylesDialog() },
+      { kind: "button", label: t("Prendre ces styles pour les nouveaux documents"), disabled: () => JSON.stringify(styles) === JSON.stringify(defaultStyles ?? DEFAULT_STYLES), button: () => t("Enregistrer comme styles par défaut"), run: saveDefaultStyles },
+    ],
+  },
+]);
+const openSettings = () => settingsView.open();
+$("#settings-dialog").addEventListener("close", focusText);
+
 // --- Langue de l'interface ---
 // Affichage > Langue. Les textes sont traduits au démarrage (i18n.ts) :
 // après un changement, on propose de redémarrer (le document est enregistré).
@@ -4393,6 +4533,7 @@ updateCounts();
 void invoke("traduire_menu", {
   textes: {
     about: t("À propos de {0}"),
+    settings: t("Réglages…"),
     services: t("Services"),
     hide: t("Masquer {0}"),
     hide_others: t("Masquer les autres"),
@@ -4418,6 +4559,7 @@ void invoke("traduire_menu", {
 void listen("open-files", () => openRequestedFiles()).catch(() => {});
 // Mac : Fichier > Fermer (⌘W) du menu du haut.
 void listen("menu-paste-plain", () => pasteFromMenu(true)).catch(() => {});
+void listen("menu-settings", () => openSettings()).catch(() => {});
 void listen("menu-about", () => openAbout()).catch(() => {});
 void listen("menu-close-document", () => closeDocument()).catch(() => {});
 // Fermeture de la fenêtre ou ⌘Q : Text Machine attend qu'on ait enregistré

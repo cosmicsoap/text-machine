@@ -38,6 +38,17 @@ impl Session {
         self.last_file = Some(path.to_string());
     }
 
+    /// Un fichier a changé de nom : il garde sa place dans la liste.
+    pub fn rename(&mut self, from: &str, to: &str) {
+        self.recent.retain(|p| p != to);
+        for p in self.recent.iter_mut().filter(|p| *p == from) {
+            *p = to.to_string();
+        }
+        if self.last_file.as_deref() == Some(from) {
+            self.last_file = Some(to.to_string());
+        }
+    }
+
     /// Retire les fichiers qui n'existent plus.
     pub fn prune(&mut self) {
         self.recent.retain(|p| Path::new(p).exists());
@@ -58,13 +69,19 @@ fn dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 pub fn load(app: &AppHandle) -> Session {
-    let mut session: Session = dir(app)
+    let mut session = load_raw(app);
+    session.prune();
+    session
+}
+
+/// Comme `load`, sans retirer les fichiers disparus : un fichier qu'on vient
+/// de renommer porte encore son ancien nom dans la liste.
+pub fn load_raw(app: &AppHandle) -> Session {
+    dir(app)
         .ok()
         .and_then(|d| std::fs::read_to_string(d.join(SESSION_FILE)).ok())
         .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default();
-    session.prune();
-    session
+        .unwrap_or_default()
 }
 
 pub fn store(app: &AppHandle, session: &Session) -> Result<(), String> {
@@ -90,6 +107,14 @@ mod tests {
         s.prune();
         assert_eq!(s.last_file, None);
         assert_eq!(s.missing_file.as_deref(), Some("/nulle/part/Roman.docx"));
+    }
+
+    #[test]
+    fn un_fichier_renomme_garde_sa_place() {
+        let mut s = Session { recent: vec!["/x".into(), "/a".into(), "/b".into()], last_file: Some("/a".into()), ..Default::default() };
+        s.rename("/a", "/b");
+        assert_eq!(s.recent, ["/x", "/b"]);
+        assert_eq!(s.last_file.as_deref(), Some("/b"));
     }
 
     #[test]
