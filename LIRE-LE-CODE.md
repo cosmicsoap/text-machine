@@ -106,6 +106,7 @@ text-machine/
 │   │   ├── main.ts           Le chef d'orchestre : crée l'éditeur et relie tout
 │   │   ├── schema.ts         Ce qu'un document peut contenir (liste des extensions TipTap)
 │   │   ├── extensions/       Les ajouts à TipTap : pagination, notes, suggestions, commentaires…
+│   │   ├── documents.ts      Les documents ouverts (les onglets tout en haut)
 │   │   ├── tabs.ts           Les onglets du document
 │   │   ├── goals.ts          Objectifs d'écriture et sessions (le carnet : mots et temps par jour)
 │   │   ├── stats.ts          Statistiques d'écriture : série, temps passé, graphiques
@@ -372,6 +373,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Menus | `menus.ts` (affichage), `main.ts` (contenu des menus) | — |
 | Barre d'outils trop large | `toolbar-overflow.ts` | — |
 | Mac / Windows (raccourcis) | `platform.ts` | — |
+| Documents ouverts (onglets du haut) | `documents.ts`, `main.ts` (« Documents ouverts ») | `src-tauri/src/session.rs` |
 | Enregistrement, brouillon, récents | `main.ts` (« Fichiers ») | `src-tauri/src/session.rs`, `formats.rs` |
 | Markdown | — | `tm-io-markdown` (`import_with_source` / `export_with_source` : les blocs inchangés gardent leur texte d'origine, retenu par `SOURCES` dans `src-tauri/src/formats.rs`) |
 | Export PDF | `main.ts` (`exportPdf`, et `writeScreenPdf` pour « tel qu'à l'écran ») | `tm-export-pdf` (`source.rs` : document → Typst), `src-tauri/src/pdf.rs` |

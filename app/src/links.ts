@@ -208,7 +208,11 @@ export interface LinkDeps {
   tabs: TabTree;
   currentPath: () => string | null;
   /** Ouvre un document dans Text Machine (en proposant d'enregistrer l'actuel). */
-  openDocument: (path: string) => Promise<void>;
+  openDocument: (path: string) => Promise<boolean>;
+  /** Repère du document affiché, même sans nom. */
+  currentDoc: () => string;
+  /** Réaffiche un document quitté (faux : il n'est plus ouvert et n'a pas de fichier). */
+  returnTo: (doc: string, path: string | null) => Promise<boolean>;
   /** Ouvre la fenêtre « Lien » sur le lien sous le curseur. */
   editLink: () => void;
   /** Vrai pendant un export (l'éditeur montre un document temporaire). */
@@ -221,6 +225,7 @@ export interface LinkDeps {
 }
 
 interface Place {
+  doc: string;
   path: string | null;
   tabId: string;
   pos: number;
@@ -367,8 +372,8 @@ export class Links {
   // --- Ouvrir ---
 
   private here(): Place {
-    const { editor, tabs, currentPath } = this.deps;
-    return { path: currentPath(), tabId: tabs.activeId, pos: editor.state.selection.from };
+    const { editor, tabs, currentPath, currentDoc } = this.deps;
+    return { doc: currentDoc(), path: currentPath(), tabId: tabs.activeId, pos: editor.state.selection.from };
   }
 
   private remember(place: Place) {
@@ -430,10 +435,8 @@ export class Links {
     const { anchor } = splitFileHref(href);
     const place = this.here();
     if (path !== from) {
-      await openDocument(path);
-      if (currentPath() !== path) return;
-      // Retour vers un document sans nom impossible : il a été remplacé.
-      if (place.path) this.remember(place);
+      if (!(await openDocument(path))) return;
+      this.remember(place);
     } else if (anchor) {
       this.remember(place);
     }
@@ -467,12 +470,8 @@ export class Links {
   }
 
   private async goTo(place: Place) {
-    const { editor, tabs, currentPath, openDocument } = this.deps;
-    if (place.path !== currentPath()) {
-      if (!place.path) return;
-      await openDocument(place.path);
-      if (currentPath() !== place.path) return;
-    }
+    const { editor, tabs, currentDoc, returnTo } = this.deps;
+    if (place.doc !== currentDoc() && !(await returnTo(place.doc, place.path))) return;
     if (tabs.find(place.tabId)) tabs.activate(place.tabId);
     const pos = Math.min(place.pos, editor.state.doc.content.size - 1);
     editor.chain().focus().setTextSelection(Math.max(1, pos)).scrollIntoView().run();

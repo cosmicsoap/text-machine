@@ -36,6 +36,20 @@ export interface TabNode {
 }
 
 export const MAX_TAB_LEVEL = 3;
+
+/** Les onglets tels qu'ils s'enregistrent (par défaut : ceux d'un document rangé). */
+export function tabsToData(
+  nodes: TabNode[],
+  documentOf: (node: TabNode) => JSONContent = (n) => n.state?.doc.toJSON() ?? n.json,
+): TabData[] {
+  return nodes.map((n) => ({
+    id: n.id,
+    title: n.title,
+    document: documentOf(n),
+    children: tabsToData(n.children, documentOf),
+    ...(n.goal > 0 ? { goal: n.goal } : {}),
+  }));
+}
 const EMPTY_DOC: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -83,17 +97,22 @@ export class TabTree {
     this.show(this.roots[0]);
   }
 
+  /** Tout le document tel quel (historiques compris), pour le ranger pendant qu'on en montre un autre. */
+  snapshot(): { roots: TabNode[]; activeId: string } {
+    this.active().state = this.editor.state;
+    return { roots: this.roots, activeId: this.activeId };
+  }
+
+  /** Remet un document rangé par `snapshot`. */
+  restore(snapshot: { roots: TabNode[]; activeId: string }) {
+    this.roots = snapshot.roots;
+    this.activeId = "";
+    this.show(this.find(snapshot.activeId)?.node ?? this.roots[0]);
+  }
+
   /** Les onglets tels qu'ils seront enregistrés. */
   toData(): TabData[] {
-    const walk = (nodes: TabNode[]): TabData[] =>
-      nodes.map((n) => ({
-        id: n.id,
-        title: n.title,
-        document: this.documentOf(n),
-        children: walk(n.children),
-        ...(n.goal > 0 ? { goal: n.goal } : {}),
-      }));
-    return walk(this.roots);
+    return tabsToData(this.roots, (n) => this.documentOf(n));
   }
 
   documentOf(node: TabNode): JSONContent {

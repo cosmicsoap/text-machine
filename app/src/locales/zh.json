@@ -934,5 +934,14 @@
   "Ce qu'il ou elle veut": "想要什么",
   "Son secret": "秘密",
   "Idées": "创意",
-  "Une idée pour la suite": "后续情节的想法"
+  "Une idée pour la suite": "后续情节的想法",
+  "Fermer les autres": "关闭其他文档",
+  "Ce brouillon ne peut pas être lu.": "无法读取此草稿。",
+  "« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.": "无法保存“{0}”。仍要关闭吗？最近的更改将会丢失。",
+  "Fermer quand même": "仍然关闭",
+  "« {0} » est déjà ouvert dans un autre onglet. Fermez-le d'abord, ou choisissez un autre nom.": "“{0}”已在另一个标签页中打开。请先关闭它，或选择其他名称。",
+  "Document suivant": "下一个文档",
+  "Document précédent": "上一个文档",
+  "Documents ouverts": "打开的文档",
+  "Nouveau document (⌘N)": "新建文档 (⌘N)"
 }

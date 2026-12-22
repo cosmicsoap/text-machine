@@ -945,5 +945,14 @@
   "Ce qu'il ou elle veut": "Che cosa vuole",
   "Son secret": "Il suo segreto",
   "Idées": "Idee",
-  "Une idée pour la suite": "Un'idea per il seguito"
+  "Une idée pour la suite": "Un'idea per il seguito",
+  "Fermer les autres": "Chiudi gli altri",
+  "Ce brouillon ne peut pas être lu.": "Impossibile leggere questa bozza.",
+  "« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.": "Impossibile salvare «{0}». Chiuderlo comunque? Le ultime modifiche andranno perse.",
+  "Fermer quand même": "Chiudi comunque",
+  "« {0} » est déjà ouvert dans un autre onglet. Fermez-le d'abord, ou choisissez un autre nom.": "«{0}» è già aperto in un'altra scheda. Chiudilo prima, oppure scegli un altro nome.",
+  "Document suivant": "Documento successivo",
+  "Document précédent": "Documento precedente",
+  "Documents ouverts": "Documenti aperti",
+  "Nouveau document (⌘N)": "Nuovo documento (⌘N)"
 }

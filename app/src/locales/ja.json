@@ -934,5 +934,14 @@
   "Ce qu'il ou elle veut": "望んでいること",
   "Son secret": "秘密",
   "Idées": "アイデア",
-  "Une idée pour la suite": "続きのアイデア"
+  "Une idée pour la suite": "続きのアイデア",
+  "Fermer les autres": "ほかを閉じる",
+  "Ce brouillon ne peut pas être lu.": "この下書きを読み込めません。",
+  "« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.": "「{0}」を保存できませんでした。このまま閉じますか？最後の変更は失われます。",
+  "Fermer quand même": "このまま閉じる",
+  "« {0} » est déjà ouvert dans un autre onglet. Fermez-le d'abord, ou choisissez un autre nom.": "「{0}」は別のタブですでに開いています。先に閉じるか、別の名前を選んでください。",
+  "Document suivant": "次のドキュメント",
+  "Document précédent": "前のドキュメント",
+  "Documents ouverts": "開いているドキュメント",
+  "Nouveau document (⌘N)": "新規ドキュメント (⌘N)"
 }

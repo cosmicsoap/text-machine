@@ -9,6 +9,7 @@
     "tauri": "tauri",
     "test:pages": "node tests/pagination.mjs",
     "test:fichiers": "node tests/fichiers.mjs",
+    "test:documents": "node tests/documents.mjs",
     "test:typographie": "node tests/typographie.mjs",
     "test:i18n": "node tests/i18n.mjs"
   },

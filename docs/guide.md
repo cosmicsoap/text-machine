@@ -5,7 +5,7 @@
 
 Text Machine est un traitement de texte **local**, inspiré de Google Docs. Tout se passe sur votre ordinateur : pas de compte, pas de connexion nécessaire, vos documents restent chez vous.
 
-Ce guide est lui-même un document Text Machine. Vous pouvez y essayer ce que vous voulez : **rien de ce que vous changez ici n'est enregistré**, et vos propres documents ne sont pas touchés. Pour revenir à votre document, cliquez sur **Fermer le guide** en haut de la page. Le guide se rouvre à tout moment par le menu **Aide > Guide de Text Machine**.
+Ce guide est lui-même un document Text Machine. Vous pouvez y essayer ce que vous voulez : **rien de ce que vous changez ici n'est enregistré**, et vos propres documents ne sont pas touchés. Il est dans son propre onglet, en haut de la fenêtre : pour revenir à votre document, cliquez sur le sien, ou sur **Fermer le guide**. Le guide se rouvre à tout moment par le menu **Aide > Guide de Text Machine**.
 
 Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **Affichage > Afficher les onglets et le plan** s'il est caché). L'onglet **Nouveautés** liste ce qui a changé à chaque mise à jour.
 
@@ -322,7 +322,18 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Enregistrement automatique
 
-Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon** et rouvert au lancement suivant ; au lancement, l'application rouvre le dernier document, sur le même onglet et au même endroit. S'il est introuvable (déplacé, renommé, disque débranché), Text Machine le dit et propose de le chercher. **Fichier > Fichiers récents** liste les derniers ouverts, avec leur dossier ; **Vider la liste** les oublie, sans effacer les fichiers. **Fichier > Fermer** (⌘W) referme le document (enregistré) et laisse une page vide ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
+Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon**. Au lancement, l'application rouvre tous les documents de la dernière fois, chacun sur le même onglet et au même endroit. Si celui que vous regardiez est introuvable (déplacé, renommé, disque débranché), Text Machine le dit et propose de le chercher. **Fichier > Fichiers récents** liste les derniers ouverts, avec leur dossier ; **Vider la liste** les oublie, sans effacer les fichiers. **Fichier > Fermer** (⌘W) enregistre le document et ferme son onglet ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
+
+## Plusieurs documents ouverts
+
+Chaque document a son **onglet tout en haut** de la fenêtre, comme les pages d'un navigateur. (Les onglets du panneau de gauche, eux, sont les parties d'un même document.)
+
+- **+** (ou ⌘N) crée un document, **Fichier > Ouvrir…** (⌘O) en ouvre un dans un nouvel onglet. Un fichier déjà ouvert n'est jamais ouvert en double : son onglet s'affiche.
+- **×**, ⌘W ou un clic du milieu ferme l'onglet. Pour un document sans nom, Text Machine demande s'il faut l'enregistrer.
+- **Ctrl+Tab** passe au document suivant, **Ctrl+Maj+Tab** au précédent. **Fichier > Documents ouverts** les liste.
+- Glissez un onglet pour changer l'ordre. Un clic droit propose aussi de **fermer les autres**.
+- Chaque document garde son curseur et ses annulations (⌘Z). Un point ● devant un nom veut dire que ce document n'a pas pu être enregistré.
+- Dans un dossier wiki, une page prend la place de la précédente ; **⌘ + clic** l'ouvre dans un nouvel onglet.
 
 ## Fichier modifié par un autre programme
 

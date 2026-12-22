@@ -79,9 +79,7 @@ pub fn renommer_document(
     if let (Ok(de), Ok(vers)) = (copies, sauvegardes::dossier_du_document(&app, folder, &nouveau)) {
         sauvegardes::deplacer(&de, &vers, &path, &nouveau);
     }
-    let mut s = session::load_raw(&app);
-    s.rename(&path, &nouveau);
-    let _ = session::store(&app, &s);
+    let _ = session::update(&app, |s| s.rename(&path, &nouveau));
     Ok(nouveau)
 }
 

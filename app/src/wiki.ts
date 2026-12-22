@@ -69,7 +69,8 @@ const nameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 export interface WikiOptions {
   /** Ouvre une page (en enregistrant d'abord le document en cours). */
-  openPage: (path: string) => Promise<void>;
+  /** `newTab` : dans un nouvel onglet, au lieu de remplacer la page affichée. */
+  openPage: (path: string, newTab?: boolean) => Promise<void>;
   /** Chemin du document affiché. */
   currentPath: () => string | null;
   /** Demande un texte (titre de la nouvelle page). */
@@ -219,7 +220,10 @@ export class Wiki {
       li.style.paddingLeft = filtering ? "8px" : `${8 + (parts.length - 1) * 12}px`;
       li.textContent = page.title;
       li.title = page.relative;
-      li.addEventListener("click", () => void this.options.openPage(page.path));
+      // ⌘ + clic (ou clic du milieu) : dans un nouvel onglet.
+      li.addEventListener("click", (e) => void this.options.openPage(page.path, e.metaKey || e.ctrlKey));
+      li.addEventListener("mousedown", (e) => e.button === 1 && e.preventDefault());
+      li.addEventListener("auxclick", (e) => e.button === 1 && void this.options.openPage(page.path, true));
       items.push(li);
     }
     if (!items.length) {
