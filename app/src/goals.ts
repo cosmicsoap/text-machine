@@ -73,6 +73,18 @@ export class WritingLog {
   /** Moment de la dernière modification comptée. */
   private lastEdit = 0;
 
+  constructor() {
+    // Une autre fenêtre a compté des mots : on repart de ses nombres, sinon
+    // les nôtres les effaceraient.
+    const reload = () => {
+      this.days = read("writingDays", this.days);
+      this.list = read("writingSessions", this.list);
+      this.time = read("writingTime", this.time);
+    };
+    window.addEventListener("storage", (e) => e.key?.startsWith("tm.writing") && reload());
+    window.addEventListener("focus", reload);
+  }
+
   /** Objectif de mots par jour (0 = aucun). */
   get dailyGoal(): number {
     return read("dailyGoal", 0);

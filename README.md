@@ -30,7 +30,8 @@ Guide de Text Machine**). En bref :
 - **Pages comme sur papier** (A4 ou Lettre US, marges, sauts de page,
   numéros de page) ou **sans pagination**, zoom, plein écran et mode sans
   distraction, **mode sombre**, sons de machine à écrire (en option).
-- **Plusieurs documents ouverts**, un onglet chacun en haut de la fenêtre.
+- **Plusieurs documents ouverts**, un onglet chacun en haut de la fenêtre, ou
+  deux documents côte à côte.
 - **Onglets et sous-onglets** dans un document (trois niveaux), chacun avec son plan,
   réorganisables par glisser-déposer, et **onglets Post-it** (une grille de
   notes courtes en couleur).

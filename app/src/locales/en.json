@@ -950,9 +950,13 @@
   "Ce brouillon ne peut pas être lu.": "This draft can't be read.",
   "« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.": "“{0}” could not be saved. Close it anyway? The latest changes will be lost.",
   "Fermer quand même": "Close anyway",
-  "« {0} » est déjà ouvert dans un autre onglet. Fermez-le d'abord, ou choisissez un autre nom.": "“{0}” is already open in another tab. Close it first, or choose another name.",
   "Document suivant": "Next document",
   "Document précédent": "Previous document",
   "Documents ouverts": "Open documents",
-  "Nouveau document (⌘N)": "New document (⌘N)"
+  "Nouveau document (⌘N)": "New document (⌘N)",
+  "« {0} » est déjà ouvert dans Text Machine. Fermez-le d'abord, ou choisissez un autre nom.": "“{0}” is already open in Text Machine. Close it first, or choose another name.",
+  "Mettre dans l'autre fenêtre": "Move to the other window",
+  "Afficher à côté": "Show side by side",
+  "Afficher à côté :": "Show side by side:",
+  "Afficher un autre document à côté": "Show another document side by side"
 }

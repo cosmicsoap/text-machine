@@ -950,9 +950,13 @@
   "Ce brouillon ne peut pas être lu.": "No se puede leer este borrador.",
   "« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.": "No se pudo guardar «{0}». ¿Cerrarlo de todos modos? Se perderán los últimos cambios.",
   "Fermer quand même": "Cerrar de todos modos",
-  "« {0} » est déjà ouvert dans un autre onglet. Fermez-le d'abord, ou choisissez un autre nom.": "«{0}» ya está abierto en otra pestaña. Ciérrelo primero o elija otro nombre.",
   "Document suivant": "Documento siguiente",
   "Document précédent": "Documento anterior",
   "Documents ouverts": "Documentos abiertos",
-  "Nouveau document (⌘N)": "Nuevo documento (⌘N)"
+  "Nouveau document (⌘N)": "Nuevo documento (⌘N)",
+  "« {0} » est déjà ouvert dans Text Machine. Fermez-le d'abord, ou choisissez un autre nom.": "«{0}» ya está abierto en Text Machine. Ciérrelo primero o elija otro nombre.",
+  "Mettre dans l'autre fenêtre": "Mover a la otra ventana",
+  "Afficher à côté": "Mostrar al lado",
+  "Afficher à côté :": "Mostrar al lado:",
+  "Afficher un autre document à côté": "Mostrar otro documento al lado"
 }

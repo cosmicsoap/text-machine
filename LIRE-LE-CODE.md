@@ -133,7 +133,8 @@ text-machine/
 │           ├── lib.rs        Toutes les « commandes » que l'éditeur peut appeler
 │           ├── formats.rs    Choisit Word, LibreOffice, Markdown ou texte d'après l'extension du fichier
 │           ├── wiki.rs       Dossier wiki : liste les pages Markdown, crée une page
-│           ├── session.rs    Fichiers récents, dernier fichier, brouillon
+│           ├── session.rs    Fichiers récents, documents ouverts, brouillons
+│           ├── fenetres.rs   Plusieurs fenêtres, pour deux documents côte à côte
 │           ├── versions.rs   Versions enregistrées (Fichier > Versions)
 │           ├── presse_papiers.rs Lire ce qui a été copié (Édition > Coller)
 │           ├── empreinte.rs  Voir si un autre programme a modifié le fichier
@@ -373,7 +374,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Menus | `menus.ts` (affichage), `main.ts` (contenu des menus) | — |
 | Barre d'outils trop large | `toolbar-overflow.ts` | — |
 | Mac / Windows (raccourcis) | `platform.ts` | — |
-| Documents ouverts (onglets du haut) | `documents.ts`, `main.ts` (« Documents ouverts ») | `src-tauri/src/session.rs` |
+| Documents ouverts (onglets du haut, côte à côte) | `documents.ts`, `main.ts` (« Documents ouverts ») | `src-tauri/src/session.rs`, `fenetres.rs` |
 | Enregistrement, brouillon, récents | `main.ts` (« Fichiers ») | `src-tauri/src/session.rs`, `formats.rs` |
 | Markdown | — | `tm-io-markdown` (`import_with_source` / `export_with_source` : les blocs inchangés gardent leur texte d'origine, retenu par `SOURCES` dans `src-tauri/src/formats.rs`) |
 | Export PDF | `main.ts` (`exportPdf`, et `writeScreenPdf` pour « tel qu'à l'écran ») | `tm-export-pdf` (`source.rs` : document → Typst), `src-tauri/src/pdf.rs` |

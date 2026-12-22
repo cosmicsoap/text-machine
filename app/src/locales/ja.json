@@ -939,9 +939,13 @@
   "Ce brouillon ne peut pas être lu.": "この下書きを読み込めません。",
   "« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.": "「{0}」を保存できませんでした。このまま閉じますか？最後の変更は失われます。",
   "Fermer quand même": "このまま閉じる",
-  "« {0} » est déjà ouvert dans un autre onglet. Fermez-le d'abord, ou choisissez un autre nom.": "「{0}」は別のタブですでに開いています。先に閉じるか、別の名前を選んでください。",
   "Document suivant": "次のドキュメント",
   "Document précédent": "前のドキュメント",
   "Documents ouverts": "開いているドキュメント",
-  "Nouveau document (⌘N)": "新規ドキュメント (⌘N)"
+  "Nouveau document (⌘N)": "新規ドキュメント (⌘N)",
+  "« {0} » est déjà ouvert dans Text Machine. Fermez-le d'abord, ou choisissez un autre nom.": "「{0}」は Text Machine ですでに開いています。先に閉じるか、別の名前を選んでください。",
+  "Mettre dans l'autre fenêtre": "もう一方のウィンドウに移動",
+  "Afficher à côté": "横に並べて表示",
+  "Afficher à côté :": "横に並べて表示:",
+  "Afficher un autre document à côté": "別のドキュメントを横に並べて表示"
 }

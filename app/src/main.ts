@@ -116,7 +116,8 @@ import { SpecialChars } from "./special-chars";
 import { checkForUpdates } from "./updates";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
-import { listen } from "@tauri-apps/api/event";
+import { emit } from "@tauri-apps/api/event";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { isLinux, isMac, localizeShortcutTitles, shortcutLabel } from "./platform";
@@ -197,6 +198,16 @@ const prefs = {
     }
   },
 };
+
+/**
+ * Cette fenêtre. Il peut y en avoir plusieurs, chacune avec ses documents
+ * (src-tauri/src/fenetres.rs) ; la première s'appelle « main ».
+ */
+const appWindow = getCurrentWebviewWindow();
+const isMainWindow = appWindow.label === "main";
+/** Écoute un message envoyé à cette fenêtre (ou à toutes), pas aux autres. */
+const onMessage = <T>(name: string, handle: (payload: T) => unknown) =>
+  void appWindow.listen<T>(name, (e) => void handle(e.payload)).catch(() => {});
 
 /** Documents ouverts : un onglet en haut de la fenêtre pour chacun (documents.ts). */
 const docs: OpenDoc[] = [newDoc()];
@@ -1780,6 +1791,8 @@ function setPath(path: string | null) {
   $("#file-name").textContent = name;
   $("#file-name").title = path ? `${path}\n${t("Cliquer pour renommer")}` : t("Document pas encore enregistré");
   document.title = `${name} — Text Machine`;
+  // Le nom dans la barre de la fenêtre : utile quand il y en a plusieurs.
+  void appWindow.setTitle(document.title).catch(() => {});
   docsChanged();
   wiki?.render();
 }
@@ -2113,6 +2126,11 @@ const docBar = new DocBar({
       { label: t("Fermer les autres"), disabled: docs.length < 2, action: () => void closeOthers(doc) },
       SEP,
       {
+        label: otherWindows ? t("Mettre dans l'autre fenêtre") : t("Afficher à côté"),
+        disabled: doc.guide || (docs.length < 2 && !otherWindows),
+        action: () => void sendBeside(doc),
+      },
+      {
         label: revealLabel(),
         disabled: !doc.path,
         action: () => void invoke("montrer_fichier", { path: doc.path }).catch((e) => alert(tMessage(e))),
@@ -2367,6 +2385,117 @@ async function closeDoc(doc: OpenDoc): Promise<boolean> {
   return true;
 }
 
+// --- Deux documents côte à côte ---
+//
+// Chaque côté est une vraie fenêtre, avec ses propres onglets : on peut
+// écrire des deux côtés, ou en mettre une sur un second écran.
+
+/** Les autres fenêtres ouvertes (tenu à jour en revenant dans celle-ci). */
+let otherWindows = 0;
+async function countWindows() {
+  otherWindows = (await invoke<number>("autres_fenetres").catch(() => 0)) ?? 0;
+}
+window.addEventListener("focus", () => void countWindows());
+
+/** Ce qu'il faut à l'autre fenêtre pour ouvrir ce document. */
+const docRef = (doc: OpenDoc) => (doc.path ? { path: doc.path } : { draft: doc.id });
+
+/** Déplace un document dans l'autre fenêtre, à côté de celle-ci (créée s'il n'y en a pas). */
+async function sendBeside(doc: OpenDoc) {
+  await countWindows();
+  if (doc.guide || !docs.includes(doc) || (docs.length < 2 && !otherWindows)) return;
+  // Pas enregistré, ou une question à régler : on le montre, il reste ici.
+  if (doc.parked?.dirty || doc.parked?.conflict) return void (await showDoc(doc));
+  if (doc === currentDoc) {
+    if (!(await leaveCurrent()) || dirty || doc !== currentDoc) return;
+    if (!doc.path) await invoke("save_draft", { id: doc.id, file: fileData() });
+    if (docs.length === 1) {
+      // Le dernier document de cette fenêtre : elle se ferme.
+      await savingDocs;
+      return void (await invoke("close_now", { docs: [docRef(doc)], vides: [] }));
+    }
+    const index = docs.indexOf(doc);
+    if (!(await showDoc(recentDocs(docs.filter((d) => d !== doc))[0] ?? docs[index - 1]))) return;
+  }
+  const index = docs.indexOf(doc);
+  if (index < 0) return;
+  docs.splice(index, 1);
+  docsChanged();
+  // L'autre fenêtre ne l'ouvre que s'il n'est plus noté dans celle-ci.
+  await savingDocs;
+  await openBeside(docRef(doc)).catch((e) => {
+    docs.splice(index, 0, doc);
+    docsChanged();
+    alert(tMessage(e));
+  });
+}
+
+async function openBeside(doc: { path?: string; draft?: string }) {
+  await invoke("ouvrir_a_cote", { doc });
+  await countWindows();
+}
+
+/** Le bouton à droite des onglets : quel document mettre à côté de celui-ci ? */
+async function besideMenu(anchor: HTMLElement) {
+  await countWindows();
+  const labels = docLabels(docs);
+  const others = docs.map((doc, i) => ({ doc, label: labels[i] })).filter(({ doc }) => doc !== currentDoc && !doc.guide);
+  popup(
+    anchor,
+    [
+      { label: t("Afficher à côté :"), disabled: true },
+      ...others.map(({ doc, label }) => ({ label, action: () => void sendBeside(doc) })),
+      SEP,
+      {
+        label: t("Nouveau document"),
+        action: async () => {
+          const doc = newDoc();
+          try {
+            await invoke("save_draft", { id: doc.id, file: emptyFile() });
+            await openBeside(docRef(doc));
+          } catch (e) {
+            alert(tMessage(e));
+          }
+        },
+      },
+      {
+        label: t("Ouvrir…"),
+        action: async () => {
+          const path = await open({ multiple: false, filters: OPEN_FILTERS, defaultPath: saveFolder() || undefined });
+          if (typeof path !== "string") return;
+          const known = await findOpen(path);
+          if (known) return known === currentDoc ? undefined : sendBeside(known);
+          if (await openElsewhere(path, true)) return;
+          await openBeside({ path }).catch((e) => alert(tMessage(e)));
+        },
+      },
+    ],
+    { root: anchor, align: "right" },
+  );
+}
+$("#doc-beside").addEventListener("click", (e) => void besideMenu(e.currentTarget as HTMLElement));
+
+/** Ce fichier est-il ouvert dans une autre fenêtre ? `show` : elle passe devant et le montre. */
+const openElsewhere = async (path: string, show: boolean) =>
+  (await invoke<boolean>("ouvert_ailleurs", { path, montrer: show }).catch(() => false)) === true;
+
+/** Un document arrive d'une autre fenêtre (l'un après l'autre). */
+let adopting: Promise<unknown> = Promise.resolve();
+function adoptDoc({ path, draft }: { path?: string; draft?: string }) {
+  adopting = adopting.then(async () => {
+    await restored;
+    if (path) await openPath(path);
+    else if (draft !== undefined) {
+      const known = docs.find((d) => !d.path && d.id === draft);
+      const doc = known ?? newDoc(null, draft);
+      if (!known) docs.splice(docs.indexOf(currentDoc) + 1, 0, doc);
+      docsChanged();
+      await showDoc(doc);
+    }
+    focusText();
+  });
+}
+
 async function closeOthers(doc: OpenDoc) {
   for (const other of docs.filter((d) => d !== doc)) if (!(await closeDoc(other))) return;
   await showDoc(doc);
@@ -2381,6 +2510,7 @@ async function closeOthers(doc: OpenDoc) {
 async function openPath(path: string, follow = false): Promise<boolean> {
   const known = await findOpen(path);
   if (known) return showDoc(known);
+  if (await openElsewhere(path, true)) return false;
   let file: NativeFile;
   try {
     file = await invoke<NativeFile>("open_document", { path });
@@ -2421,8 +2551,8 @@ async function saveFileAs() {
   if (!path) return;
   path = withExtension(path, "docx", ["docx", "odt", "md", "markdown", "txt", "tmd"]);
   const other = await findOpen(path);
-  if (other && other !== currentDoc) {
-    alert(t("« {0} » est déjà ouvert dans un autre onglet. Fermez-le d'abord, ou choisissez un autre nom.", fileName(path)));
+  if (other ? other !== currentDoc : await openElsewhere(path, false)) {
+    alert(t("« {0} » est déjà ouvert dans Text Machine. Fermez-le d'abord, ou choisissez un autre nom.", fileName(path)));
     return;
   }
   try {
@@ -2508,13 +2638,21 @@ async function flush() {
 
 /** Le document contient-il du texte, une image… (dans un onglet quelconque) ? */
 function hasText() {
-  return tabs.flat().some(({ node }) => {
+  return tabsHaveText(tabs.toData());
+}
+
+function tabsHaveText(list: TabData[]): boolean {
+  return list.some((tab) => {
     let found = false;
-    tabs.stateOf(node).doc.descendants((n) => {
-      if (n.isText ? n.text!.trim() : n.isAtom && n.type.name !== "hardBreak") found = true;
-      return !found;
-    });
-    return found;
+    try {
+      editor.schema.nodeFromJSON(tab.document).descendants((n) => {
+        if (n.isText ? n.text!.trim() : n.isAtom && n.type.name !== "hardBreak") found = true;
+        return !found;
+      });
+    } catch {
+      return true; // dans le doute, on ne jette rien
+    }
+    return found || tabsHaveText(tab.children ?? []);
   });
 }
 
@@ -2938,7 +3076,7 @@ async function restoreSession() {
     }
     // Pas de question « enregistrer ? » ici : le document d'accueil n'est
     // pas celui de l'utilisateur.
-    const saved = session.windows?.main;
+    const saved = session.windows?.[appWindow.label];
     const opened = (saved?.docs ?? []).map((d) => newDoc(d.path ?? null, d.path ? undefined : (d.draft ?? "")));
     let first: OpenDoc | undefined = opened[saved?.active ?? 0] ?? opened[0];
     if (!saved) {
@@ -3002,6 +3140,7 @@ function setGuide(state: boolean) {
     $("#file-name").textContent = t("Guide de Text Machine");
     $("#file-name").title = t("Guide intégré : rien n'y est enregistré");
     document.title = t("Guide — Text Machine");
+    void appWindow.setTitle(document.title).catch(() => {});
     setSaveStatus(GUIDE_STATUS);
   }
 }
@@ -4906,21 +5045,27 @@ async function chooseLanguage(choice: string) {
   ]);
   const now = await ask(question, { title: "Text Machine", okLabel, cancelLabel });
   if (!now) return;
+  await saveEverything();
+  await relaunch();
+}
+
+/** Avant de redémarrer : tout est enregistré, dans toutes les fenêtres. */
+async function saveEverything() {
   await flush();
   await settleConflict();
   await saveBeforeExit();
-  await relaunch();
+  await countWindows();
+  if (!otherWindows) return;
+  await emit("save-now", appWindow.label);
+  await new Promise((resolve) => window.setTimeout(resolve, 1500));
 }
+onMessage<string>("save-now", (from) => from !== appWindow.label && saveBeforeExit());
 
 /** Recherche (et installe) une nouvelle version de l'application. */
 function updateApp(manual: boolean) {
   return checkForUpdates({
     manual,
-    save: async () => {
-      await flush();
-      await settleConflict();
-      await saveBeforeExit();
-    },
+    save: saveEverything,
     status: setSaveStatus,
   });
 }
@@ -4968,21 +5113,29 @@ void invoke("traduire_menu", {
     maximize: t("Agrandir"),
   },
 }).catch(() => {});
-void listen("open-files", () => openRequestedFiles()).catch(() => {});
-// Mac : Fichier > Fermer (⌘W) du menu du haut.
-void listen("menu-paste-plain", () => pasteFromMenu(true)).catch(() => {});
-void listen("menu-settings", () => openSettings()).catch(() => {});
-void listen("menu-about", () => openAbout()).catch(() => {});
-void listen("menu-close-document", () => closeDocument()).catch(() => {});
+onMessage("open-files", () => openRequestedFiles());
+onMessage("adopt-document", adoptDoc);
+// Le menu du haut sur Mac (Rust l'envoie à la fenêtre utilisée).
+onMessage("menu-paste-plain", () => pasteFromMenu(true));
+onMessage("menu-settings", () => openSettings());
+onMessage("menu-about", () => openAbout());
+onMessage("menu-close-document", () => closeDocument());
 // Fermeture de la fenêtre ou ⌘Q : Text Machine attend qu'on ait enregistré
-// les dernières modifications (voir `request_close` dans src-tauri/src/lib.rs).
-void listen("before-close", async () => {
+// les dernières modifications (voir src-tauri/src/fenetres.rs).
+onMessage("before-close", async () => {
   try {
     await saveBeforeExit();
   } finally {
-    await invoke("close_now");
+    // S'il reste d'autres fenêtres, elles reprennent les documents sans titre.
+    const drafts = docs.filter((d) => !d.path && !d.guide);
+    const filled = (d: OpenDoc) =>
+      d === currentDoc ? hasText() && !welcome : !d.parked || tabsHaveText(tabsToData(d.parked.tabs.roots));
+    await invoke("close_now", {
+      docs: drafts.filter(filled).map(docRef),
+      vides: drafts.filter((d) => !filled(d)).map((d) => d.id),
+    });
   }
-}).catch(() => {});
+});
 wiki = new Wiki({
   openPage: async (path, newTab) => void (await openPath(path, !newTab)),
   currentPath: () => currentPath,
@@ -5000,14 +5153,19 @@ wiki = new Wiki({
 void wiki.restore();
 // Curseur prêt à écrire, avant de reprendre un document (qui le déplacera).
 editor.commands.focus("end");
-restoreSession()
-  .then(openRequestedFiles)
+const restored = restoreSession();
+void restored
+  .then(() => (isMainWindow ? openRequestedFiles() : false))
   .then(async (openedFile) => {
+    await countWindows();
+    if (!isMainWindow) return;
     await explainStart(openedFile);
     await showGuideIfNew(openedFile);
   });
 // Un peu après le lancement, pour ne pas ralentir l'ouverture du document.
-setTimeout(() => updateApp(false), 3000);
+if (isMainWindow) setTimeout(() => updateApp(false), 3000);
+// Une autre fenêtre a pu ouvrir des fichiers.
+window.addEventListener("focus", () => void refreshRecent());
 onFontsChange(() => {
   if (stylesDialog.open) renderStyleDialog();
   refreshToolbar();

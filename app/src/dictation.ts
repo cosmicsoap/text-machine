@@ -66,12 +66,14 @@ export class Dictation {
     /** Message d'erreur (fenêtre). */
     private fail: (text: string) => void,
   ) {
-    void listen<string>("dictee-texte", (e) => this.write(e.payload));
-    void listen<{ etat: string }>("dictee-etat", (e) => this.setPhase(e.payload.etat));
+    // Ces messages vont à toutes les fenêtres : seule celle où la dictée a
+    // été lancée écrit le texte.
+    void listen<string>("dictee-texte", (e) => this.listening && this.write(e.payload));
+    void listen<{ etat: string }>("dictee-etat", (e) => this.listening && this.setPhase(e.payload.etat));
     void listen<number>("dictee-niveau", (e) => {
       $("#dictation-level").style.width = `${Math.round(Math.min(1, e.payload * 3) * 100)}%`;
     });
-    void listen<string>("dictee-erreur", (e) => this.fail(t("Dictée : {0}", tMessage(e.payload))));
+    void listen<string>("dictee-erreur", (e) => this.listening && this.fail(t("Dictée : {0}", tMessage(e.payload))));
     void listen<Progress>("dictee-progression", (e) => this.showProgress(e.payload));
 
     $("#dictation-stop").addEventListener("click", () => this.stop());

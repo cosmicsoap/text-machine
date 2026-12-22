@@ -939,9 +939,13 @@
   "Ce brouillon ne peut pas être lu.": "无法读取此草稿。",
   "« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.": "无法保存“{0}”。仍要关闭吗？最近的更改将会丢失。",
   "Fermer quand même": "仍然关闭",
-  "« {0} » est déjà ouvert dans un autre onglet. Fermez-le d'abord, ou choisissez un autre nom.": "“{0}”已在另一个标签页中打开。请先关闭它，或选择其他名称。",
   "Document suivant": "下一个文档",
   "Document précédent": "上一个文档",
   "Documents ouverts": "打开的文档",
-  "Nouveau document (⌘N)": "新建文档 (⌘N)"
+  "Nouveau document (⌘N)": "新建文档 (⌘N)",
+  "« {0} » est déjà ouvert dans Text Machine. Fermez-le d'abord, ou choisissez un autre nom.": "“{0}”已在 Text Machine 中打开。请先关闭它，或选择其他名称。",
+  "Mettre dans l'autre fenêtre": "移到另一个窗口",
+  "Afficher à côté": "并排显示",
+  "Afficher à côté :": "并排显示：",
+  "Afficher un autre document à côté": "并排显示另一个文档"
 }

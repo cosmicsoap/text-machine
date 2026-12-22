@@ -11,7 +11,7 @@ import { createServer } from "vite";
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
 
-const server = await createServer({ root: fileURLToPath(new URL("..", import.meta.url)), server: { port: 1434 }, logLevel: "error" });
+const server = await createServer({ root: fileURLToPath(new URL("..", import.meta.url)), server: { port: 1435 }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 let failures = 0;
@@ -42,7 +42,7 @@ function fakeTauri() {
     saveAs: null,
   });
   window.__keep = () => sessionStorage.setItem("disk", JSON.stringify(disk));
-  window.__emit = (event) => listeners[event]?.forEach((id) => callbacks[id]({ event, payload: null }));
+  window.__emit = (event, payload = null) => listeners[event]?.forEach((id) => callbacks[id]({ event, payload }));
   window.alert = (m) => disk.asked.push(String(m));
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
@@ -78,7 +78,14 @@ function fakeTauri() {
         case "file_changed": return disk.changed.includes(args.path);
         case "take_opened_files": return disk.opened.splice(0);
         case "open_guide": return doc("Le guide");
-        case "close_now": disk.closed = true; return null;
+        case "close_now": disk.closed = args; return null;
+        // Les autres fenêtres : le test regarde ce qui leur est envoyé.
+        case "autres_fenetres": return disk.elsewhere ? 1 : 0;
+        case "ouvert_ailleurs": return (disk.elsewhere ?? []).includes(args.path);
+        case "ouvrir_a_cote":
+          disk.beside = { doc: args.doc, noted: structuredClone(disk.session.windows.main.docs) };
+          disk.elsewhere = [args.doc.path];
+          return null;
         case "list_system_fonts": case "list_imported_fonts": case "list_versions": return [];
         case "paths_exist": return args.paths.map((p) => !!disk.files[p]);
         case "text_stats": return { words: 0, characters: 0, charactersNoSpaces: 0 };
@@ -97,7 +104,7 @@ async function start(prepare) {
   page.on("pageerror", (e) => check("pas d'erreur dans la page", false, e.message));
   await page.addInitScript(fakeTauri);
   if (prepare) await page.addInitScript(prepare);
-  await page.goto("http://localhost:1434/");
+  await page.goto("http://localhost:1435/");
   await page.waitForSelector(".ProseMirror p");
   await page.waitForTimeout(500);
   const wait = (ms = 250) => page.waitForTimeout(ms);
@@ -308,13 +315,60 @@ async function trouble() {
   check("onglet d'un fichier disparu : on le dit, et l'onglet s'en va", d.asked.some((m) => m.includes("/d/A.docx")) && (await names()).join() === "B.docx", (await names()).join());
   await s.context.close();
 }
+
+async function sideBySide() {
+  const s = await start();
+  const { page, disk, names, active, type, wait, text } = s;
+  await s.openFiles("/d/B.docx", "/d/C.docx");
+  await type(" en cours");
+  await page.click("#doc-beside");
+  await wait(100);
+  check("à côté : le menu propose les autres documents", /A\.docx.*B\.docx.*Nouveau document/.test(await page.textContent(".menu.popup")) && !(await page.textContent(".menu.popup")).includes("C.docx"));
+  await s.capture("menu-a-cote");
+  await page.click('.menu.popup .menu-item:has(.label:text-is("B.docx"))');
+  await wait(300);
+  let d = await disk();
+  check("à côté : le document passe dans l'autre fenêtre", d.beside.doc.path === "/d/B.docx" && (await names()).join() === "A.docx,C.docx" && (await active()) === "C.docx");
+  check("à côté : il n'est jamais noté dans les deux", !d.beside.noted.some((x) => x.path === "/d/B.docx"));
+  await s.openFiles("/d/B.docx");
+  check("ouvert dans l'autre fenêtre : pas de deuxième copie", (await names()).join() === "A.docx,C.docx");
+  await s.set({ saveAs: "/d/B.docx" });
+  await page.keyboard.press("Control+Shift+S");
+  await wait();
+  check("Enregistrer sous un fichier de l'autre fenêtre : refusé", (await disk()).asked.some((m) => m.includes("déjà ouvert")));
+
+  // Le document affiché, avec ce qu'on vient de taper.
+  await type(" encore");
+  await page.click('.doc-tab.active', { button: "right" });
+  await wait(100);
+  await page.click('.menu.popup .menu-item:has(.label:text-is("Mettre dans l\'autre fenêtre"))');
+  await wait(400);
+  d = await disk();
+  check("déplacer le document affiché : enregistré avant", d.beside.doc.path === "/d/C.docx" && content(d.files["/d/C.docx"]).includes("encore") && (await active()) === "A.docx");
+
+  // Un brouillon arrive de l'autre fenêtre.
+  await page.evaluate(() => {
+    window.__disk.drafts.zz = { tabs: [{ id: "a", title: "Un", document: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Venu d'à côté" }] }] } }], page: {} };
+    window.__emit("adopt-document", { draft: "zz" });
+  });
+  await wait(400);
+  check("un brouillon arrive de l'autre fenêtre", (await text()) === "Venu d'à côté" && (await names()).join() === "A.docx,Sans titre");
+  await page.click("#doc-new");
+  await wait();
+  await page.evaluate(() => window.__emit("before-close"));
+  await wait(300);
+  d = await disk();
+  check("fermer la fenêtre : les brouillons écrits sont confiés à l'autre", JSON.stringify(d.closed.docs) === '[{"draft":"zz"}]' && d.closed.vides.length === 1, JSON.stringify(d.closed));
+  await s.context.close();
+}
+
 async function relaunch(s) {
   await s.page.evaluate(() => window.__keep());
   await s.page.reload();
   await s.wait(900);
 }
 
-for (const test of [switching, sameFile, untitled, closing, trouble]) await test();
+await Promise.all([switching, sameFile, untitled, closing, trouble, sideBySide].map((test) => test()))
 await browser.close();
 await server.close();
 console.log(failures ? `\n${failures} échec(s).` : "\nTout va bien.");

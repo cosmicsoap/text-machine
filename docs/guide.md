@@ -335,6 +335,14 @@ Chaque document a son **onglet tout en haut** de la fenêtre, comme les pages d'
 - Chaque document garde son curseur et ses annulations (⌘Z). Un point ● devant un nom veut dire que ce document n'a pas pu être enregistré.
 - Dans un dossier wiki, une page prend la place de la précédente ; **⌘ + clic** l'ouvre dans un nouvel onglet.
 
+## Deux documents côte à côte
+
+Le bouton **tout à droite des onglets** (un rectangle coupé en deux) affiche un autre document à côté de celui que vous regardez : un document déjà ouvert, un nouveau, ou un fichier à choisir. Il s'ouvre dans **sa propre fenêtre**, et les deux se partagent l'écran. Vous pouvez écrire dans les deux, ou en glisser une sur un second écran.
+
+- Un clic droit sur un onglet propose **Afficher à côté**, puis **Mettre dans l'autre fenêtre** pour le déplacer de l'une à l'autre. L'annulation (⌘Z) repart alors de zéro pour ce document.
+- Fermer une fenêtre enregistre et referme ses documents ; ceux qui n'ont pas encore de nom passent dans l'autre fenêtre.
+- **Quitter** (⌘Q) ferme tout, et les deux fenêtres reviennent au lancement suivant.
+
 ## Fichier modifié par un autre programme
 
 Si le document ouvert change en dehors de Text Machine (dans Word, par une synchronisation Nextcloud…), rien n'est écrasé. Text Machine arrête d'enregistrer et demande :

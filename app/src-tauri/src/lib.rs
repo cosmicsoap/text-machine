@@ -22,6 +22,7 @@
 mod correcteur;
 mod dictee;
 mod empreinte;
+mod fenetres;
 mod fonts;
 mod formats;
 mod guide;
@@ -39,7 +40,7 @@ mod wiki;
 use session::Session;
 use std::sync::Mutex;
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use tm_io_native::NativeFile;
 use tm_model::{Document, PageSetup, StyleSheet, TextStats};
 
@@ -270,10 +271,7 @@ fn save_draft(app: AppHandle, id: String, file: NativeFile) -> Result<(), String
 #[tauri::command(async)]
 fn delete_draft(app: AppHandle, id: String) -> Result<(), String> {
     let _verrou = un_a_la_fois();
-    match std::fs::remove_file(session::draft_path(&app, &id)?) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
-        _ => Ok(()),
-    }
+    session::delete_draft(&app, &id)
 }
 
 /// Le guide intégré (présentation et nouveautés). Il n'a pas de chemin :
@@ -419,46 +417,19 @@ fn remove_imported_font(app: AppHandle, family: String) -> Result<(), String> {
 // seraient perdus. Alors on retient la fermeture, on prévient l'éditeur
 // (« before-close »), il enregistre, puis il appelle `close_now`. Si
 // l'éditeur ne répond pas (bloqué), on ferme quand même au bout de 10 s.
-
-static CLOSING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Demande à l'éditeur d'enregistrer avant de quitter. Renvoie `true` si la
-/// fermeture doit être retenue en attendant.
-fn request_close(app: &AppHandle) -> bool {
-    use std::sync::atomic::Ordering;
-    if CLOSING.load(Ordering::SeqCst) {
-        return false;
-    }
-    if app.emit("before-close", ()).is_err() {
-        return false;
-    }
-    let app = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_secs(10));
-        CLOSING.store(true, Ordering::SeqCst);
-        app.exit(0);
-    });
-    true
-}
+// (Une ou plusieurs fenêtres : voir `fenetres.rs`.)
 
 /// Fichier > Quitter (et Ctrl+Q sous Windows et Linux) : comme fermer la
 /// fenêtre, on laisse d'abord l'éditeur enregistrer.
 #[tauri::command]
 fn quitter(app: AppHandle) {
-    if !request_close(&app) {
+    if !fenetres::quitter(&app) {
         app.exit(0);
     }
 }
 
-/// L'éditeur a tout enregistré : on quitte pour de bon.
-#[tauri::command]
-fn close_now(app: AppHandle) {
-    CLOSING.store(true, std::sync::atomic::Ordering::SeqCst);
-    app.exit(0);
-}
-
 /// Sur Mac : le menu habituel de Tauri, mais « Quitter » (⌘Q) passe par
-/// `request_close` au lieu d'arrêter l'application d'un coup, et
+/// `fenetres::quitter` au lieu d'arrêter l'application d'un coup, et
 /// « Fichier > Fermer » (⌘W) ferme le document (l'éditeur le fait, comme
 /// Fichier > Fermer de son propre menu), pas la fenêtre.
 ///
@@ -581,8 +552,8 @@ fn deliver(app: &AppHandle, paths: Vec<String>) {
         return;
     }
     app.state::<OpenedFiles>().0.lock().unwrap().extend(paths);
-    let _ = app.emit("open-files", ());
-    if let Some(window) = app.get_webview_window("main") {
+    fenetres::prevenir(app, "open-files");
+    if let Some(window) = fenetres::courante(app) {
         let _ = window.unminimize();
         let _ = window.set_focus();
     }
@@ -603,12 +574,12 @@ fn take_opened_files(opened: tauri::State<OpenedFiles>) -> Vec<String> {
 pub fn run() {
     let at_launch = openable_files(std::env::args().skip(1));
     let builder = tauri::Builder::default();
-    // Une seule fenêtre Text Machine à la fois : un double-clic sur un
+    // Un seul Text Machine à la fois : un double-clic sur un
     // fichier alors que l'app tourne déjà l'envoie à celle qui est ouverte.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
         deliver(app, openable_files(args.into_iter().skip(1)));
-        if let Some(window) = app.get_webview_window("main") {
+        if let Some(window) = fenetres::courante(app) {
             let _ = window.set_focus();
         }
     }));
@@ -637,30 +608,23 @@ pub fn run() {
                 let menu = mac_menu(_app.handle(), &Default::default())?;
                 _app.set_menu(menu)?;
             }
+            fenetres::rouvrir(_app.handle());
             Ok(())
         })
         .on_menu_event(|app, event| {
             match event.id().0.as_str() {
                 "quitter" => {
-                    if !request_close(app) {
+                    if !fenetres::quitter(app) {
                         app.exit(0);
                     }
                 }
-                "coller_texte" => {
-                    let _ = app.emit("menu-paste-plain", ());
-                }
-                "reglages" => {
-                    let _ = app.emit("menu-settings", ());
-                }
-                "a_propos" => {
-                    let _ = app.emit("menu-about", ());
-                }
-                "fermer" => {
-                    let _ = app.emit("menu-close-document", ());
-                }
+                "coller_texte" => fenetres::prevenir(app, "menu-paste-plain"),
+                "reglages" => fenetres::prevenir(app, "menu-settings"),
+                "a_propos" => fenetres::prevenir(app, "menu-about"),
+                "fermer" => fenetres::prevenir(app, "menu-close-document"),
                 "fermer_fenetre" => {
                     // Passe par `CloseRequested` : on enregistre avant.
-                    if let Some(window) = app.get_webview_window("main") {
+                    if let Some(window) = fenetres::courante(app) {
                         let _ = window.close();
                     }
                 }
@@ -669,7 +633,7 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                if request_close(window.app_handle()) {
+                if fenetres::fermer(window.app_handle(), window.label()) {
                     api.prevent_close();
                 }
             }
@@ -715,7 +679,10 @@ pub fn run() {
             export_pdf,
             export_pdf_typst,
             take_opened_files,
-            close_now,
+            fenetres::close_now,
+            fenetres::ouvrir_a_cote,
+            fenetres::ouvert_ailleurs,
+            fenetres::autres_fenetres,
             quitter,
             sauvegardes::sauvegardes_dossier,
             sauvegardes::sauvegarder,

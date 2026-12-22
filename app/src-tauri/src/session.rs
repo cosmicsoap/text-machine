@@ -129,6 +129,12 @@ pub fn load(app: &AppHandle) -> Session {
     session
 }
 
+/// Les documents ouverts, fenêtre par fenêtre.
+pub fn windows(app: &AppHandle) -> BTreeMap<String, OpenDocs> {
+    let _verrou = verrou();
+    read(app).windows
+}
+
 /// Modifie la session enregistrée. Les fichiers disparus n'en sont pas
 /// retirés ici : un fichier qu'on renomme porte encore son ancien nom.
 pub fn update(app: &AppHandle, change: impl FnOnce(&mut Session)) -> Result<(), String> {
@@ -187,6 +193,14 @@ pub fn draft_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
 
 pub fn load_draft(app: &AppHandle, id: &str) -> Option<NativeFile> {
     tm_io_native::open(draft_path(app, id).ok()?).ok()
+}
+
+/// Efface un brouillon qui ne sert plus.
+pub fn delete_draft(app: &AppHandle, id: &str) -> Result<(), String> {
+    match std::fs::remove_file(draft_path(app, id)?) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+        _ => Ok(()),
+    }
 }
 
 /// `path` est-il le même fichier qu'un de ceux de la liste, même écrit

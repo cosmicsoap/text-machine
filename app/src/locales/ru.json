@@ -972,9 +972,13 @@
   "Ce brouillon ne peut pas être lu.": "Не удаётся прочитать этот черновик.",
   "« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.": "Не удалось сохранить «{0}». Всё равно закрыть? Последние изменения будут потеряны.",
   "Fermer quand même": "Всё равно закрыть",
-  "« {0} » est déjà ouvert dans un autre onglet. Fermez-le d'abord, ou choisissez un autre nom.": "«{0}» уже открыт в другой вкладке. Сначала закройте его или выберите другое имя.",
   "Document suivant": "Следующий документ",
   "Document précédent": "Предыдущий документ",
   "Documents ouverts": "Открытые документы",
-  "Nouveau document (⌘N)": "Новый документ (⌘N)"
+  "Nouveau document (⌘N)": "Новый документ (⌘N)",
+  "« {0} » est déjà ouvert dans Text Machine. Fermez-le d'abord, ou choisissez un autre nom.": "«{0}» уже открыт в Text Machine. Сначала закройте его или выберите другое имя.",
+  "Mettre dans l'autre fenêtre": "Переместить в другое окно",
+  "Afficher à côté": "Показать рядом",
+  "Afficher à côté :": "Показать рядом:",
+  "Afficher un autre document à côté": "Показать рядом другой документ"
 }
