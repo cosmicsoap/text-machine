@@ -49,6 +49,15 @@ pub fn noter(path: &str, empreinte: Option<Empreinte>) {
     };
 }
 
+/// Le fichier a changé de nom : son empreinte le suit.
+pub fn deplacer(ancien: &str, nouveau: &str) {
+    let connue = {
+        let mut connues = CONNUES.lock().unwrap_or_else(|e| e.into_inner());
+        connues.as_mut().and_then(|c| c.remove(ancien))
+    };
+    noter(nouveau, connue);
+}
+
 /// Le fichier a-t-il changé depuis la dernière empreinte notée ? Non s'il
 /// n'a jamais été ouvert, ou s'il n'existe plus (l'enregistrer le recrée).
 pub fn modifie_ailleurs(path: &str) -> bool {

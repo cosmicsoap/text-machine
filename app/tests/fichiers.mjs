@@ -64,6 +64,12 @@ function fakeTauri() {
           return structuredClone(disk.file);
         case "open_guide":
           return { tabs: [{ title: "Présentation", document: { type: "doc", content: [text("Bonjour")] }, children: [{ title: "Licences", document: { type: "doc", content: [text("Texte des licences")] } }] }], page: {} };
+        case "renommer_document": {
+          disk.asked.push(`${args.path} > ${args.name}`);
+          if (args.name === "pris") throw "Un fichier « pris.docx » existe déjà dans ce dossier.";
+          return `/tmp/${args.name}.docx`;
+        }
+        case "montrer_fichier": disk.shown = args.path; return null;
         case "clear_recent": disk.recent = []; return null;
         case "presse_papiers": return disk.clipboard;
         case "presse_papiers_image": {
@@ -281,9 +287,72 @@ async function menus() {
   await context.close();
 }
 
+async function renameSettingsChars() {
+  const { context, page, type } = await start();
+  const menu = async (name, item) => {
+    await page.click(`#menubar >> text="${name}"`);
+    await page.click(`.menu.popup > .menu-item:has(.label:text-is("${item}"))`);
+    await page.waitForTimeout(150);
+  };
+  const disk = () => page.evaluate(() => window.__disk);
+  const capture = (name) => process.env.CAPTURES && page.screenshot({ path: `${process.env.CAPTURES}/${name}.png` });
+  const name = () => page.textContent("#file-name");
+  const rename = async (to) => {
+    await page.fill("#text-input", to);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+  };
+  await type("a");
+  await menu("Fichier", "Renommer…");
+  check("Renommer : le nom actuel, sans l'extension", (await page.inputValue("#text-input")) === "doc" && (await page.textContent("#text-label")).includes(".docx"));
+  await rename("Roman");
+  check("Renommer : le nouveau nom s'affiche", (await name()) === "Roman.docx", await name());
+  check("Renommer : tout était enregistré avant", (await disk()).writes === 1, String((await disk()).writes));
+  await page.click("#file-name");
+  await rename("pris");
+  check("Renommer : nom déjà pris, rien ne change", (await name()) === "Roman.docx" && (await disk()).asked.some((m) => m.includes("existe déjà")));
+  await page.keyboard.type("SUITE");
+  check("Renommer : on peut continuer à écrire", (await page.textContent(".ProseMirror")).includes("SUITE"));
+  await menu("Fichier", "Montrer dans le gestionnaire de fichiers");
+  check("Montrer le fichier : le bon chemin", (await disk()).shown === "/tmp/Roman.docx");
+
+  await menu("Fichier", "Réglages…");
+  const setting = (label) => page.locator(`.setting:has(.setting-text:text("${label}"))`);
+  check("Réglages : les guillemets sont allumés", await setting("Guillemets et tirets automatiques").locator("input").isChecked());
+  await capture("reglages");
+  await setting("Guillemets et tirets automatiques").locator("input").uncheck();
+  check("Réglages : un réglage lié se grise", await setting("Style des guillemets").locator("select").isDisabled());
+  await setting("Thème").locator("select").selectOption("dark");
+  check("Réglages : le thème change tout de suite", (await page.getAttribute("html", "data-theme")) === "dark");
+  await capture("reglages-sombre");
+  await setting("Thème").locator("select").selectOption("light");
+  await setting("Votre nom").locator("input").fill("Léa");
+  await page.keyboard.press("Enter");
+  check("Réglages : le nom est gardé, la fenêtre reste ouverte", (await page.evaluate(() => localStorage.getItem("tm.author"))) === "Léa" && (await page.isVisible("#settings-dialog")));
+  await setting("Dossier d'enregistrement").locator("button").click();
+  await page.click('#folder-dialog button[value="ok"]');
+  check("Réglages : retour après une autre fenêtre", await page.isVisible("#settings-dialog"));
+  await page.click('#settings-dialog button[value="ok"]');
+  await page.waitForTimeout(150);
+  await page.keyboard.type(`"`);
+  check("Réglages : le choix s'applique au texte", (await page.textContent(".ProseMirror")).includes(`SUITE"`), await page.textContent(".ProseMirror"));
+
+  await menu("Insertion", "Caractères spéciaux…");
+  await page.click('#chars-list button:text-is("É")');
+  await page.click('#chars-list button:text-is("→")');
+  await capture("caracteres");
+  await page.click('#chars-dialog button[value="ok"]');
+  await page.waitForTimeout(150);
+  await page.keyboard.type("FIN");
+  check("Caractères spéciaux : insérés au curseur", (await page.textContent(".ProseMirror")).includes(`SUITE"É→FIN`), await page.textContent(".ProseMirror"));
+  await menu("Insertion", "Caractères spéciaux…");
+  check("Caractères spéciaux : les derniers utilisés", (await page.textContent("#chars-list section:first-child .chars-grid")) === "→É");
+  await context.close();
+}
+
 try {
   // Chaque essai a sa propre fenêtre : ils tournent en même temps.
-  await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout(), menus()]);
+  await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout(), menus(), renameSettingsChars()]);
 } finally {
   await browser.close();
   await server.close();

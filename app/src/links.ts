@@ -478,6 +478,12 @@ export class Links {
     editor.chain().focus().setTextSelection(Math.max(1, pos)).scrollIntoView().run();
   }
 
+  /** Le document a changé de nom : « Retour » le retrouve quand même. */
+  renamed(from: string, to: string) {
+    for (const place of [...this.history, ...this.future]) if (place.path === from) place.path = to;
+    this.documentChanged();
+  }
+
   /** Un autre document est ouvert : les retours vers lui restent possibles. */
   documentChanged() {
     this.exists.clear();

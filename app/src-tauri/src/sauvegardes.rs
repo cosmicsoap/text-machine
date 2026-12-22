@@ -261,6 +261,39 @@ fn root(app: &AppHandle, folder: Option<String>) -> Result<PathBuf, String> {
     Ok(base.join("Text Machine").join("Sauvegardes"))
 }
 
+/// Le dossier des copies d'un document (à demander avant de le renommer).
+pub fn dossier_du_document(app: &AppHandle, folder: Option<String>, path: &str) -> Result<PathBuf, String> {
+    Ok(document_dir(&root(app, folder)?, path))
+}
+
+/// Le document a changé de nom : le dossier de ses copies le suit, et les
+/// copies prennent le nouveau nom (sinon la liste ne les trouverait plus).
+/// Les images d'un Markdown gardent le leur : le texte copié les cite.
+/// En cas de souci, les anciennes copies restent où elles étaient.
+pub fn deplacer(de: &Path, vers: &Path, ancien: &str, nouveau: &str) {
+    if de == vers || !de.is_dir() || vers.exists() || std::fs::rename(de, vers).is_err() {
+        return;
+    }
+    let (Some(avant), Some(apres)) = (Path::new(ancien).file_name(), Path::new(nouveau).file_name()) else {
+        return;
+    };
+    for jour in days_in(vers).into_iter().chain([ORIGINAL.to_string()]) {
+        let (a, b) = (vers.join(&jour).join(avant), vers.join(&jour).join(apres));
+        if a.is_file() && !b.exists() {
+            let _ = std::fs::rename(a, b);
+        }
+    }
+    let _ = std::fs::write(
+        vers.join("origine.txt"),
+        format!("Sauvegardes de sécurité de Text Machine pour :\n{nouveau}\n"),
+    );
+    if let Ok(mut last) = LAST.lock() {
+        if let Some(moment) = last.as_mut().and_then(|l| l.remove(ancien)) {
+            last.as_mut().unwrap().insert(nouveau.to_string(), moment);
+        }
+    }
+}
+
 /// Le dossier des sauvegardes (créé s'il n'existe pas encore).
 #[tauri::command]
 pub fn sauvegardes_dossier(app: AppHandle, folder: Option<String>) -> Result<String, String> {
@@ -314,6 +347,22 @@ pub fn ouvrir_sauvegarde(path: String) -> Result<NativeFile, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn les_copies_suivent_un_fichier_renomme() {
+        let root = std::env::temp_dir().join(format!("tm-copies-renommer-{}", std::process::id()));
+        let (avant, apres) = ("/nulle/a.docx", "/nulle/b.docx");
+        for jour in ["2026-12-20", "2026-12-21", ORIGINAL] {
+            let dir = document_dir(&root, avant).join(jour);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("a.docx"), jour).unwrap();
+        }
+        deplacer(&document_dir(&root, avant), &document_dir(&root, apres), avant, apres);
+        assert!(list(&root, avant).is_empty());
+        let dates: Vec<_> = list(&root, apres).into_iter().map(|b| b.date).collect();
+        assert_eq!(dates, ["2026-12-21", "2026-12-20", ORIGINAL]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn garde_quatorze_jours_puis_un_par_mois() {

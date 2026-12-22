@@ -4,6 +4,11 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 22 décembre 2026
 
+- **Renommer un fichier** sans quitter Text Machine : **Fichier > Renommer…**, ou un clic sur son nom en haut de la fenêtre. L'historique des versions, les sauvegardes de sécurité et l'endroit où vous en étiez suivent le nouveau nom.
+- **Montrer dans le Finder** (l'Explorateur sous Windows) : le dossier du document s'ouvre, le fichier sélectionné.
+- **Une fenêtre Réglages** (menu **Fichier**, et menu Text Machine sur Mac) réunit les options rangées dans les menus : langue, thème, guillemets, correcteurs, dictée, sons, dossiers, sauvegardes, styles par défaut.
+- **Caractères spéciaux** (menu **Insertion**) : majuscules accentuées, ponctuation, flèches, monnaies, signes mathématiques, espaces insécables… Un clic les insère, et les derniers utilisés restent en haut.
+- Corrigé au passage : dans une petite fenêtre (nom d'un onglet, d'une version, mise en page…), la touche **Entrée** valide au lieu d'annuler.
 - **Guillemets et tirets automatiques** : pendant la frappe, "bonjour" devient « bonjour » avec ses espaces insécables, l'apostrophe droite devient une vraie apostrophe, `--` un tiret et `...` des points de suspension. Retour arrière juste après rend le signe tapé. Le réglage est dans **Outils > Guillemets et tirets automatiques**, avec les guillemets anglais et allemands.
 - **Formats de livre** dans **Fichier > Mise en page…** : A5, livre de poche, livre moyen, grand livre, et **Personnalisé** pour choisir la largeur et la hauteur. Les fichiers Word et LibreOffice gardent aussi leur vraie taille de page, au lieu d'être ramenés à A4 ou Lettre US.
 - **Numéro de la première page** au choix, dans la même fenêtre : pratique quand un livre est réparti en plusieurs fichiers. La table des matières, le PDF, Word et LibreOffice suivent.

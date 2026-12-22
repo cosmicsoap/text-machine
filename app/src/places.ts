@@ -61,6 +61,18 @@ export class Places {
     this.restoring = 0;
   }
 
+  /** Un fichier a changé de nom : sa place le suit. */
+  rename(from: string, to: string) {
+    const list = this.read()
+      .filter(([k]) => k !== to)
+      .map(([k, place]): [string, Place] => [k === from ? to : k, place]);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(list));
+    } catch {
+      /* pas grave */
+    }
+  }
+
   save() {
     window.clearTimeout(this.timer);
     const key = this.deps.current();

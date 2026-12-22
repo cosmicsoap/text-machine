@@ -70,6 +70,10 @@ Dans le PDF et dans Word, les liens vers un onglet ou un titre restent cliquable
 
 Dans un document à plusieurs onglets, cochez **Tous les onglets** : une liste montre les résultats de chaque onglet, avec un peu de texte autour. Un clic sur un résultat ouvre son onglet à cet endroit. Si **Remplacer par** est rempli, chaque ligne montre le changement (l'ancien texte barré en rouge, le nouveau en vert) : décochez ceux à laisser tels quels, puis **Remplacer tout** (ou **Remplacer les cochés**). Chaque onglet garde son historique : ⌘Z dans un onglet y annule le remplacement.
 
+## Caractères spéciaux
+
+**Insertion > Caractères spéciaux…** montre les signes difficiles à trouver au clavier : majuscules accentuées (É, À, Ç, Œ), ponctuation, signes mathématiques, monnaies, flèches, lettres grecques, espaces insécables. Un clic insère le signe à l'endroit du curseur ; la fenêtre reste ouverte pour en insérer plusieurs. Les derniers utilisés sont en haut.
+
 ## Guillemets et tirets automatiques
 
 Pendant la frappe, Text Machine écrit les bons signes à votre place :
@@ -300,6 +304,10 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 **Affichage > Thème** : **Clair**, **Sombre**, ou **Comme le système** (choix par défaut : Text Machine suit le réglage clair ou sombre de votre ordinateur). En mode sombre, la page aussi devient foncée : le texte noir s'affiche en clair, les couleurs et le surlignage restent reconnaissables et les images gardent leurs vraies couleurs. Ce n'est qu'un affichage : vos fichiers, l'impression et le PDF restent en noir sur blanc. Pour écrire sur une page blanche dans une interface sombre, cochez **Garder la page blanche en mode sombre**.
 
+## Réglages
+
+**Fichier > Réglages…** réunit dans une seule fenêtre les options rangées dans les différents menus : langue, thème, guillemets automatiques, correcteurs, dictée, sons, dossier d'enregistrement, sauvegardes, styles des nouveaux documents. Chaque choix s'applique tout de suite.
+
 ## Langue de l'interface
 
 **Affichage > Langue** : Text Machine existe en français, anglais, espagnol, allemand, italien, portugais (Brésil), russe, chinois simplifié et japonais. **Comme le système** (choix par défaut) prend la langue de votre ordinateur, ou l'anglais si elle n'est pas dans la liste. Après un changement, Text Machine propose de redémarrer : votre document est enregistré avant. Seuls les menus, boutons, fenêtres et messages changent de langue : le texte de vos documents n'est jamais traduit. Ce guide reste en français pour l'instant, et le correcteur Grammalecte comme les commandes vocales de la dictée ne connaissent que le français.
@@ -370,6 +378,12 @@ Différences possibles avec l'écran : les pages peuvent être coupées à des e
 - Les notes de bas de page s'ouvrent d'un appui sur leur numéro (selon la liseuse). Les images sont dans le livre.
 - La liseuse garde la police et la taille choisies par le lecteur ; le gras, l'italique, les couleurs et les alignements sont gardés.
 - Les suggestions sont montrées acceptées, les commentaires et les notes de travail ne sont pas dans le livre (sauf si **Inclure les notes à l'export et à l'impression** est coché).
+
+## Renommer un fichier
+
+**Fichier > Renommer…**, ou un clic sur le nom du document en haut de la fenêtre, change le nom du fichier sur place. L'extension (.docx, .odt…) est gardée, un autre fichier n'est jamais remplacé, et l'historique des versions comme les sauvegardes de sécurité suivent. Dans un dossier wiki, les liens des autres pages vers la page renommée sont à refaire.
+
+**Fichier > Montrer dans le Finder** (l'Explorateur sous Windows, le gestionnaire de fichiers sous Linux) ouvre le dossier où se trouve le document.
 
 ## Dossier d'enregistrement
 
