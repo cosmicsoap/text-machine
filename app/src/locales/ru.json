@@ -810,5 +810,21 @@
   "Décider plus tard": "Решить позже",
   "Un traitement de texte qui reste sur votre ordinateur : sans compte et sans envoyer vos documents en ligne.": "Текстовый редактор, который остаётся на вашем компьютере: без учётной записи и без отправки документов в интернет.",
   "Licences des logiciels inclus": "Лицензии включённых программ",
-  "Page du projet": "Страница проекта"
+  "Page du projet": "Страница проекта",
+  "Coller sans mise en forme": "Вставить без форматирования",
+  "Vider la liste": "Очистить список",
+  "Zoom avant": "Увеличить масштаб",
+  "Zoom arrière": "Уменьшить масштаб",
+  "Taille réelle": "Реальный размер",
+  "Raccourcis clavier": "Сочетания клавиш",
+  "Impossible de coller : {0}": "Не удалось вставить: {0}",
+  "Titres 1 à 5": "Заголовки 1–5",
+  "Titre du document": "Название документа",
+  "Agrandir le texte": "Увеличить текст",
+  "Réduire le texte": "Уменьшить текст",
+  "Suivre un lien": "Перейти по ссылке",
+  "clic": "щелчок",
+  "Revenir après un lien": "Вернуться после ссылки",
+  "Refaire le chemin": "Снова вперёд",
+  "Autres": "Другие"
 }

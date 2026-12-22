@@ -38,6 +38,8 @@ tm-export-epub.workspace = true
 cpal = "0.18"
 base64 = "0.23"
 ttf-parser = "0.25"
+# Lire le presse-papiers pour Édition > Coller (texte, mise en forme, image).
+arboard = { version = "3.7", features = ["wayland-data-control"] }
 
 # Un seul Text Machine ouvert : un double-clic sur un fichier (Windows,
 # Linux) l'envoie à la fenêtre déjà ouverte.

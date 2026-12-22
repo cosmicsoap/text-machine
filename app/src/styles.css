@@ -4535,3 +4535,50 @@ dialog menu.conflict-menu {
 #conflict-dialog h2:focus {
   outline: none;
 }
+
+/* Dossier d'un fichier récent, sous son nom */
+.menu-item .detail {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+/* Raccourcis clavier */
+.shortcuts {
+  width: min(720px, 84vw);
+}
+
+.shortcuts-list {
+  max-height: 62vh;
+  overflow-y: auto;
+  columns: 300px 2;
+  column-gap: 32px;
+}
+
+.shortcuts-list h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  break-after: avoid;
+}
+
+.shortcuts-list dl {
+  margin: 0 0 18px;
+}
+
+.shortcuts-list dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+
+.shortcuts-list dd {
+  margin: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}

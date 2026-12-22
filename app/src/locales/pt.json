@@ -788,5 +788,21 @@
   "Décider plus tard": "Decidir mais tarde",
   "Un traitement de texte qui reste sur votre ordinateur : sans compte et sans envoyer vos documents en ligne.": "Um processador de texto que fica no seu computador: sem conta e sem enviar seus documentos para a internet.",
   "Licences des logiciels inclus": "Licenças dos programas incluídos",
-  "Page du projet": "Página do projeto"
+  "Page du projet": "Página do projeto",
+  "Coller sans mise en forme": "Colar sem formatação",
+  "Vider la liste": "Limpar a lista",
+  "Zoom avant": "Aumentar zoom",
+  "Zoom arrière": "Diminuir zoom",
+  "Taille réelle": "Tamanho real",
+  "Raccourcis clavier": "Atalhos de teclado",
+  "Impossible de coller : {0}": "Não foi possível colar: {0}",
+  "Titres 1 à 5": "Títulos 1 a 5",
+  "Titre du document": "Título do documento",
+  "Agrandir le texte": "Aumentar o texto",
+  "Réduire le texte": "Diminuir o texto",
+  "Suivre un lien": "Seguir um link",
+  "clic": "clique",
+  "Revenir après un lien": "Voltar depois de um link",
+  "Refaire le chemin": "Avançar de novo",
+  "Autres": "Outros"
 }

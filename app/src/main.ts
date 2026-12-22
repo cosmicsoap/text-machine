@@ -56,6 +56,8 @@ import {
 import { Search, getSearchState } from "./extensions/search";
 import { documentExtensions } from "./schema";
 import { Places } from "./places";
+import { cutOrCopy, paste } from "./clipboard";
+import { openShortcuts } from "./shortcuts";
 import { collectNotes } from "./extensions/footnote";
 import { refreshTocs } from "./extensions/toc";
 import { isBoardDoc } from "./extensions/postits";
@@ -108,7 +110,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { isLinux, localizeShortcutTitles, shortcutLabel } from "./platform";
+import { isLinux, isMac, localizeShortcutTitles, shortcutLabel } from "./platform";
 import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
 import { Dictation, DICTATION_SHORTCUT } from "./dictation";
@@ -1363,6 +1365,23 @@ function setZoom(value: number) {
   refreshPagination(editor.view);
 }
 
+const ZOOM_STEPS = [0.5, 0.75, 0.9, 1, 1.25, 1.5, 2];
+
+/** ⌘+ et ⌘- : cran suivant ou précédent ; ⌘0 : 100 %. On reste au même passage. */
+function stepZoom(direction: 1 | -1 | 0) {
+  const next =
+    direction === 0
+      ? 1
+      : direction > 0
+        ? ZOOM_STEPS.find((z) => z > zoom)
+        : [...ZOOM_STEPS].reverse().find((z) => z < zoom);
+  if (!next || next === zoom) return;
+  const before = shownZoom();
+  const top = desk.scrollTop;
+  setZoom(next);
+  desk.scrollTop = (top * shownZoom()) / before;
+}
+
 $<HTMLSelectElement>("#zoom").addEventListener("change", (e) => {
   setZoom(Number((e.target as HTMLSelectElement).value));
   editor.commands.focus();
@@ -2392,7 +2411,28 @@ async function refreshRecent() {
 
 function recentMenu(): MenuItem[] {
   if (!recentFiles.length) return [{ label: t("Aucun fichier récent"), disabled: true }];
-  return recentFiles.map((path) => ({ label: fileName(path), action: () => openPath(path) }));
+  return [
+    ...recentFiles.map((path) => ({
+      label: fileName(path),
+      detail: shortFolder(path),
+      title: path,
+      action: () => openPath(path),
+    })),
+    SEP,
+    { label: t("Vider la liste"), action: clearRecent },
+  ];
+}
+
+/** Le dossier d'un fichier, le dossier personnel écrit « ~ » : « ~/Documents/Roman ». */
+function shortFolder(path: string) {
+  const folder = path.slice(0, path.length - fileName(path).length).replace(/(.)[\\/]$/, "$1");
+  return folder.replace(/^(\/Users\/[^/]+|\/home\/[^/]+|[A-Za-z]:\\Users\\[^\\]+)(?=[\\/]|$)/, "~");
+}
+
+/** Oublie les fichiers récents (les fichiers eux-mêmes ne sont pas touchés). */
+async function clearRecent() {
+  await invoke("clear_recent").catch((e) => alert(tMessage(e)));
+  await refreshRecent();
 }
 
 /** Au lancement : le dernier fichier, s'il a disparu ; ou pourquoi il ne s'ouvre pas. */
@@ -2582,6 +2622,15 @@ $("#about-project").addEventListener("click", () => {
   void invoke("open_link", { target: "https://github.com/cosmicsoap/text-machine" }).catch((e) => alert(tMessage(e)));
 });
 
+// --- Coller depuis le menu, liste des raccourcis ----
+
+function pasteFromMenu(plain: boolean) {
+  return paste(editor, plain).catch((e) => setSaveStatus(t("Impossible de coller : {0}", tMessage(e))));
+}
+
+const showShortcuts = () => openShortcuts(MENUS);
+$("#shortcuts-dialog").addEventListener("close", focusText);
+
 // --- Barre de menus ----------------------------------------------------------------
 
 const LINE_HEIGHTS: [string, string][] = [
@@ -2623,7 +2672,13 @@ function tableMenu(): MenuItem[] {
   ];
 }
 
-setupMenubar($("#menubar"), [
+/**
+ * « Annuler » veut dire deux choses que les autres langues séparent : défaire
+ * (Undo) et renoncer (Cancel). Ici c'est défaire, comme la bulle du bouton.
+ */
+const UNDO_LABEL = t("Annuler (⌘Z)").replace(/\s*[(（].*$/, "");
+
+const MENUS: { label: string; items: () => MenuItem[] }[] = [
   {
     label: t("Fichier"),
     items: () => [
@@ -2658,8 +2713,13 @@ setupMenubar($("#menubar"), [
   {
     label: t("Édition"),
     items: () => [
-      { label: t("Annuler"), shortcut: "⌘Z", disabled: !editor.can().undo(), action: () => chain().undo().run() },
+      { label: UNDO_LABEL, shortcut: "⌘Z", disabled: !editor.can().undo(), action: () => chain().undo().run() },
       { label: t("Rétablir"), shortcut: "⇧⌘Z", disabled: !editor.can().redo(), action: () => chain().redo().run() },
+      SEP,
+      { label: t("Couper"), shortcut: "⌘X", disabled: editor.state.selection.empty, action: () => cutOrCopy(editor, "cut") },
+      { label: t("Copier"), shortcut: "⌘C", disabled: editor.state.selection.empty, action: () => cutOrCopy(editor, "copy") },
+      { label: t("Coller"), shortcut: "⌘V", action: () => pasteFromMenu(false) },
+      { label: t("Coller sans mise en forme"), shortcut: "⇧⌘V", action: () => pasteFromMenu(true) },
       SEP,
       { label: t("Tout sélectionner"), shortcut: "⌘A", action: () => chain().selectAll().run() },
       SEP,
@@ -2687,7 +2747,7 @@ setupMenubar($("#menubar"), [
         action: () => commentsView?.setShowResolved(!commentsView.showResolved),
       },
       SEP,
-      { label: t("Plein écran"), shortcut: "⌃⌘F", checked: document.body.classList.contains("fullscreen"), action: toggleFullscreen },
+      { label: t("Plein écran"), shortcut: isMac ? "⌃⌘F" : "F11", checked: document.body.classList.contains("fullscreen"), action: toggleFullscreen },
       { label: t("Mode sans distraction"), shortcut: "⇧⌘D", checked: !!focusMode?.on, action: () => focusMode?.toggle() },
       SEP,
       {
@@ -2705,11 +2765,13 @@ setupMenubar($("#menubar"), [
       { label: t("Langue"), submenu: languageMenu() },
       {
         label: t("Zoom"),
-        submenu: [0.5, 0.75, 0.9, 1, 1.25, 1.5, 2].map((z) => ({
-          label: `${z * 100} %`,
-          checked: z === zoom,
-          action: () => setZoom(z),
-        })),
+        submenu: [
+          { label: t("Zoom avant"), shortcut: "⌘+", disabled: zoom >= ZOOM_STEPS.at(-1)!, action: () => stepZoom(1) },
+          { label: t("Zoom arrière"), shortcut: "⌘-", disabled: zoom <= ZOOM_STEPS[0], action: () => stepZoom(-1) },
+          { label: t("Taille réelle"), shortcut: "⌘0", action: () => stepZoom(0) },
+          SEP,
+          ...ZOOM_STEPS.map((z) => ({ label: `${z * 100} %`, checked: z === zoom, action: () => setZoom(z) })),
+        ],
       },
     ],
   },
@@ -2861,6 +2923,7 @@ setupMenubar($("#menubar"), [
     label: t("Aide"),
     items: () => [
       { label: t("Guide de Text Machine"), action: () => openGuide(false) },
+      { label: t("Raccourcis clavier"), shortcut: "⌘/", action: showShortcuts },
       { label: t("Nouveautés"), action: () => openGuide(true) },
       ...(guide ? [{ label: t("Fermer le guide"), action: closeGuide }] : []),
       SEP,
@@ -2870,7 +2933,8 @@ setupMenubar($("#menubar"), [
       { label: t("À propos de {0}", "Text Machine"), action: () => void openAbout() },
     ],
   },
-]);
+];
+setupMenubar($("#menubar"), MENUS);
 
 // --- Correcteur orthographique --------------------------------------------
 
@@ -3372,6 +3436,16 @@ window.addEventListener("keydown", (event) => {
     setHistoryVisible(historyPanel.hidden);
     return;
   }
+  // Zoom. La touche « 0 » se reconnaît à sa place : sur un clavier français,
+  // elle donne « à ». « = » : la touche « + » sans Maj.
+  if (!event.altKey) {
+    const step = key === "+" || key === "=" ? 1 : key === "-" ? -1 : !event.shiftKey && /^(Digit|Numpad)0$/.test(event.code) ? 0 : null;
+    if (step !== null) {
+      event.preventDefault();
+      stepZoom(step);
+      return;
+    }
+  }
   if (key === "s") {
     event.preventDefault();
     if (event.shiftKey) saveFileAs();
@@ -3410,6 +3484,12 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "k") {
     event.preventDefault();
     openLinkDialog();
+  } else if (key === "v" && event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    void pasteFromMenu(true);
+  } else if (event.key === "/") {
+    event.preventDefault();
+    showShortcuts();
   } else if (event.key === "\\") {
     event.preventDefault();
     actions.clearFormat();
@@ -4228,11 +4308,12 @@ void invoke("traduire_menu", {
     close: t("Fermer"),
     close_window: t("Fermer la fenêtre"),
     edit: t("Édition"),
-    undo: t("Annuler"),
+    undo: UNDO_LABEL,
     redo: t("Rétablir"),
     cut: t("Couper"),
     copy: t("Copier"),
     paste: t("Coller"),
+    paste_plain: t("Coller sans mise en forme"),
     select_all: t("Tout sélectionner"),
     view: t("Affichage"),
     fullscreen: t("Plein écran"),
@@ -4243,6 +4324,7 @@ void invoke("traduire_menu", {
 }).catch(() => {});
 void listen("open-files", () => openRequestedFiles()).catch(() => {});
 // Mac : Fichier > Fermer (⌘W) du menu du haut.
+void listen("menu-paste-plain", () => pasteFromMenu(true)).catch(() => {});
 void listen("menu-about", () => openAbout()).catch(() => {});
 void listen("menu-close-document", () => closeDocument()).catch(() => {});
 // Fermeture de la fenêtre ou ⌘Q : Text Machine attend qu'on ait enregistré

@@ -4,6 +4,11 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 22 décembre 2026
 
+- **Couper, Copier, Coller** sont dans le menu **Édition**, avec **Coller sans mise en forme** (⇧⌘V, Ctrl+Maj+V) : le texte copié prend le style de l'endroit où on le colle.
+- **Zoom au clavier** : ⌘+ et ⌘- agrandissent et réduisent la page, ⌘0 revient à 100 % (Ctrl sous Windows et Linux).
+- **Raccourcis clavier** (menu Aide, ou ⌘/) : la liste de tous les raccourcis, écrite pour votre ordinateur.
+- **Fichiers récents plus clairs** : le dossier s'affiche sous le nom de chaque fichier, et **Vider la liste** les oublie (sans effacer les fichiers).
+- Corrigé au passage : sous Windows et Linux, le menu Affichage annonçait Ctrl+F pour le plein écran ; c'est **F11**. Et dans les autres langues, **Édition > Annuler** est bien traduit (« Undo » et non « Cancel » en anglais).
 - **Un fichier modifié ailleurs n'est plus écrasé** : si Word, Nextcloud ou un autre programme change le document ouvert, Text Machine s'arrête d'enregistrer et demande quel texte garder : le vôtre, celui du fichier, ou les deux sous des noms différents. Le texte écarté va dans l'historique des versions, rien n'est perdu.
 - **Reprendre où vous en étiez** : un document se rouvre sur le même onglet, avec le curseur et l'écran au même endroit. Si le dernier fichier est introuvable au lancement (déplacé, supprimé, disque débranché), Text Machine le dit et propose de le chercher.
 - **La fenêtre garde sa taille et sa place** d'un lancement à l'autre.

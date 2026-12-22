@@ -27,6 +27,7 @@ mod formats;
 mod guide;
 mod nettoyage;
 mod pdf;
+mod presse_papiers;
 mod sauvegardes;
 mod session;
 mod versions;
@@ -237,6 +238,15 @@ fn load_session(app: AppHandle) -> Session {
 fn forget_last_file(app: AppHandle) -> Result<(), String> {
     let mut s = session::load(&app);
     s.last_file = None;
+    session::store(&app, &s)
+}
+
+/// Fichier > Fichiers récents > Vider la liste (les fichiers restent, et le
+/// dernier document se rouvrira quand même).
+#[tauri::command]
+fn clear_recent(app: AppHandle) -> Result<(), String> {
+    let mut s = session::load(&app);
+    s.recent.clear();
     session::store(&app, &s)
 }
 
@@ -483,6 +493,8 @@ fn mac_menu(
                     &PredefinedMenuItem::cut(app, Some(l("cut", "Cut").as_str()))?,
                     &PredefinedMenuItem::copy(app, Some(l("copy", "Copy").as_str()))?,
                     &PredefinedMenuItem::paste(app, Some(l("paste", "Paste").as_str()))?,
+                    // Sans raccourci ici : l'éditeur s'occupe de ⇧⌘V.
+                    &MenuItem::with_id(app, "coller_texte", l("paste_plain", "Paste Without Formatting"), true, None::<&str>)?,
                     &PredefinedMenuItem::select_all(app, Some(l("select_all", "Select All").as_str()))?,
                 ],
             )?,
@@ -614,6 +626,9 @@ pub fn run() {
                         app.exit(0);
                     }
                 }
+                "coller_texte" => {
+                    let _ = app.emit("menu-paste-plain", ());
+                }
                 "a_propos" => {
                     let _ = app.emit("menu-about", ());
                 }
@@ -657,6 +672,9 @@ pub fn run() {
             paths_exist,
             load_session,
             forget_last_file,
+            clear_recent,
+            presse_papiers::presse_papiers,
+            presse_papiers::presse_papiers_image,
             save_draft,
             load_draft,
             open_guide,
