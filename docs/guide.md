@@ -23,7 +23,7 @@ Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **
 - Enregistrement automatique, en **Word (.docx)**, **LibreOffice (.odt)** ou **Markdown (.md)** ; export PDF et EPUB.
 - Une sauvegarde de sécurité par jour, et des mises à jour automatiques.
 
-Les raccourcis sont écrits pour Mac (⌘). Sur Windows et Linux, utilisez **Ctrl** à la place de ⌘ (Ctrl+S pour enregistrer, Ctrl+B pour le gras…).
+Les raccourcis sont écrits pour Mac (⌘). Sur Windows et Linux, utilisez **Ctrl** à la place de ⌘ (Ctrl+S pour enregistrer, Ctrl+B pour le gras…). La liste complète, écrite pour votre ordinateur, est dans **Aide > Raccourcis clavier** (⌘/).
 
 <!-- text-machine:onglet niveau=2 -->
 ## Écrire et mettre en forme
@@ -34,6 +34,7 @@ La barre d'outils, sous les menus, donne accès à l'essentiel : annuler et rét
 
 ## Les menus
 
+- **Édition** : couper (⌘X), copier (⌘C), coller (⌘V), et **Coller sans mise en forme** (⇧⌘V) : le texte copié sur une page web ou dans un autre document prend le style de l'endroit où vous le collez.
 - **Format > Texte** : barré, exposant, indice, et MAJUSCULES / minuscules / Majuscule À Chaque Mot.
 - **Format > Aligner et mettre en retrait**, **Interligne**, **Listes** (puces, numéros, cases à cocher), **Citation**.
 - **Format > Effacer la mise en forme** enlève tout ce qui a été ajouté à la main (gras, police, taille, couleur, surlignage, alignement, interligne, retrait) ainsi que les styles de caractère et vos propres styles de paragraphe : le texte reprend son style (« Texte normal » le plus souvent). Les titres restent des titres ; les liens, commentaires, notes de travail et suggestions sont gardés.
@@ -280,7 +281,7 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Pages ou défilement continu
 
-**Affichage > Mode page** montre le document en feuilles (A4 ou Lettre US, marges, orientation : **Fichier > Mise en page…**). **Sans pagination** donne un défilement continu, plus confortable pour écrire. En mode page, un paragraphe ou une liste trop longs pour finir leur page continuent sur la suivante, comme dans Word ; un titre ne reste jamais seul en bas d'une page, ni une ligne seule d'un paragraphe. Un tableau continue sur la page suivante entre deux de ses lignes (sa ligne d'en-tête, réglée par Format > Tableau > Première ligne en en-tête, se répète alors en haut de chaque nouvelle page), un bloc de code entre deux lignes de code, et une image plus haute qu'une page est réduite pour y tenir (aussi dans le PDF). Le zoom se règle dans la barre d'outils ou **Affichage > Zoom**.
+**Affichage > Mode page** montre le document en feuilles (A4 ou Lettre US, marges, orientation : **Fichier > Mise en page…**). **Sans pagination** donne un défilement continu, plus confortable pour écrire. En mode page, un paragraphe ou une liste trop longs pour finir leur page continuent sur la suivante, comme dans Word ; un titre ne reste jamais seul en bas d'une page, ni une ligne seule d'un paragraphe. Un tableau continue sur la page suivante entre deux de ses lignes (sa ligne d'en-tête, réglée par Format > Tableau > Première ligne en en-tête, se répète alors en haut de chaque nouvelle page), un bloc de code entre deux lignes de code, et une image plus haute qu'une page est réduite pour y tenir (aussi dans le PDF). Le zoom se règle dans la barre d'outils, par **Affichage > Zoom**, ou au clavier : ⌘+ pour agrandir, ⌘- pour réduire, ⌘0 pour revenir à 100 %.
 
 ## Mode sombre
 
@@ -300,7 +301,7 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Enregistrement automatique
 
-Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon** et rouvert au lancement suivant ; au lancement, l'application rouvre le dernier document, sur le même onglet et au même endroit. S'il est introuvable (déplacé, renommé, disque débranché), Text Machine le dit et propose de le chercher. **Fichier > Fichiers récents** liste les derniers ouverts. **Fichier > Fermer** (⌘W) referme le document (enregistré) et laisse une page vide ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
+Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon** et rouvert au lancement suivant ; au lancement, l'application rouvre le dernier document, sur le même onglet et au même endroit. S'il est introuvable (déplacé, renommé, disque débranché), Text Machine le dit et propose de le chercher. **Fichier > Fichiers récents** liste les derniers ouverts, avec leur dossier ; **Vider la liste** les oublie, sans effacer les fichiers. **Fichier > Fermer** (⌘W) referme le document (enregistré) et laisse une page vide ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
 
 ## Fichier modifié par un autre programme
 

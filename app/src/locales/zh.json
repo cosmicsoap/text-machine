@@ -777,5 +777,21 @@
   "Décider plus tard": "稍后决定",
   "Un traitement de texte qui reste sur votre ordinateur : sans compte et sans envoyer vos documents en ligne.": "留在您电脑上的文字处理软件：无需账号，也不会把文档发送到网上。",
   "Licences des logiciels inclus": "所含软件的许可证",
-  "Page du projet": "项目页面"
+  "Page du projet": "项目页面",
+  "Coller sans mise en forme": "粘贴为纯文本",
+  "Vider la liste": "清空列表",
+  "Zoom avant": "放大",
+  "Zoom arrière": "缩小",
+  "Taille réelle": "实际大小",
+  "Raccourcis clavier": "键盘快捷键",
+  "Impossible de coller : {0}": "无法粘贴：{0}",
+  "Titres 1 à 5": "标题 1 至 5",
+  "Titre du document": "文档标题",
+  "Agrandir le texte": "增大文字",
+  "Réduire le texte": "减小文字",
+  "Suivre un lien": "打开链接",
+  "clic": "点击",
+  "Revenir après un lien": "从链接返回",
+  "Refaire le chemin": "再次前进",
+  "Autres": "其他"
 }

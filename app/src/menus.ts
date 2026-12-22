@@ -13,6 +13,9 @@ export interface MenuItem {
   disabled?: boolean;
   submenu?: MenuItem[];
   separator?: true;
+  /** Précision en gris sous le libellé (dossier d'un fichier), et bulle d'aide. */
+  detail?: string;
+  title?: string;
   /** Mise en forme du libellé (aperçu d'un style). */
   labelStyle?: string;
 }
@@ -51,6 +54,13 @@ function render(items: MenuItem[]): HTMLElement {
     label.className = "label";
     label.textContent = item.label ?? "";
     if (item.labelStyle) label.setAttribute("style", item.labelStyle);
+    if (item.title) row.title = item.title;
+    if (item.detail) {
+      const detail = document.createElement("small");
+      detail.className = "detail";
+      detail.textContent = item.detail;
+      label.append(detail);
+    }
     const right = document.createElement("span");
     right.className = "shortcut";
     right.textContent = item.submenu ? "›" : item.shortcut ? shortcutLabel(item.shortcut) : "";

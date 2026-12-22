@@ -788,5 +788,21 @@
   "Décider plus tard": "Später entscheiden",
   "Un traitement de texte qui reste sur votre ordinateur : sans compte et sans envoyer vos documents en ligne.": "Eine Textverarbeitung, die auf Ihrem Computer bleibt: ohne Konto und ohne Ihre Dokumente ins Internet zu senden.",
   "Licences des logiciels inclus": "Lizenzen der enthaltenen Software",
-  "Page du projet": "Projektseite"
+  "Page du projet": "Projektseite",
+  "Coller sans mise en forme": "Ohne Formatierung einfügen",
+  "Vider la liste": "Liste leeren",
+  "Zoom avant": "Vergrößern",
+  "Zoom arrière": "Verkleinern",
+  "Taille réelle": "Originalgröße",
+  "Raccourcis clavier": "Tastenkürzel",
+  "Impossible de coller : {0}": "Einfügen nicht möglich: {0}",
+  "Titres 1 à 5": "Überschriften 1 bis 5",
+  "Titre du document": "Dokumenttitel",
+  "Agrandir le texte": "Text vergrößern",
+  "Réduire le texte": "Text verkleinern",
+  "Suivre un lien": "Einem Link folgen",
+  "clic": "Klick",
+  "Revenir après un lien": "Nach einem Link zurück",
+  "Refaire le chemin": "Wieder vorwärts",
+  "Autres": "Weitere"
 }

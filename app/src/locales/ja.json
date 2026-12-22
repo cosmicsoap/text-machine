@@ -777,5 +777,21 @@
   "Décider plus tard": "後で決める",
   "Un traitement de texte qui reste sur votre ordinateur : sans compte et sans envoyer vos documents en ligne.": "あなたのコンピューターの中だけで動くワープロです。アカウントは不要で、文書がオンラインに送られることもありません。",
   "Licences des logiciels inclus": "含まれるソフトウェアのライセンス",
-  "Page du projet": "プロジェクトのページ"
+  "Page du projet": "プロジェクトのページ",
+  "Coller sans mise en forme": "書式なしで貼り付け",
+  "Vider la liste": "リストを消去",
+  "Zoom avant": "拡大",
+  "Zoom arrière": "縮小",
+  "Taille réelle": "実際のサイズ",
+  "Raccourcis clavier": "キーボードショートカット",
+  "Impossible de coller : {0}": "貼り付けできません：{0}",
+  "Titres 1 à 5": "見出し 1～5",
+  "Titre du document": "文書のタイトル",
+  "Agrandir le texte": "文字を大きく",
+  "Réduire le texte": "文字を小さく",
+  "Suivre un lien": "リンクを開く",
+  "clic": "クリック",
+  "Revenir après un lien": "リンク先から戻る",
+  "Refaire le chemin": "もう一度進む",
+  "Autres": "その他"
 }

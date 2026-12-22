@@ -1,6 +1,7 @@
 // Test des finitions autour des fichiers : un fichier modifié par un autre
 // programme n'est jamais écrasé en silence, on retrouve l'endroit où l'on
-// était, et la fenêtre « À propos » s'ouvre.
+// était, la fenêtre « À propos » s'ouvre, et les menus Édition, Zoom,
+// Raccourcis et Fichiers récents font ce qu'ils disent.
 //
 // Tauri est remplacé par un faux « disque » en mémoire (window.__disk).
 //
@@ -57,12 +58,19 @@ function fakeTauri() {
         case "load_session":
           return disk.missing
             ? { recent: [], lastFile: null, missingFile: disk.missing, defaultStyles: null }
-            : { recent: ["/tmp/doc.docx"], lastFile: "/tmp/doc.docx", defaultStyles: null };
+            : { recent: disk.recent ?? ["/tmp/doc.docx", "/Users/lea/Documents/Roman/Chapitre.docx"], lastFile: "/tmp/doc.docx", defaultStyles: null };
         case "open_document":
           if (!args.aside) disk.changed = false;
           return structuredClone(disk.file);
         case "open_guide":
           return { tabs: [{ title: "Présentation", document: { type: "doc", content: [text("Bonjour")] }, children: [{ title: "Licences", document: { type: "doc", content: [text("Texte des licences")] } }] }], page: {} };
+        case "clear_recent": disk.recent = []; return null;
+        case "presse_papiers": return disk.clipboard;
+        case "presse_papiers_image": {
+          const bytes = new Uint8Array(12);
+          bytes.set([1, 0, 0, 0, 1, 0, 0, 0, 255, 0, 0, 255]);
+          return bytes.buffer;
+        }
         case "file_changed": return disk.changed;
         case "save_document":
           if (disk.changed && !args.force) throw "TM_FICHIER_MODIFIE_AILLEURS";
@@ -217,9 +225,65 @@ async function missingAndAbout() {
   await s.context.close();
 }
 
+async function menus() {
+  const { context, page, type } = await start();
+  const clip = (value) => page.evaluate((v) => (window.__disk.clipboard = v), value);
+  const html = () => page.$eval(".ProseMirror", (e) => e.innerHTML);
+  const menu = async (name, item) => {
+    await page.click(`#menubar >> text="${name}"`);
+    if (item) await page.click(`.menu.popup > .menu-item:has(.label:text-is("${item}"))`);
+    await page.waitForTimeout(150);
+  };
+  await type(" ");
+  await clip({ texte: "gras", html: "<b>gras</b>" });
+  await menu("Édition", "Coller");
+  check("Coller garde la mise en forme", /<strong>gras<\/strong>/.test(await html()));
+  await clip({ texte: "simple", html: "<b>simple</b>" });
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Control+Shift+V");
+  await page.waitForTimeout(200);
+  check("Coller sans mise en forme", (await html()).includes("simple") && !/<strong>[^<]*simple/.test(await html()));
+  await page.keyboard.press("Shift+Home");
+  await menu("Édition", "Couper");
+  check("Couper enlève la sélection", !(await html()).includes("simple"));
+  await clip({ texte: null, html: null });
+  await menu("Édition", "Coller");
+  await page.waitForTimeout(300);
+  check("Coller une image", (await html()).includes("data:image/png"));
+
+  const zoom = () => page.$eval("#zoom", (z) => z.value);
+  await page.keyboard.press("Control+=");
+  check("Ctrl et + agrandit", (await zoom()) === "1.25");
+  await page.keyboard.press("Control+-");
+  await page.keyboard.press("Control+-");
+  check("Ctrl et - réduit", (await zoom()) === "0.9");
+  await page.keyboard.press("Control+0");
+  check("Ctrl et 0 revient à 100 %", (await zoom()) === "1");
+
+  await page.keyboard.press("Control+/");
+  const list = await page.textContent("#shortcuts-list");
+  check("Raccourcis : la liste vient des menus", ["Gras", "Ctrl+B", "Coller sans mise en forme", "Ctrl+Maj+V", "Titres 1 à 5"].every((s) => list.includes(s)), list.slice(0, 200));
+  if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/raccourcis.png` });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(100);
+  await page.keyboard.type("SUITE");
+  check("Raccourcis fermés : on peut continuer à écrire", (await page.textContent(".ProseMirror")).includes("SUITE"));
+
+  await menu("Fichier");
+  await page.hover('.menu.popup .menu-item:has(.label:text-is("Fichiers récents"))');
+  const recent = page.locator('.has-sub:has(> .menu-item .label:text-is("Fichiers récents")) .submenu');
+  check("Fichiers récents : le dossier est affiché", (await recent.textContent()).includes("~/Documents/Roman"));
+  if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/recents.png` });
+  await recent.locator('text="Vider la liste"').click();
+  await page.waitForTimeout(150);
+  await menu("Fichier");
+  check("Fichiers récents : la liste se vide", (await page.textContent(".menu.popup")).includes("Aucun fichier récent"));
+  await context.close();
+}
+
 try {
   // Chaque essai a sa propre fenêtre : ils tournent en même temps.
-  await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout()]);
+  await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout(), menus()]);
 } finally {
   await browser.close();
   await server.close();

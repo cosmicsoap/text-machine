@@ -788,5 +788,21 @@
   "Décider plus tard": "Decide later",
   "Un traitement de texte qui reste sur votre ordinateur : sans compte et sans envoyer vos documents en ligne.": "A word processor that stays on your computer: no account, and your documents are never sent online.",
   "Licences des logiciels inclus": "Licenses of included software",
-  "Page du projet": "Project page"
+  "Page du projet": "Project page",
+  "Coller sans mise en forme": "Paste without formatting",
+  "Vider la liste": "Clear the list",
+  "Zoom avant": "Zoom in",
+  "Zoom arrière": "Zoom out",
+  "Taille réelle": "Actual size",
+  "Raccourcis clavier": "Keyboard shortcuts",
+  "Impossible de coller : {0}": "Can't paste: {0}",
+  "Titres 1 à 5": "Headings 1 to 5",
+  "Titre du document": "Document title",
+  "Agrandir le texte": "Make text bigger",
+  "Réduire le texte": "Make text smaller",
+  "Suivre un lien": "Follow a link",
+  "clic": "click",
+  "Revenir après un lien": "Go back after a link",
+  "Refaire le chemin": "Go forward again",
+  "Autres": "Other"
 }

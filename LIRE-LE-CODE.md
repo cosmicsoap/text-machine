@@ -112,6 +112,8 @@ text-machine/
 │   │   ├── wiki.ts           Dossier wiki : liste des pages Markdown, ⌘P
 │   │   ├── grammar.ts        Correcteur Grammalecte : soulignements, bulle, installation
 │   │   ├── find-all.ts       Rechercher et remplacer dans tous les onglets
+│   │   ├── clipboard.ts      Couper, copier, coller depuis le menu Édition
+│   │   ├── shortcuts.ts      Aide > Raccourcis clavier, faite à partir des menus
 │   │   ├── places.ts         Reprendre chaque document au même endroit
 │   │   ├── backups.ts        Fenêtre des sauvegardes de sécurité (Fichier > Sauvegardes…)
 │   │   ├── uninstall.ts      Fenêtre « Préparer la désinstallation » (Aide)
@@ -132,6 +134,7 @@ text-machine/
 │           ├── wiki.rs       Dossier wiki : liste les pages Markdown, crée une page
 │           ├── session.rs    Fichiers récents, dernier fichier, brouillon
 │           ├── versions.rs   Versions enregistrées (Fichier > Versions)
+│           ├── presse_papiers.rs Lire ce qui a été copié (Édition > Coller)
 │           ├── empreinte.rs  Voir si un autre programme a modifié le fichier
 │           ├── sauvegardes.rs Sauvegardes de sécurité : une copie du fichier par jour
 │           ├── nettoyage.rs  Efface réglages et modules avant de désinstaller
