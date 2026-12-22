@@ -197,6 +197,8 @@ struct Writer<'a> {
     /// Hauteur du texte d'une page (sans les marges), en points : une
     /// image plus haute est réduite pour tenir sur une page.
     body_height_pt: f64,
+    /// Ce qu'il faut ajouter au compteur de pages (« + 4 »), vide d'ordinaire.
+    page_shift: String,
 }
 
 impl<'a> Writer<'a> {
@@ -208,6 +210,7 @@ impl<'a> Writer<'a> {
             toc: Vec::new(),
             toc_offset: 0,
             heading_count: 0,
+            page_shift: String::new(),
             anchors: Vec::new(),
             body_height_pt: f64::INFINITY,
         }
@@ -287,6 +290,13 @@ impl<'a> Writer<'a> {
             "#set footnote(numbering: n => super(typographic: false, size: 0.7em, baseline: -0.4em, str(n)))"
         );
 
+        // Décalage si la première page ne porte pas le numéro 1.
+        self.page_shift = match page.first_page_number {
+            1 => String::new(),
+            n => format!(" + {}", n as i64 - 1).replace("+ -", "- "),
+        };
+        let shift = &self.page_shift;
+
         // En-tête et pied de page : centrés dans la marge, en 10 points gris.
         let lines = |text: &str, number: bool| -> Option<String> {
             let mut items: Vec<String> = Vec::new();
@@ -294,7 +304,7 @@ impl<'a> Writer<'a> {
                 items.extend(text.split('\n').map(|l| format!("[{}]", text_or_space(l))));
             }
             if number {
-                items.push("[#counter(page).display()]".into());
+                items.push(format!("[#(counter(page).get().first(){shift})]"));
             }
             (!items.is_empty()).then(|| format!("stack(spacing: 1.5pt, {})", items.join(", ")))
         };
@@ -892,8 +902,9 @@ impl<'a> Writer<'a> {
                 concat!(
                     "#block(above: 1.5pt, below: 1.5pt, inset: (left: {pad}))[#link(<tm-h-{n}>)[#text(fill: {link})[#{text}]]",
                     "#box(width: 1fr, inset: (x: 4pt), repeat(gap: 2pt)[#text(fill: {dots})[.]])",
-                    "#context text(fill: {ink}, str(counter(page).at(<tm-h-{n}>).first()))]"
+                    "#context text(fill: {ink}, str(counter(page).at(<tm-h-{n}>).first(){shift}))]"
                 ),
+                shift = self.page_shift,
                 pad = pad,
                 n = n,
                 link = color(LINK),

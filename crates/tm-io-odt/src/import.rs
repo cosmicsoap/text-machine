@@ -14,7 +14,7 @@ use roxmltree::{Document as Xml, Node};
 use tm_model::{
     postits, Block, BlockStyle, CellAttrs, ChangeAttrs, CharStyleAttrs, CommentAttrs, CommentReply,
     CustomStyle, Document, FootnoteAttrs, HeadingAttrs, HighlightAttrs, ImageAttrs, Inline,
-    LinkAttrs, Margins, Mark, OrderedListAttrs, PageSetup, PageSize, ParagraphStyle, StyleKind,
+    LinkAttrs, Margins, Mark, OrderedListAttrs, PageSetup, ParagraphStyle, StyleKind,
     StyleSheet, TabTitleAttrs, TaskItemAttrs, TextStyleAttrs, MAX_TAB_LEVEL,
 };
 
@@ -72,13 +72,16 @@ pub fn import(bytes: &[u8]) -> Result<Imported, OdtError> {
 
     let mut reader = Reader::new(styles_xml.as_ref(), &content_xml);
     reader.pictures = pictures;
-    let page = reader.page_setup(styles_xml.as_ref());
+    let mut page = reader.page_setup(styles_xml.as_ref());
     let (w, _) = page.dimensions_mm();
     reader.content_cm = ((w - page.margins.left - page.margins.right) / 10.0).max(5.0);
     let body = content_xml
         .descendants()
         .find(|n| n.has_tag_name((OFFICE, "text")))
         .ok_or_else(|| odt_err("pas de texte"))?;
+    if let Some(first) = reader.first_page_number(body) {
+        page.first_page_number = first;
+    }
     reader.read_changes(body);
     let mut out = Vec::new();
     reader.blocks(body, &mut out, &Ctx::default());
@@ -1003,6 +1006,19 @@ impl Reader {
         Block::Table { content: out_rows }
     }
 
+    /// Numéro de la première page : LibreOffice le range dans le style du
+    /// premier paragraphe.
+    fn first_page_number(&self, body: Node) -> Option<u32> {
+        // Le texte supprimé en suggestion est rangé avant le document.
+        let first = body
+            .children()
+            .filter(|n| !n.has_tag_name((TEXT, "tracked-changes")))
+            .flat_map(|n| n.descendants())
+            .find(|n| n.has_tag_name((TEXT, "p")) || n.has_tag_name((TEXT, "h")))?;
+        let number = self.style_prop(first.attribute((TEXT, "style-name"))?, true, "style:page-number")?;
+        number.parse::<u32>().ok().map(|n| n.min(9999))
+    }
+
     fn page_setup(&self, styles: Option<&Xml>) -> PageSetup {
         let mut page = PageSetup::default();
         let Some(doc) = styles else { return page };
@@ -1020,11 +1036,7 @@ impl Reader {
         let mm = |v: Option<&str>| v.and_then(length_cm).map(|cm| (cm * 100.0).round() / 10.0);
         if let Some(props) = layout.and_then(|l| l.children().find(|c| c.has_tag_name((STYLE, "page-layout-properties")))) {
             if let (Some(w), Some(h)) = (mm(props.attribute((FO, "page-width"))), mm(props.attribute((FO, "page-height")))) {
-                page.landscape = w > h;
-                let (short, long) = (w.min(h), w.max(h));
-                let letter = (short - 215.9).abs() + (long - 279.4).abs();
-                let a4 = (short - 210.0).abs() + (long - 297.0).abs();
-                page.size = if letter < a4 { PageSize::Letter } else { PageSize::A4 };
+                page.set_dimensions_mm(w, h);
             }
             let d = Margins::default();
             page.margins = Margins {

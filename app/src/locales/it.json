@@ -804,5 +804,20 @@
   "clic": "clic",
   "Revenir après un lien": "Torna indietro dopo un link",
   "Refaire le chemin": "Vai di nuovo avanti",
-  "Autres": "Altro"
+  "Autres": "Altro",
+  "A5 (14,8 × 21 cm)": "A5 (14,8 × 21 cm)",
+  "Livre de poche (11 × 18 cm)": "Libro tascabile (11 × 18 cm)",
+  "Livre moyen (14 × 21,6 cm)": "Libro medio (14 × 21,6 cm)",
+  "Grand livre (15,2 × 22,9 cm)": "Libro grande (15,2 × 22,9 cm)",
+  "Personnalisé…": "Personalizzato…",
+  "Taille de la page (cm)": "Dimensioni della pagina (cm)",
+  "Largeur": "Larghezza",
+  "Hauteur": "Altezza",
+  "Numéro de la première page": "Numero della prima pagina",
+  "Guillemets et tirets automatiques": "Virgolette e trattini automatici",
+  "Remplacer pendant la frappe": "Sostituisci durante la digitazione",
+  "Guillemets « français »": "Virgolette « francesi »",
+  "Guillemets “anglais”": "Virgolette “inglesi”",
+  "Guillemets „allemands“": "Virgolette „tedesche“",
+  "Guillemets «sans espaces»": "Virgolette «senza spazi»"
 }

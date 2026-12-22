@@ -48,6 +48,8 @@ import {
   Pagination,
   SCREEN_GAP_PX,
   mmToPx,
+  clampSide,
+  pageSizeMm,
   pageSizePx,
   refreshPagination,
   flushPagination,
@@ -61,6 +63,7 @@ import { openShortcuts } from "./shortcuts";
 import { collectNotes } from "./extensions/footnote";
 import { refreshTocs } from "./extensions/toc";
 import { isBoardDoc } from "./extensions/postits";
+import { QUOTE_STYLES, Typography, defaultQuotes, type QuoteStyle } from "./extensions/typography";
 import { Suggestions, changeAt, listChanges } from "./extensions/suggestions";
 import { NotesView } from "./notes";
 import { CommentsView } from "./comments";
@@ -225,6 +228,10 @@ for (const el of document.querySelectorAll<HTMLElement>("[data-icon]")) {
 
 /** Mode suggestion : les modifications sont proposées, pas appliquées. */
 let suggesting = false;
+/** Typographie automatique (Outils > Guillemets et tirets automatiques). */
+let typographyOn = prefs.get("typography", "1") === "1";
+const savedQuotes = prefs.get("quotes", "");
+let quoteStyle: QuoteStyle = savedQuotes in QUOTE_STYLES ? (savedQuotes as QuoteStyle) : defaultQuotes(LANG);
 /** Nom affiché sur les suggestions. */
 let authorName = prefs.get("author", t("Moi"));
 /** Niveau de révision des nouvelles suggestions (couleurs, comme Scrivener). */
@@ -247,7 +254,7 @@ function pageOf(ed: Editor, pos: number): number | null {
   const paperRect = paper.getBoundingClientRect();
   const scale = paperRect.width > 0 ? paperRect.width / width : 1;
   const top = (dom.getBoundingClientRect().top - paperRect.top) / scale;
-  return Math.max(1, Math.floor(top / (height + SCREEN_GAP_PX)) + 1);
+  return Math.max(0, Math.floor(top / (height + SCREEN_GAP_PX))) + (pageSetup.firstPageNumber ?? 1);
 }
 
 // L'éditeur TipTap lui-même : la zone où l'on écrit. Il reçoit la liste de
@@ -262,6 +269,8 @@ const editor = new Editor({
     ...documentExtensions({ pageOf }),
     Suggestions.configure({ isOn: () => suggesting, author: () => authorName, level: () => revisionLevel }),
     CommentFocus,
+    // Guillemets, apostrophes et tirets pendant la frappe (Outils).
+    Typography.configure({ isOn: () => typographyOn, quotes: () => quoteStyle }),
     LinkCheck.configure({ isBroken: (href) => links?.isBroken(href) ?? false }),
     FocusParagraph.configure({ isOn: () => !!focusMode?.on && focusMode.paragraph }),
     // Correcteur Grammalecte, s'il est installé (grammar.ts).
@@ -2886,6 +2895,36 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
           : [{ label: t("Installer le correcteur…"), action: () => void grammar?.openDialog() }],
       },
       {
+        label: t("Guillemets et tirets automatiques"),
+        submenu: [
+          {
+            label: t("Remplacer pendant la frappe"),
+            checked: typographyOn,
+            action: () => {
+              typographyOn = !typographyOn;
+              prefs.set("typography", typographyOn ? "1" : "0");
+            },
+          },
+          SEP,
+          ...(
+            [
+              ["french", t("Guillemets « français »")],
+              ["english", t("Guillemets “anglais”")],
+              ["german", t("Guillemets „allemands“")],
+              ["tight", t("Guillemets «sans espaces»")],
+            ] as [QuoteStyle, string][]
+          ).map(([style, label]) => ({
+            label,
+            checked: quoteStyle === style,
+            disabled: !typographyOn,
+            action: () => {
+              quoteStyle = style;
+              prefs.set("quotes", style);
+            },
+          })),
+        ],
+      },
+      {
         label: t("Sons de machine à écrire"),
         submenu: [
           { label: t("Activer les sons"), checked: soundsEnabled(), action: () => setSoundsEnabled(!soundsEnabled()) },
@@ -3065,8 +3104,42 @@ const pageForm = pageDialog.querySelector("form")!;
 const field = (name: string) => pageForm.elements.namedItem(name) as HTMLInputElement;
 const SIDES = ["top", "bottom", "left", "right"] as const;
 
+/** Marges proposées pour chaque format (cm) : plus petites pour un livre. */
+const usualMargin = (size: string) => (size === "Pocket" ? "1.5" : ["A5", "Digest", "Trade"].includes(size) ? "2" : "2.54");
+let sizeBefore = "";
+
+/** Montre la largeur et la hauteur (format personnalisé) ou l'orientation. */
+function showPageSizeFields() {
+  const custom = field("size").value === "Custom";
+  $("#page-custom").hidden = !custom;
+  $("#page-orientation").hidden = custom;
+}
+
+field("size").addEventListener("change", () => {
+  const size = field("size").value;
+  // Marges jamais touchées : elles suivent le format. Sinon on les garde.
+  if (size !== "Custom" && SIDES.every((s) => field(s).value === usualMargin(sizeBefore))) {
+    for (const side of SIDES) field(side).value = usualMargin(size);
+  }
+  if (size !== "Custom") sizeBefore = size;
+  showPageSizeFields();
+});
+
+/** Un nombre écrit avec une virgule ou un point, ou `fallback`. */
+function numberIn(name: string, fallback: number) {
+  const value = parseFloat(field(name).value.replace(",", "."));
+  return Number.isFinite(value) ? value : fallback;
+}
+
 function openPageDialog() {
   field("size").value = pageSetup.size;
+  sizeBefore = pageSetup.size;
+  // Taille de la page actuelle, comme point de départ du format personnalisé.
+  const mm = pageSizeMm(pageSetup);
+  field("customWidth").value = String(+(mm.width / 10).toFixed(2));
+  field("customHeight").value = String(+(mm.height / 10).toFixed(2));
+  field("firstPageNumber").value = String(pageSetup.firstPageNumber);
+  showPageSizeFields();
   for (const radio of pageForm.querySelectorAll<HTMLInputElement>('[name="orientation"]')) {
     radio.checked = radio.value === (pageSetup.landscape ? "landscape" : "portrait");
   }
@@ -3085,17 +3158,37 @@ function openPageDialog() {
 pageDialog.addEventListener("close", () => {
   setTimeout(() => editor.commands.focus());
   if (pageDialog.returnValue !== "ok") return;
-  const cm = (side: (typeof SIDES)[number]) => {
-    const value = parseFloat(field(side).value.replace(",", "."));
-    // Marges entre 0 et 10 cm ; une case vide ou illisible garde l'ancienne valeur.
-    return Number.isFinite(value) ? Math.min(100, Math.max(0, value * 10)) : pageSetup.margins[side];
+  const size = field("size").value as PageSetup["size"];
+  // Format personnalisé : le petit côté d'abord, et « paysage » si la page
+  // est plus large que haute, comme pour les autres formats.
+  const now = pageSizeMm(pageSetup);
+  const width = clampSide(numberIn("customWidth", now.width / 10) * 10);
+  const height = clampSide(numberIn("customHeight", now.height / 10) * 10);
+  const custom = size === "Custom";
+  const format = {
+    size,
+    customWidth: custom ? Math.min(width, height) : pageSetup.customWidth,
+    customHeight: custom ? Math.max(width, height) : pageSetup.customHeight,
+    landscape: custom
+      ? width > height
+      : pageForm.querySelector<HTMLInputElement>('[name="orientation"]:checked')?.value === "landscape",
   };
+  // Marges entre 0 et 10 cm (une case vide garde l'ancienne valeur), en
+  // laissant toujours au moins 3 cm au texte.
+  const page = pageSizeMm(format);
+  const pair = (a: (typeof SIDES)[number], b: (typeof SIDES)[number], side: number) => {
+    const read = (s: (typeof SIDES)[number]) => Math.min(100, Math.max(0, numberIn(s, pageSetup.margins[s] / 10) * 10));
+    const [x, y] = [read(a), read(b)];
+    const shrink = Math.min(1, (side - 30) / (x + y || 1));
+    return shrink === 1 ? [x, y] : [x, y].map((m) => Math.floor(m * shrink * 10) / 10);
+  };
+  const [top, bottom] = pair("top", "bottom", page.height);
+  const [left, right] = pair("left", "right", page.width);
   setPageSetup({
-    size: field("size").value as PageSetup["size"],
-    landscape:
-      pageForm.querySelector<HTMLInputElement>('[name="orientation"]:checked')?.value === "landscape",
-    margins: { top: cm("top"), bottom: cm("bottom"), left: cm("left"), right: cm("right") },
+    ...format,
+    margins: { top, bottom, left, right },
     pageNumbers: field("pageNumbers").checked,
+    firstPageNumber: Math.min(9999, Math.max(0, Math.round(numberIn("firstPageNumber", pageSetup.firstPageNumber)))),
     header: field("header").value.replace(/\s+$/, ""),
     footer: field("footer").value.replace(/\s+$/, ""),
     differentFirstPage: field("differentFirstPage").checked,

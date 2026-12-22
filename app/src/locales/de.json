@@ -804,5 +804,20 @@
   "clic": "Klick",
   "Revenir après un lien": "Nach einem Link zurück",
   "Refaire le chemin": "Wieder vorwärts",
-  "Autres": "Weitere"
+  "Autres": "Weitere",
+  "A5 (14,8 × 21 cm)": "A5 (14,8 × 21 cm)",
+  "Livre de poche (11 × 18 cm)": "Taschenbuch (11 × 18 cm)",
+  "Livre moyen (14 × 21,6 cm)": "Mittleres Buch (14 × 21,6 cm)",
+  "Grand livre (15,2 × 22,9 cm)": "Großes Buch (15,2 × 22,9 cm)",
+  "Personnalisé…": "Benutzerdefiniert…",
+  "Taille de la page (cm)": "Seitengröße (cm)",
+  "Largeur": "Breite",
+  "Hauteur": "Höhe",
+  "Numéro de la première page": "Nummer der ersten Seite",
+  "Guillemets et tirets automatiques": "Automatische Anführungszeichen und Striche",
+  "Remplacer pendant la frappe": "Beim Tippen ersetzen",
+  "Guillemets « français »": "« Französische » Anführungszeichen",
+  "Guillemets “anglais”": "“Englische” Anführungszeichen",
+  "Guillemets „allemands“": "„Deutsche“ Anführungszeichen",
+  "Guillemets «sans espaces»": "Anführungszeichen «ohne Leerzeichen»"
 }

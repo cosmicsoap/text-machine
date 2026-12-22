@@ -70,6 +70,19 @@ Dans le PDF et dans Word, les liens vers un onglet ou un titre restent cliquable
 
 Dans un document à plusieurs onglets, cochez **Tous les onglets** : une liste montre les résultats de chaque onglet, avec un peu de texte autour. Un clic sur un résultat ouvre son onglet à cet endroit. Si **Remplacer par** est rempli, chaque ligne montre le changement (l'ancien texte barré en rouge, le nouveau en vert) : décochez ceux à laisser tels quels, puis **Remplacer tout** (ou **Remplacer les cochés**). Chaque onglet garde son historique : ⌘Z dans un onglet y annule le remplacement.
 
+## Guillemets et tirets automatiques
+
+Pendant la frappe, Text Machine écrit les bons signes à votre place :
+
+- `"bonjour"` devient « bonjour », avec les espaces insécables : un guillemet ne se retrouve jamais seul en début ou en fin de ligne.
+- `l'ami` devient l’ami, avec une vraie apostrophe.
+- Deux traits d'union (`--`) font un tiret moyen (–), trois font un tiret long (—). Au début d'un paragraphe, deux suffisent pour le tiret long des dialogues.
+- Trois points font de vrais points de suspension (…).
+
+Un remplacement ne vous convient pas ? **Retour arrière** juste après (ou ⌘Z) rend le signe tel que vous l'avez tapé. Rien ne change dans le code, ni dans un texte collé ou dicté. **Outils > Guillemets et tirets automatiques** éteint le remplacement, ou choisit d'autres guillemets : “anglais”, „allemands“ ou «sans espaces».
+
+La recherche (⌘F) trouve les deux écritures : `l'ami` trouve aussi l’ami.
+
 ## Correcteur orthographique
 
 Le correcteur de l'ordinateur souligne les fautes d'orthographe. Il s'active ou se désactive dans **Outils > Correcteur du système** (ou avec le bouton ABC de la barre d'outils).
@@ -272,7 +285,7 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## En-tête et pied de page
 
-**Insertion > En-tête** ou **Pied de page** : le même texte en haut ou en bas de chaque page, à écrire directement dans la marge. Le numéro de page vient sous le pied de page. Dans **Fichier > Mise en page…**, l'option « Rien sur la première page » laisse une page de titre propre.
+**Insertion > En-tête** ou **Pied de page** : le même texte en haut ou en bas de chaque page, à écrire directement dans la marge. Le numéro de page vient sous le pied de page. Dans **Fichier > Mise en page…**, l'option « Rien sur la première page » laisse une page de titre propre, et **Numéro de la première page** fait commencer la numérotation où vous voulez (par exemple à 25, si ce fichier est la suite d'un autre, ou à 0 pour que la page qui suit la page de titre porte le numéro 1). La table des matières, le PDF et les fichiers Word et LibreOffice suivent.
 
 [^1]: Voici une note de bas de page. Cliquez dessus pour la modifier.
 
@@ -281,7 +294,7 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Pages ou défilement continu
 
-**Affichage > Mode page** montre le document en feuilles (A4 ou Lettre US, marges, orientation : **Fichier > Mise en page…**). **Sans pagination** donne un défilement continu, plus confortable pour écrire. En mode page, un paragraphe ou une liste trop longs pour finir leur page continuent sur la suivante, comme dans Word ; un titre ne reste jamais seul en bas d'une page, ni une ligne seule d'un paragraphe. Un tableau continue sur la page suivante entre deux de ses lignes (sa ligne d'en-tête, réglée par Format > Tableau > Première ligne en en-tête, se répète alors en haut de chaque nouvelle page), un bloc de code entre deux lignes de code, et une image plus haute qu'une page est réduite pour y tenir (aussi dans le PDF). Le zoom se règle dans la barre d'outils, par **Affichage > Zoom**, ou au clavier : ⌘+ pour agrandir, ⌘- pour réduire, ⌘0 pour revenir à 100 %.
+**Affichage > Mode page** montre le document en feuilles. **Fichier > Mise en page…** règle le format (A4, Lettre US, A5, livre de poche, livre moyen, grand livre, ou **Personnalisé** avec la largeur et la hauteur de votre choix), l'orientation et les marges. En passant à un format de livre, les marges deviennent plus petites si vous n'y aviez pas touché. **Sans pagination** donne un défilement continu, plus confortable pour écrire. En mode page, un paragraphe ou une liste trop longs pour finir leur page continuent sur la suivante, comme dans Word ; un titre ne reste jamais seul en bas d'une page, ni une ligne seule d'un paragraphe. Un tableau continue sur la page suivante entre deux de ses lignes (sa ligne d'en-tête, réglée par Format > Tableau > Première ligne en en-tête, se répète alors en haut de chaque nouvelle page), un bloc de code entre deux lignes de code, et une image plus haute qu'une page est réduite pour y tenir (aussi dans le PDF). Le zoom se règle dans la barre d'outils, par **Affichage > Zoom**, ou au clavier : ⌘+ pour agrandir, ⌘- pour réduire, ⌘0 pour revenir à 100 %.
 
 ## Mode sombre
 

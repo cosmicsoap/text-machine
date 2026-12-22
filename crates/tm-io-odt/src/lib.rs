@@ -395,12 +395,17 @@ impl Writer {
         }
         // Première page sans en-tête ni pied de page : le premier paragraphe
         // prend la page « First Page ».
-        let master = if self.page.different_first_page && !self.first_page_done {
-            self.first_page_done = true;
-            r#" style:master-page-name="First_20_Page""#
-        } else {
-            ""
+        // Il porte aussi le numéro de la première page, s'il n'est pas 1.
+        let first = !std::mem::replace(&mut self.first_page_done, true);
+        let first_number = self.page.first_page_number;
+        let master = match (first, self.page.different_first_page) {
+            (true, true) => r#" style:master-page-name="First_20_Page""#,
+            (true, false) if first_number != 1 => r#" style:master-page-name="Standard""#,
+            _ => "",
         };
+        if first && first_number != 1 {
+            let _ = write!(props, r#" style:page-number="{first_number}""#);
+        }
         if props.is_empty() && master.is_empty() {
             return parent;
         }

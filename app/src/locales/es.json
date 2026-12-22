@@ -804,5 +804,20 @@
   "clic": "clic",
   "Revenir après un lien": "Volver tras un enlace",
   "Refaire le chemin": "Avanzar de nuevo",
-  "Autres": "Otros"
+  "Autres": "Otros",
+  "A5 (14,8 × 21 cm)": "A5 (14,8 × 21 cm)",
+  "Livre de poche (11 × 18 cm)": "Libro de bolsillo (11 × 18 cm)",
+  "Livre moyen (14 × 21,6 cm)": "Libro mediano (14 × 21,6 cm)",
+  "Grand livre (15,2 × 22,9 cm)": "Libro grande (15,2 × 22,9 cm)",
+  "Personnalisé…": "Personalizado…",
+  "Taille de la page (cm)": "Tamaño de la página (cm)",
+  "Largeur": "Anchura",
+  "Hauteur": "Altura",
+  "Numéro de la première page": "Número de la primera página",
+  "Guillemets et tirets automatiques": "Comillas y guiones automáticos",
+  "Remplacer pendant la frappe": "Reemplazar al escribir",
+  "Guillemets « français »": "Comillas « francesas »",
+  "Guillemets “anglais”": "Comillas “inglesas”",
+  "Guillemets „allemands“": "Comillas „alemanas“",
+  "Guillemets «sans espaces»": "Comillas «sin espacios»"
 }

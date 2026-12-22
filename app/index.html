@@ -414,9 +414,19 @@
           <select name="size">
             <option value="A4">A4 (21 × 29,7 cm)</option>
             <option value="Letter">Lettre US (21,6 × 27,9 cm)</option>
+            <option value="A5">A5 (14,8 × 21 cm)</option>
+            <option value="Pocket">Livre de poche (11 × 18 cm)</option>
+            <option value="Digest">Livre moyen (14 × 21,6 cm)</option>
+            <option value="Trade">Grand livre (15,2 × 22,9 cm)</option>
+            <option value="Custom">Personnalisé…</option>
           </select>
         </label>
-        <fieldset>
+        <fieldset class="margins" id="page-custom" hidden>
+          <legend>Taille de la page (cm)</legend>
+          <label>Largeur <input type="number" name="customWidth" min="5" max="100" step="any" inputmode="decimal" /></label>
+          <label>Hauteur <input type="number" name="customHeight" min="5" max="100" step="any" inputmode="decimal" /></label>
+        </fieldset>
+        <fieldset id="page-orientation">
           <legend>Orientation</legend>
           <label class="inline"><input type="radio" name="orientation" value="portrait" /> Portrait</label>
           <label class="inline"><input type="radio" name="orientation" value="landscape" /> Paysage</label>
@@ -433,6 +443,7 @@
           <label>En-tête <textarea name="header" rows="2" placeholder="Par exemple : titre du livre"></textarea></label>
           <label>Pied de page <textarea name="footer" rows="2" placeholder="Par exemple : nom de l'auteur"></textarea></label>
           <label class="inline"><input type="checkbox" name="pageNumbers" /> Numéros de page</label>
+          <label class="inline">Numéro de la première page <input type="number" name="firstPageNumber" min="0" max="9999" step="1" inputmode="numeric" /></label>
           <label class="inline"><input type="checkbox" name="differentFirstPage" /> Rien sur la première page (page de titre)</label>
           <p class="hint">Vous pouvez aussi les écrire directement dans la marge du haut ou du bas d'une page.</p>
         </fieldset>

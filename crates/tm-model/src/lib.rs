@@ -986,12 +986,18 @@ impl StyleSheet {
 #[serde(rename_all = "camelCase", default)]
 pub struct PageSetup {
     pub size: PageSize,
+    /// Largeur et hauteur en portrait, en millimètres, du format
+    /// personnalisé (sans effet pour les autres formats).
+    pub custom_width: f64,
+    pub custom_height: f64,
     /// Paysage (pages plus larges que hautes).
     pub landscape: bool,
     /// Marges en millimètres.
     pub margins: Margins,
     /// Afficher le numéro en bas de chaque page.
     pub page_numbers: bool,
+    /// Numéro de la première page du document (1 d'ordinaire).
+    pub first_page_number: u32,
     /// Affichage continu, sans pages (« Sans pagination » de Google Docs).
     /// Les exports PDF et l'impression restent découpés en pages.
     pub pageless: bool,
@@ -1009,9 +1015,12 @@ impl Default for PageSetup {
     fn default() -> Self {
         Self {
             size: PageSize::A4,
+            custom_width: 160.0,
+            custom_height: 240.0,
             landscape: false,
             margins: Margins::default(),
             page_numbers: true,
+            first_page_number: 1,
             pageless: false,
             header: String::new(),
             footer: String::new(),
@@ -1023,29 +1032,85 @@ impl Default for PageSetup {
 impl PageSetup {
     /// Largeur et hauteur de la page en millimètres, orientation comprise.
     pub fn dimensions_mm(&self) -> (f64, f64) {
-        let (w, h) = self.size.portrait_mm();
+        let (w, h) = self
+            .size
+            .portrait_mm()
+            .unwrap_or((clamp_side(self.custom_width), clamp_side(self.custom_height)));
         if self.landscape {
             (h, w)
         } else {
             (w, h)
         }
     }
+
+    /// Choisit le format d'après la largeur et la hauteur lues dans un
+    /// fichier Word ou LibreOffice : un format connu s'il y en a un à un
+    /// millimètre près, sinon un format personnalisé.
+    pub fn set_dimensions_mm(&mut self, w: f64, h: f64) {
+        self.landscape = w > h;
+        let (short, long) = (w.min(h), w.max(h));
+        let known = PageSize::KNOWN.into_iter().find(|size| {
+            size.portrait_mm()
+                .is_some_and(|(a, b)| (a - short).abs() <= 1.0 && (b - long).abs() <= 1.0)
+        });
+        self.size = known.unwrap_or(PageSize::Custom);
+        if known.is_none() {
+            self.custom_width = clamp_side(short);
+            self.custom_height = clamp_side(long);
+        }
+    }
 }
 
+/// Côté d'une page : entre 5 cm et 1 m.
+fn clamp_side(mm: f64) -> f64 {
+    if mm.is_finite() {
+        mm.clamp(50.0, 1000.0)
+    } else {
+        210.0
+    }
+}
+
+/// Formats de page. Les mêmes, avec les mêmes tailles, que `SIZES_MM` dans
+/// `app/src/extensions/pagination.ts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum PageSize {
     #[default]
     A4,
     Letter,
+    A5,
+    /// Livre de poche.
+    Pocket,
+    /// Livre, 5,5 × 8,5 pouces.
+    Digest,
+    /// Grand livre, 6 × 9 pouces.
+    Trade,
+    /// Taille choisie (`custom_width`, `custom_height`).
+    Custom,
 }
 
 impl PageSize {
-    /// Largeur et hauteur en portrait, en millimètres.
-    pub fn portrait_mm(self) -> (f64, f64) {
-        match self {
+    /// Tous les formats qui ont une taille fixe.
+    pub const KNOWN: [PageSize; 6] = [
+        PageSize::A4,
+        PageSize::Letter,
+        PageSize::A5,
+        PageSize::Pocket,
+        PageSize::Digest,
+        PageSize::Trade,
+    ];
+
+    /// Largeur et hauteur en portrait, en millimètres (rien pour un format
+    /// personnalisé).
+    pub fn portrait_mm(self) -> Option<(f64, f64)> {
+        Some(match self {
             PageSize::A4 => (210.0, 297.0),
             PageSize::Letter => (215.9, 279.4),
-        }
+            PageSize::A5 => (148.0, 210.0),
+            PageSize::Pocket => (110.0, 180.0),
+            PageSize::Digest => (139.7, 215.9),
+            PageSize::Trade => (152.4, 228.6),
+            PageSize::Custom => return None,
+        })
     }
 }
 

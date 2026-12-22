@@ -34,10 +34,20 @@ declare module "@tiptap/core" {
   }
 }
 
+/**
+ * Une recherche tapée au clavier (« l'ami ») trouve aussi le texte écrit avec
+ * les signes typographiques (« l’ami », espaces insécables). Chaque signe est
+ * remplacé par un seul autre : les positions ne bougent pas. Une recherche
+ * qui contient déjà un de ces signes reste exacte.
+ */
+const plainSigns = (text: string) =>
+  text.replace(/[‘’]/g, "'").replace(/[“”„]/g, '"').replace(/[\u00a0\u202f]/g, " ");
+
 /** Toutes les occurrences, sans traverser les limites de paragraphe. */
 export function findMatches(doc: PMNode, query: string, caseSensitive: boolean): Match[] {
   if (!query) return [];
   const needle = caseSensitive ? query : query.toLocaleLowerCase(LOCALE);
+  const loose = plainSigns(query) === query;
   const matches: Match[] = [];
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
@@ -53,6 +63,7 @@ export function findMatches(doc: PMNode, query: string, caseSensitive: boolean):
         text += "￼";
       }
     });
+    if (loose) text = plainSigns(text);
     const haystack = caseSensitive ? text : text.toLocaleLowerCase(LOCALE);
     let index = haystack.indexOf(needle);
     while (index !== -1) {

@@ -804,5 +804,20 @@
   "clic": "click",
   "Revenir après un lien": "Go back after a link",
   "Refaire le chemin": "Go forward again",
-  "Autres": "Other"
+  "Autres": "Other",
+  "A5 (14,8 × 21 cm)": "A5 (14.8 × 21 cm)",
+  "Livre de poche (11 × 18 cm)": "Pocket book (11 × 18 cm)",
+  "Livre moyen (14 × 21,6 cm)": "Medium book (5.5 × 8.5 in)",
+  "Grand livre (15,2 × 22,9 cm)": "Large book (6 × 9 in)",
+  "Personnalisé…": "Custom…",
+  "Taille de la page (cm)": "Page size (cm)",
+  "Largeur": "Width",
+  "Hauteur": "Height",
+  "Numéro de la première page": "First page number",
+  "Guillemets et tirets automatiques": "Automatic quotes and dashes",
+  "Remplacer pendant la frappe": "Replace while typing",
+  "Guillemets « français »": "« French » quotes",
+  "Guillemets “anglais”": "“English” quotes",
+  "Guillemets „allemands“": "„German“ quotes",
+  "Guillemets «sans espaces»": "«No spaces» quotes"
 }

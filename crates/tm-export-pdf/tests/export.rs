@@ -40,6 +40,22 @@ fn chaque_onglet_commence_sur_une_page() {
 }
 
 #[test]
+fn premier_numero_et_petit_format() {
+    let mut file = demo();
+    file.page.size = tm_model::PageSize::Pocket;
+    file.page.first_page_number = 5;
+    let src = source::build(&file.tabs, &file.page, &file.styles, "Essai").main;
+    assert!(src.contains("#set page(width: 110mm, height: 180mm"));
+    assert!(src.contains("[#(counter(page).get().first() + 4)]"));
+    assert!(src.contains(">).first() + 4))]"));
+    let pdf = pdf_of(&file.tabs, &file.page, &file.styles);
+    if let Ok(path) = std::env::var("TM_PDF_ESSAI") {
+        std::fs::write(path, &pdf).unwrap();
+    }
+    assert!(pdf.starts_with(b"%PDF-"));
+}
+
+#[test]
 fn le_texte_ne_peut_pas_casser_la_source() {
     let nasty = r#"#set page(width: 1pt) ] [ } { \ " <a> @b $x$ *g* _i_ `c` // /* = - + 1. ~ "#;
     let marks = vec![
