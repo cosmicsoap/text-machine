@@ -13,7 +13,7 @@ use serde_json::Value;
 use tm_model::{
     Block, BlockStyle, CellAttrs, ChangeAttrs, CharStyleAttrs, CommentAttrs, CommentReply,
     CustomStyle, Document, FootnoteAttrs, HeadingAttrs, HighlightAttrs, ImageAttrs, Inline,
-    LinkAttrs, Margins, Mark, OrderedListAttrs, PageSetup, PageSize, ParagraphStyle, StyleKind,
+    LinkAttrs, Margins, Mark, OrderedListAttrs, PageSetup, ParagraphStyle, StyleKind,
     StyleSheet, TabTitleAttrs, TaskItemAttrs, TextStyleAttrs, MAX_TAB_LEVEL,
 };
 
@@ -57,7 +57,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
     reader.notes = notes;
     reader.header_rows = header_rows;
     let page = reader.page_setup(&json["document"]["sectionProperty"]);
-    let (width, _) = page_size_mm(&page);
+    let (width, _) = page.dimensions_mm();
     reader.content_width_px = (width - page.margins.left - page.margins.right) * 96.0 / 25.4;
     let mut out = Vec::new();
     reader.blocks(&json["document"]["children"], &mut out);
@@ -272,19 +272,6 @@ fn apply_word_style(theme: &ThemeFonts, style: &mut ParagraphStyle, run: &Value,
     }
     if let Some(after) = ls["after"].as_f64() {
         style.space_after = after / 20.0;
-    }
-}
-
-/// Largeur et hauteur de la page, en millimètres.
-fn page_size_mm(page: &PageSetup) -> (f64, f64) {
-    let (w, h) = match page.size {
-        PageSize::Letter => (215.9, 279.4),
-        _ => (210.0, 297.0),
-    };
-    if page.landscape {
-        (h, w)
-    } else {
-        (w, h)
     }
 }
 
@@ -1173,15 +1160,7 @@ impl Reader {
         let mut page = PageSetup::default();
         let mm = |v: &Value| v.as_f64().map(|t| (t / TWIPS_PER_MM * 10.0).round() / 10.0);
         if let (Some(w), Some(h)) = (mm(&section["pageSize"]["w"]), mm(&section["pageSize"]["h"])) {
-            page.landscape = w > h;
-            let (short, long) = (w.min(h), w.max(h));
-            let letter = (short - 215.9).abs() + (long - 279.4).abs();
-            let a4 = (short - 210.0).abs() + (long - 297.0).abs();
-            page.size = if letter < a4 {
-                PageSize::Letter
-            } else {
-                PageSize::A4
-            };
+            page.set_dimensions_mm(w, h);
         }
         let m = &section["pageMargin"];
         let default = Margins::default();
@@ -1192,6 +1171,9 @@ impl Reader {
             right: mm(&m["right"]).unwrap_or(default.right),
         };
         page.page_numbers = section["footer"].to_string().contains("PAGE");
+        if let Some(first) = section["pageNumType"]["start"].as_u64() {
+            page.first_page_number = first.min(9999) as u32;
+        }
         page.header = header_text(&section["header"]);
         page.footer = header_text(&section["footer"]);
         page.different_first_page = section["titlePg"].as_bool().unwrap_or(false);

@@ -26,12 +26,29 @@ import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
+// Les mêmes formats que `PageSize` dans crates/tm-model.
+const SIZES_MM = {
+  A4: [210, 297],
+  Letter: [215.9, 279.4],
+  A5: [148, 210],
+  Pocket: [110, 180],
+  Digest: [139.7, 215.9],
+  Trade: [152.4, 228.6],
+} as const;
+
+export type PageSizeName = keyof typeof SIZES_MM | "Custom";
+
 export interface PageSetup {
-  size: "A4" | "Letter";
+  size: PageSizeName;
+  /** Largeur et hauteur en portrait du format personnalisé, en millimètres. */
+  customWidth: number;
+  customHeight: number;
   landscape: boolean;
   /** Marges en millimètres. */
   margins: { top: number; bottom: number; left: number; right: number };
   pageNumbers: boolean;
+  /** Numéro de la première page (1 d'ordinaire). */
+  firstPageNumber: number;
   /** Affichage continu, sans pages (l'export PDF garde les pages). */
   pageless: boolean;
   /** En-tête et pied de page (le même sur chaque page ; vide : aucun). */
@@ -43,23 +60,34 @@ export interface PageSetup {
 
 export const DEFAULT_PAGE_SETUP: PageSetup = {
   size: "A4",
+  customWidth: 160,
+  customHeight: 240,
   landscape: false,
   margins: { top: 25.4, bottom: 25.4, left: 25.4, right: 25.4 },
   pageNumbers: true,
+  firstPageNumber: 1,
   pageless: false,
   header: "",
   footer: "",
   differentFirstPage: false,
 };
 
-const SIZES_MM = { A4: [210, 297], Letter: [215.9, 279.4] } as const;
 const PX_PER_MM = 96 / 25.4;
 /** Espace gris entre deux feuilles à l'écran (`--page-gap`, 0 à l'impression). */
 export const SCREEN_GAP_PX = 24;
 
+/** Un côté de page personnalisé : entre 5 cm et 1 m. */
+export const clampSide = (mm: number) => Math.min(1000, Math.max(50, mm));
+
+/** Largeur et hauteur de la page en millimètres, orientation comprise. */
+export function pageSizeMm(setup: Pick<PageSetup, "size" | "customWidth" | "customHeight" | "landscape">) {
+  const [w, h] =
+    setup.size === "Custom" ? [clampSide(setup.customWidth), clampSide(setup.customHeight)] : SIZES_MM[setup.size];
+  return setup.landscape ? { width: h, height: w } : { width: w, height: h };
+}
+
 export function pageSizePx(setup: PageSetup) {
-  const [w, h] = SIZES_MM[setup.size];
-  const [width, height] = setup.landscape ? [h, w] : [w, h];
+  const { width, height } = pageSizeMm(setup);
   return { width: width * PX_PER_MM, height: height * PX_PER_MM };
 }
 

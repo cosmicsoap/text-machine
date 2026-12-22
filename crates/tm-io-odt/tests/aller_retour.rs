@@ -85,6 +85,10 @@ fn document_riche_aller_retour() {
         header: "Mon roman".into(),
         footer: "Brouillon".into(),
         page_numbers: true,
+        first_page_number: 7,
+        size: tm_model::PageSize::Custom,
+        custom_width: 123.4,
+        custom_height: 201.7,
         ..PageSetup::default()
     };
     let (back, back_page, back_styles) = aller_retour(&doc, &page, &styles);

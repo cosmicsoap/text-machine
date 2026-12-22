@@ -52,7 +52,7 @@ export class MarginsView {
       if (setup.pageNumbers) {
         const number = document.createElement("span");
         number.className = "page-number";
-        number.textContent = String(i + 1);
+        number.textContent = String(i + (setup.firstPageNumber ?? 1));
         footer.append(number);
       }
       items.push(header, footer);

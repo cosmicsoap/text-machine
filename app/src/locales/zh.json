@@ -793,5 +793,20 @@
   "clic": "点击",
   "Revenir après un lien": "从链接返回",
   "Refaire le chemin": "再次前进",
-  "Autres": "其他"
+  "Autres": "其他",
+  "A5 (14,8 × 21 cm)": "A5（14.8 × 21 厘米）",
+  "Livre de poche (11 × 18 cm)": "口袋书（11 × 18 厘米）",
+  "Livre moyen (14 × 21,6 cm)": "中型书（14 × 21.6 厘米）",
+  "Grand livre (15,2 × 22,9 cm)": "大型书（15.2 × 22.9 厘米）",
+  "Personnalisé…": "自定义…",
+  "Taille de la page (cm)": "页面大小（厘米）",
+  "Largeur": "宽度",
+  "Hauteur": "高度",
+  "Numéro de la première page": "首页页码",
+  "Guillemets et tirets automatiques": "自动引号和破折号",
+  "Remplacer pendant la frappe": "输入时替换",
+  "Guillemets « français »": "« 法式 » 引号",
+  "Guillemets “anglais”": "“英式”引号",
+  "Guillemets „allemands“": "„德式“ 引号",
+  "Guillemets «sans espaces»": "«无空格» 引号"
 }

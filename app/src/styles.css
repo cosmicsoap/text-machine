@@ -1199,6 +1199,14 @@ dialog menu button.primary {
   width: min(480px, 80vw);
 }
 
+.page-form fieldset[hidden] {
+  display: none;
+}
+
+.page-form [name="firstPageNumber"] {
+  width: 70px;
+}
+
 .page-form .margins-text {
   flex-direction: column;
   gap: 10px;

@@ -16,7 +16,7 @@ pub use import::{import, open, Imported};
 use docx_rs::{
     AbstractNumbering, AlignmentType, BookmarkStart, BreakType, Delete, Docx, Footer, Footnote,
     Header, Hyperlink, HyperlinkType, IndentLevel, Insert, Level, LevelJc, LevelText, LineSpacing,
-    LineSpacingType, NumberFormat, Numbering, NumberingId, PageMargin, PageNum,
+    LineSpacingType, NumberFormat, Numbering, NumberingId, PageMargin, PageNum, PageNumType,
     PageOrientationType, Paragraph, ParagraphBorder, ParagraphBorderPosition, ParagraphBorders,
     ParagraphChild, Pic, Run, RunFonts, Shading, SpecialIndentType, Start, Style, StyleType, Table,
     TableCell, TableOfContents, TableOfContentsItem, TableRow, VertAlignType,
@@ -396,6 +396,9 @@ impl Writer {
                 );
             }
             docx = docx.footer(footer);
+        }
+        if page.first_page_number != 1 {
+            docx = docx.page_num_type(PageNumType::new().start(page.first_page_number));
         }
         if page.different_first_page {
             docx = docx
@@ -1409,13 +1412,31 @@ mod import_tests {
     fn pied_de_page_et_numero() {
         let mut page = PageSetup::default();
         page.footer = "Jean Dupont — Manuscrit".into();
+        page.first_page_number = 5;
         let bytes = export(&sample(), &page, &StyleSheet::default()).unwrap();
         let (_, back, _) = import(&bytes).unwrap();
         assert!(back.page_numbers);
+        assert_eq!(back.first_page_number, 5);
         assert_eq!(back.footer, page.footer);
         assert_eq!(back.header, "");
         assert!(!back.different_first_page);
         std::fs::write(std::env::temp_dir().join("tm-pied.docx"), bytes).unwrap();
+    }
+
+    #[test]
+    fn formats_de_page() {
+        let known = tm_model::PageSize::KNOWN;
+        for size in known.into_iter().chain([tm_model::PageSize::Custom]) {
+            for landscape in [false, true] {
+                let mut page = PageSetup { size, landscape, ..PageSetup::default() };
+                if size == tm_model::PageSize::Custom {
+                    page.custom_width = 123.4;
+                    page.custom_height = 201.7;
+                }
+                let bytes = export(&sample(), &page, &StyleSheet::default()).unwrap();
+                assert_eq!(import(&bytes).unwrap().1, page);
+            }
+        }
     }
 
     #[test]

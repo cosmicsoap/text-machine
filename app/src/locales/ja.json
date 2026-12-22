@@ -793,5 +793,20 @@
   "clic": "クリック",
   "Revenir après un lien": "リンク先から戻る",
   "Refaire le chemin": "もう一度進む",
-  "Autres": "その他"
+  "Autres": "その他",
+  "A5 (14,8 × 21 cm)": "A5（14.8 × 21 cm）",
+  "Livre de poche (11 × 18 cm)": "文庫本（11 × 18 cm）",
+  "Livre moyen (14 × 21,6 cm)": "中型の本（14 × 21.6 cm）",
+  "Grand livre (15,2 × 22,9 cm)": "大型の本（15.2 × 22.9 cm）",
+  "Personnalisé…": "カスタム…",
+  "Taille de la page (cm)": "ページサイズ（cm）",
+  "Largeur": "幅",
+  "Hauteur": "高さ",
+  "Numéro de la première page": "最初のページの番号",
+  "Guillemets et tirets automatiques": "引用符とダッシュの自動変換",
+  "Remplacer pendant la frappe": "入力中に置き換える",
+  "Guillemets « français »": "« フランス式 » 引用符",
+  "Guillemets “anglais”": "“英語式” 引用符",
+  "Guillemets „allemands“": "„ドイツ式“ 引用符",
+  "Guillemets «sans espaces»": "«スペースなし» 引用符"
 }

@@ -37,6 +37,9 @@ jobs:
       - name: Fichiers modifiés ailleurs, reprise au même endroit
         working-directory: app
         run: npm run test:fichiers
+      - name: Guillemets automatiques et mise en page
+        working-directory: app
+        run: npm run test:typographie
       - name: Traductions complètes dans chaque langue
         working-directory: app
         run: npm run test:i18n

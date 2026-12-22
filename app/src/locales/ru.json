@@ -826,5 +826,20 @@
   "clic": "щелчок",
   "Revenir après un lien": "Вернуться после ссылки",
   "Refaire le chemin": "Снова вперёд",
-  "Autres": "Другие"
+  "Autres": "Другие",
+  "A5 (14,8 × 21 cm)": "A5 (14,8 × 21 см)",
+  "Livre de poche (11 × 18 cm)": "Карманная книга (11 × 18 см)",
+  "Livre moyen (14 × 21,6 cm)": "Средняя книга (14 × 21,6 см)",
+  "Grand livre (15,2 × 22,9 cm)": "Большая книга (15,2 × 22,9 см)",
+  "Personnalisé…": "Другой…",
+  "Taille de la page (cm)": "Размер страницы (см)",
+  "Largeur": "Ширина",
+  "Hauteur": "Высота",
+  "Numéro de la première page": "Номер первой страницы",
+  "Guillemets et tirets automatiques": "Автоматические кавычки и тире",
+  "Remplacer pendant la frappe": "Заменять при вводе",
+  "Guillemets « français »": "« Французские » кавычки",
+  "Guillemets “anglais”": "“Английские” кавычки",
+  "Guillemets „allemands“": "„Немецкие“ кавычки",
+  "Guillemets «sans espaces»": "Кавычки «без пробелов»"
 }

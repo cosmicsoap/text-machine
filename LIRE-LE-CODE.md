@@ -346,6 +346,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Liens (bulle, ⌘ + clic, vers un titre ou un autre document, Retour, étiquettes) | `links.ts`, `extensions/link.ts`, `main.ts` (fenêtre « Lien ») | `tm-model/src/links.rs` (titre visé, signets Word, couleur des étiquettes), `open_link` dans `lib.rs` |
 | Commentaires | `extensions/comments.ts`, `comments.ts` | `tm-io-docx/src/comments.rs` |
 | Notes de travail (jamais exportées) | `extensions/annotations.ts`, `main.ts` (« Notes de travail ») | `tm-model/src/annotations.rs` (retrait des notes), marque `Annotation` |
+| Guillemets et tirets automatiques | `extensions/typography.ts`, `main.ts` (menu Outils) | |
 | Mode suggestion | `extensions/suggestions.ts`, `main.ts` (« Mode suggestion ») | marques `Insertion`/`Deletion` |
 | Versions et comparaison | `compare.ts`, `diff.ts`, `extensions/diff-highlight.ts`, `main.ts` (« Historique des versions » : panneau de droite, ⌥⌘S) | `src-tauri/src/versions.rs` |
 | Fichier modifié ailleurs | `main.ts` (`askConflict`) | `src-tauri/src/empreinte.rs` |
