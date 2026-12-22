@@ -334,6 +334,39 @@
       </form>
     </dialog>
 
+    <dialog id="table-dialog">
+      <form method="dialog" novalidate>
+        <h2>Insérer un tableau</h2>
+        <div class="table-size">
+          <label>Colonnes <input type="number" name="cols" min="1" max="20" value="3" /></label>
+          <label>Lignes <input type="number" name="rows" min="1" max="200" value="3" /></label>
+        </div>
+        <label class="inline"><input type="checkbox" name="header" checked /> Première ligne en en-tête</label>
+        <menu>
+          <button value="cancel" type="submit" formnovalidate>Annuler</button>
+          <button value="ok" type="submit" class="primary">Insérer</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="report-dialog">
+      <form method="dialog" class="folder-form backups-form">
+        <h2>Signaler un problème</h2>
+        <label>Que s'est-il passé, et que faisiez-vous juste avant ?
+          <textarea id="report-text" rows="6"></textarea>
+        </label>
+        <h3>Ajouté à votre message</h3>
+        <pre id="report-infos" class="folder-path report-infos"></pre>
+        <p class="hint">Text Machine n'envoie rien lui-même : il ouvre une page GitHub déjà remplie, à relire puis à envoyer (il faut un compte GitHub gratuit). Cette page est publique. Votre document n'y est jamais joint.</p>
+        <p id="report-status" class="hint report-status" role="status"></p>
+        <menu>
+          <button value="cancel" type="submit">Annuler</button>
+          <button type="button" id="report-copy">Copier le texte</button>
+          <button type="button" id="report-open" class="primary">Ouvrir la page GitHub</button>
+        </menu>
+      </form>
+    </dialog>
+
     <dialog id="about-dialog">
       <form method="dialog" class="about">
         <span class="about-logo" data-icon="doc"></span>
