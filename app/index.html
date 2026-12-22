@@ -288,6 +288,38 @@
       </form>
     </dialog>
 
+    <dialog id="conflict-dialog">
+      <form method="dialog" class="folder-form backups-form">
+        <!-- Le titre prend le focus : une touche tapée au moment où la fenêtre s'ouvre ne choisit rien. -->
+        <h2 tabindex="-1" autofocus>Ce fichier a été modifié ailleurs</h2>
+        <p id="conflict-name"></p>
+        <p class="hint">Quel texte voulez-vous garder ? L'autre n'est pas perdu : il va dans l'historique des versions (menu Fichier &gt; Versions).</p>
+        <menu class="conflict-menu">
+          <button value="keep" type="submit" class="primary">Garder mon texte</button>
+          <button value="reload" type="submit">Prendre le fichier modifié</button>
+          <button value="copy" type="submit">Enregistrer mon texte sous un autre nom…</button>
+          <button value="" type="submit" class="link-button">Décider plus tard</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="about-dialog">
+      <form method="dialog" class="about">
+        <span class="about-logo" data-icon="doc"></span>
+        <h2>Text Machine</h2>
+        <p id="about-version" class="about-version"></p>
+        <p>Un traitement de texte qui reste sur votre ordinateur : sans compte et sans envoyer vos documents en ligne.</p>
+        <div class="about-links">
+          <button type="button" id="about-news" class="link-button">Nouveautés</button>
+          <button type="button" id="about-licences" class="link-button">Licences des logiciels inclus</button>
+          <button type="button" id="about-project" class="link-button">Page du projet</button>
+        </div>
+        <menu>
+          <button value="ok" type="submit" class="primary" autofocus>Fermer</button>
+        </menu>
+      </form>
+    </dialog>
+
     <dialog id="uninstall-dialog">
       <form method="dialog" class="folder-form backups-form">
         <h2>Préparer la désinstallation</h2>

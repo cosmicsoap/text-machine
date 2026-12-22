@@ -4483,3 +4483,55 @@ dialog menu button.danger {
 dialog menu button.danger:disabled {
   opacity: 0.45;
 }
+
+/* Fichier modifié ailleurs : trois choix, l'un sous l'autre. */
+#conflict-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+dialog menu.conflict-menu {
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+/* À propos */
+.about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(380px, 80vw);
+  text-align: center;
+}
+
+.about-logo svg {
+  display: block;
+  width: 88px;
+  height: 88px;
+}
+
+.about h2 {
+  margin: 12px 0 2px;
+}
+
+.about p {
+  margin: 8px 0;
+}
+
+.about .about-version {
+  margin: 0;
+  color: var(--muted);
+  user-select: text;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-top: 8px;
+}
+
+#conflict-dialog h2:focus {
+  outline: none;
+}

@@ -300,7 +300,18 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Enregistrement automatique
 
-Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon** et rouvert au lancement suivant ; au lancement, l'application rouvre le dernier document. **Fichier > Fichiers récents** liste les derniers ouverts. **Fichier > Fermer** (⌘W) referme le document (enregistré) et laisse une page vide ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
+Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon** et rouvert au lancement suivant ; au lancement, l'application rouvre le dernier document, sur le même onglet et au même endroit. S'il est introuvable (déplacé, renommé, disque débranché), Text Machine le dit et propose de le chercher. **Fichier > Fichiers récents** liste les derniers ouverts. **Fichier > Fermer** (⌘W) referme le document (enregistré) et laisse une page vide ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
+
+## Fichier modifié par un autre programme
+
+Si le document ouvert change en dehors de Text Machine (dans Word, par une synchronisation Nextcloud…), rien n'est écrasé. Text Machine arrête d'enregistrer et demande :
+
+- **Garder mon texte** : votre texte remplace celui du fichier ;
+- **Prendre le fichier modifié** : le texte du fichier s'affiche à la place du vôtre ;
+- **Enregistrer mon texte sous un autre nom…** : les deux fichiers restent, côte à côte ;
+- **Décider plus tard** : rien n'est enregistré en attendant ; ⌘S repose la question.
+
+Avec les deux premiers choix, l'autre texte est gardé dans **Fichier > Versions > Historique des versions** : vous pouvez le comparer au vôtre et reprendre ce qui manque.
 
 ## Formats
 
@@ -361,7 +372,7 @@ Text Machine ouvre les fichiers **.docx** et **.md** d'un double-clic. Pour qu'i
 
 Au lancement, Text Machine regarde s'il existe une version plus récente et propose de l'installer (**Installer** ou **Plus tard**). Votre document est enregistré, la mise à jour est téléchargée et vérifiée, puis l'application redémarre. Hors connexion, rien ne s'affiche.
 
-On peut aussi vérifier à la main : **Aide > Rechercher des mises à jour…**.
+On peut aussi vérifier à la main : **Aide > Rechercher des mises à jour…**. La version installée est écrite dans **Aide > À propos de Text Machine** (sur Mac, aussi dans le menu Text Machine).
 
 Après chaque mise à jour, ce guide s'ouvre sur l'onglet **Nouveautés**, qui résume ce qui a changé.
 

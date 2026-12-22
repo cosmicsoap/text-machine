@@ -112,6 +112,7 @@ text-machine/
 │   │   ├── wiki.ts           Dossier wiki : liste des pages Markdown, ⌘P
 │   │   ├── grammar.ts        Correcteur Grammalecte : soulignements, bulle, installation
 │   │   ├── find-all.ts       Rechercher et remplacer dans tous les onglets
+│   │   ├── places.ts         Reprendre chaque document au même endroit
 │   │   ├── backups.ts        Fenêtre des sauvegardes de sécurité (Fichier > Sauvegardes…)
 │   │   ├── uninstall.ts      Fenêtre « Préparer la désinstallation » (Aide)
 │   │   ├── menus.ts          La barre de menus
@@ -131,6 +132,7 @@ text-machine/
 │           ├── wiki.rs       Dossier wiki : liste les pages Markdown, crée une page
 │           ├── session.rs    Fichiers récents, dernier fichier, brouillon
 │           ├── versions.rs   Versions enregistrées (Fichier > Versions)
+│           ├── empreinte.rs  Voir si un autre programme a modifié le fichier
 │           ├── sauvegardes.rs Sauvegardes de sécurité : une copie du fichier par jour
 │           ├── nettoyage.rs  Efface réglages et modules avant de désinstaller
 │           ├── fonts.rs      Polices de l'ordinateur et polices importées
@@ -343,6 +345,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Notes de travail (jamais exportées) | `extensions/annotations.ts`, `main.ts` (« Notes de travail ») | `tm-model/src/annotations.rs` (retrait des notes), marque `Annotation` |
 | Mode suggestion | `extensions/suggestions.ts`, `main.ts` (« Mode suggestion ») | marques `Insertion`/`Deletion` |
 | Versions et comparaison | `compare.ts`, `diff.ts`, `extensions/diff-highlight.ts`, `main.ts` (« Historique des versions » : panneau de droite, ⌥⌘S) | `src-tauri/src/versions.rs` |
+| Fichier modifié ailleurs | `main.ts` (`askConflict`) | `src-tauri/src/empreinte.rs` |
 | Sauvegardes de sécurité | `backups.ts`, `main.ts` (`writeFile`) | `src-tauri/src/sauvegardes.rs` |
 | Préparer la désinstallation | `uninstall.ts` | `src-tauri/src/nettoyage.rs` |
 | Rechercher / remplacer | `extensions/search.ts` (onglet affiché), `find-all.ts` (case « Tous les onglets » : liste des résultats, aperçu, remplacement onglet par onglet avec `tabs.updateHidden`) | — |

@@ -23,6 +23,10 @@ pub struct Session {
     pub last_file: Option<String>,
     /// Styles de paragraphe choisis pour les nouveaux documents.
     pub default_styles: Option<tm_model::StyleSheet>,
+    /// Le dernier fichier, s'il est introuvable au lancement (déplacé, supprimé,
+    /// disque débranché) : l'éditeur le dit. Jamais relu depuis le disque.
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub missing_file: Option<String>,
 }
 
 impl Session {
@@ -42,7 +46,7 @@ impl Session {
             .as_deref()
             .is_some_and(|p| !Path::new(p).exists())
         {
-            self.last_file = None;
+            self.missing_file = self.last_file.take();
         }
     }
 }
@@ -79,6 +83,14 @@ pub fn load_draft(app: &AppHandle) -> Option<NativeFile> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dernier_fichier_introuvable() {
+        let mut s = Session { last_file: Some("/nulle/part/Roman.docx".into()), ..Default::default() };
+        s.prune();
+        assert_eq!(s.last_file, None);
+        assert_eq!(s.missing_file.as_deref(), Some("/nulle/part/Roman.docx"));
+    }
 
     #[test]
     fn fichiers_recents_sans_doublon_et_limites() {

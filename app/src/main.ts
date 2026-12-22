@@ -25,6 +25,7 @@
 //   Fichiers                       ouvrir, enregistrer, brouillon, enregistrement auto
 //   Impression, PDF, export        impression et copies dans d'autres formats
 //   Guide intégré                  Aide > Guide de Text Machine
+//   À propos                       Aide > À propos (version, licences)
 //   Barre de menus                 le contenu de chaque menu (Fichier, Édition…)
 //   Correcteur orthographique
 //   Barre d'outils                 boutons, police, taille, couleurs, liens, mise en page
@@ -54,6 +55,7 @@ import {
 } from "./extensions/pagination";
 import { Search, getSearchState } from "./extensions/search";
 import { documentExtensions } from "./schema";
+import { Places } from "./places";
 import { collectNotes } from "./extensions/footnote";
 import { refreshTocs } from "./extensions/toc";
 import { isBoardDoc } from "./extensions/postits";
@@ -106,7 +108,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { isLinux, localizeShortcutTitles } from "./platform";
+import { isLinux, localizeShortcutTitles, shortcutLabel } from "./platform";
 import { MarginsView } from "./headers";
 import { setupToolbarOverflow } from "./toolbar-overflow";
 import { Dictation, DICTATION_SHORTCUT } from "./dictation";
@@ -296,7 +298,6 @@ const editor = new Editor({
   ],
   content:
     t("<h1>Bienvenue dans Text Machine</h1><p>Commencez à écrire ici. Les onglets du document sont dans le panneau de gauche.</p>"),
-  autofocus: "end",
   // Correcteur orthographique du système (macOS), en français.
   editorProps: { attributes: { spellcheck: "true", lang: LANG } },
   onUpdate: () => {
@@ -360,6 +361,14 @@ const tabs = new TabTree(
     links?.recheck();
   },
 );
+
+/** Onglet, curseur et défilement de chaque document (places.ts). */
+const places = new Places({
+  editor,
+  tabs,
+  desk: $("#desk"),
+  current: () => (guide || busy || loading || compare?.isOpen ? null : (currentPath ?? "")),
+});
 
 // Liens : bulle sous le lien, ⌘ + clic, bouton « Retour » (links.ts).
 links = new Links({
@@ -1683,6 +1692,8 @@ interface Session {
   recent: string[];
   lastFile: string | null;
   defaultStyles: StyleSheet | null;
+  /** Le dernier fichier, s'il est introuvable au lancement. */
+  missingFile?: string | null;
 }
 
 /** Modifications pas encore écrites sur le disque. */
@@ -1747,6 +1758,7 @@ async function autosave() {
     setSaveStatus(GUIDE_STATUS);
     return;
   }
+  if (conflict) return setSaveStatus(conflictStatus());
   if (busy) {
     // Un export est en cours : l'éditeur montre un document temporaire.
     window.clearTimeout(autosaveTimer);
@@ -1786,10 +1798,19 @@ function stillDirty(at: number) {
   return dirty;
 }
 
-async function writeFile(path: string) {
+async function writeFile(path: string, force = false) {
   setSaveStatus(t("Enregistrement…"));
   const at = edits;
-  await invoke("save_document", { path, file: fileData() });
+  try {
+    // Un autre nom que celui du document ouvert : « Enregistrer sous » a déjà
+    // demandé s'il fallait remplacer un fichier existant.
+    await invoke("save_document", { path, file: fileData(), force: force || path !== currentPath });
+  } catch (e) {
+    if (String(e) !== FILE_CHANGED) throw e;
+    void askConflict();
+    return;
+  }
+  conflict = false;
   if (guide) {
     // « Enregistrer sous » depuis le guide : c'en est une copie, qui devient
     // un document comme un autre (sans les versions du brouillon).
@@ -1807,6 +1828,122 @@ async function writeFile(path: string) {
   backups.afterSave(path);
   // Le titre de la page a peut-être changé : la liste du wiki suit.
   if (wiki?.contains(path)) wiki.scheduleRefresh();
+}
+
+// --- Fichier modifié par un autre programme ---
+//
+// Si Word, Nextcloud… a changé le fichier ouvert, Text Machine ne l'écrase
+// pas : il s'arrête d'enregistrer et demande quoi garder. L'autre texte va
+// dans l'historique des versions, donc rien n'est perdu quel que soit le choix.
+// (La comparaison est faite en Rust : src-tauri/src/empreinte.rs.)
+
+const FILE_CHANGED = "TM_FICHIER_MODIFIE_AILLEURS";
+/** Le fichier a changé ailleurs, et l'utilisateur n'a pas encore choisi. */
+let conflict = false;
+/** L'application se ferme : plus de question possible. */
+let closing = false;
+let conflictQuestion: Promise<void> | null = null;
+const conflictDialog = $<HTMLDialogElement>("#conflict-dialog");
+const conflictStatus = () => t("Pas enregistré : le fichier a été modifié ailleurs ({0} pour choisir)", shortcutLabel("⌘S"));
+
+/**
+ * Après une fenêtre : le curseur revient dans le texte. « blur » d'abord, car
+ * en se fermant la fenêtre a rendu le focus au texte, mais pas le curseur.
+ */
+function focusText() {
+  setTimeout(() => {
+    editor.view.dom.blur();
+    editor.commands.focus(null, { scrollIntoView: false });
+  });
+}
+
+/** Pose la question (une seule fois à la fois) et applique la réponse. */
+function askConflict(): Promise<void> {
+  conflict = true;
+  setSaveStatus(conflictStatus());
+  if (closing) return Promise.resolve();
+  conflictQuestion ??= (async () => {
+    const path = currentPath!;
+    $("#conflict-name").textContent = t("« {0} » a changé depuis que Text Machine l'a ouvert ou enregistré : un autre programme, ou une synchronisation, l'a modifié.", fileName(path));
+    const choice = await new Promise<string>((resolve) => {
+      conflictDialog.returnValue = "";
+      conflictDialog.addEventListener("close", () => resolve(conflictDialog.returnValue), { once: true });
+      conflictDialog.showModal();
+    });
+    try {
+      if (choice === "reload") await reloadFromDisk(path);
+      else if (choice === "keep") await keepMine(path);
+      else if (choice === "copy") await saveFileAs();
+    } catch (e) {
+      alert(tMessage(e));
+    }
+    if (conflict) setSaveStatus(conflictStatus());
+    // Comme les autres fenêtres : le curseur revient dans le texte.
+    focusText();
+  })().finally(() => (conflictQuestion = null));
+  return conflictQuestion;
+}
+
+/** Garde un texte dans l'historique des versions du document `path`. */
+async function keepAsVersion(path: string, name: string, data: TabData[]) {
+  await invoke("save_version", { path, name, date: new Date().toISOString(), tabs: data });
+}
+
+/** Prendre le texte du fichier ; celui de l'écran devient une version. */
+async function reloadFromDisk(path: string) {
+  // La version d'abord : si elle ne peut pas être gardée, rien ne change.
+  await keepAsVersion(path, t("Avant rechargement ({0})", versionDate(new Date().toISOString())), tabs.toData());
+  const file = await invoke<NativeFile>("open_document", { path });
+  places.save();
+  loadFile(file, path);
+  setSaveStatus(t("Fichier rechargé. Votre texte d'avant est dans l'historique des versions."));
+}
+
+/** Garder le texte de l'écran ; celui du fichier devient une version. */
+async function keepMine(path: string) {
+  const other = await invoke<NativeFile>("open_document", { path, aside: true }).catch(() => null);
+  if (other) await keepAsVersion(path, t("Modifié ailleurs ({0})", versionDate(new Date().toISOString())), other.tabs);
+  await writeFile(path, true);
+  await refreshVersions();
+}
+
+/**
+ * Avant de remplacer le document à l'écran : s'il reste des modifications
+ * qu'un conflit empêche d'enregistrer, on demande. Faux : on reste.
+ */
+async function settleConflict() {
+  if (conflict && dirty) await askConflict();
+  return !(conflict && dirty);
+}
+
+/** En revenant dans la fenêtre : le fichier a-t-il changé pendant ce temps ? */
+async function checkFileChanged() {
+  if (!currentPath || guide || busy || conflict || closing) return;
+  const path = currentPath;
+  const changed = await invoke<boolean>("file_changed", { path }).catch(() => false);
+  if (changed && path === currentPath && !guide && !busy && !conflict) await askConflict();
+}
+window.addEventListener("focus", () => void checkFileChanged());
+
+/**
+ * Dernier enregistrement avant de quitter. En cas de conflit pas encore
+ * réglé, le texte part dans l'historique des versions, et on le dira au
+ * prochain lancement.
+ */
+async function saveBeforeExit() {
+  closing = true;
+  try {
+    await flush();
+    // Tapé pendant l'enregistrement : encore une fois.
+    if (dirty) await flush();
+    if (conflict && dirty && currentPath) {
+      const name = t("Pas enregistré à la fermeture ({0})", versionDate(new Date().toISOString()));
+      await keepAsVersion(currentPath, name, tabs.toData());
+      prefs.set("conflictNotice", currentPath);
+    }
+  } finally {
+    closing = false;
+  }
 }
 
 /** Markdown et texte ne gardent pas toute la mise en forme : on le rappelle. */
@@ -1844,6 +1981,8 @@ function stylesForFile(file: NativeFile, path: string | null): StyleSheet {
  */
 function loadFile(file: NativeFile, path: string | null) {
   compare?.close();
+  places.cancel();
+  conflict = false;
   loading = true;
   writingLog.reset();
   goalWords.clear();
@@ -1859,6 +1998,7 @@ function loadFile(file: NativeFile, path: string | null) {
   setSaveStatus(path ? savedLabel(path) : "");
   updateCounts();
   renderPanel();
+  if (path) places.restore(path);
   links?.documentChanged();
 }
 
@@ -1924,6 +2064,7 @@ function suggestedName() {
 /** Termine un enregistrement automatique en attente avant de changer de document. */
 async function flush() {
   window.clearTimeout(autosaveTimer);
+  places.save();
   await autosave();
 }
 
@@ -1942,6 +2083,7 @@ async function leaveUntitled(): Promise<boolean> {
   // ensuite le chemin habituel.
   if (guide) await closeGuide();
   await flush();
+  if (!(await settleConflict())) return false;
   if (currentPath || !hasText()) return true;
   const keep = await ask(t("Ce document n'a pas encore de nom. Voulez-vous l'enregistrer ?"), {
     title: t("Text Machine"),
@@ -2253,10 +2395,35 @@ function recentMenu(): MenuItem[] {
   return recentFiles.map((path) => ({ label: fileName(path), action: () => openPath(path) }));
 }
 
+/** Au lancement : le dernier fichier, s'il a disparu ; ou pourquoi il ne s'ouvre pas. */
+let missingFile: string | null = null;
+let unreadable: string | null = null;
+
+/** Dit pourquoi le dernier document n'est pas à l'écran, au lieu de se taire. */
+async function explainStart(openedFile: boolean) {
+  const notice = prefs.get("conflictNotice", "");
+  if (notice) {
+    prefs.set("conflictNotice", "");
+    alert(t("« {0} » avait été modifié par un autre programme quand Text Machine s'est fermé. Vos dernières modifications sont gardées dans Fichier > Versions > Historique des versions de ce document.", fileName(notice)));
+  }
+  if (openedFile) return;
+  if (unreadable) return alert(unreadable);
+  if (!missingFile) return;
+  const path = missingFile;
+  // Dit une seule fois, pas à chaque lancement.
+  await invoke("forget_last_file").catch(() => {});
+  const search = await ask(
+    t("« {0} », le dernier document ouvert, est introuvable. Il a peut-être été déplacé, renommé ou supprimé, ou son disque n'est pas branché.\n\nIl était ici : {1}", fileName(path), path),
+    { title: "Text Machine", kind: "warning", okLabel: t("Chercher le fichier…"), cancelLabel: t("Continuer sans lui") },
+  );
+  if (search) await openFile();
+}
+
 /** Au lancement : on rouvre le dernier fichier, ou le brouillon. */
 async function restoreSession() {
   try {
     const session = await invoke<Session>("load_session");
+    missingFile = session.missingFile ?? null;
     recentFiles = session.recent ?? [];
     defaultStyles = session.defaultStyles ? normalizeStyles(session.defaultStyles) : null;
     // Ancienne police par défaut (Georgia) : remplacée par Lexend.
@@ -2274,12 +2441,17 @@ async function restoreSession() {
     // pas celui de l'utilisateur.
     if (session.lastFile) {
       // Fichier déplacé ou supprimé : on reprend le brouillon.
-      const file = await invoke<NativeFile>("open_document", { path: session.lastFile }).catch(() => null);
+      const file = await invoke<NativeFile>("open_document", { path: session.lastFile }).catch((e) => {
+        unreadable = tMessage(e);
+        return null;
+      });
       if (file) return loadFile(file, session.lastFile);
     }
     const draft = await invoke<NativeFile | null>("load_draft");
-    if (draft) loadFile(draft, null);
-    else if (defaultStyles) setStyles(defaultStyles, false);
+    if (draft) {
+      loadFile(draft, null);
+      places.restore("");
+    } else if (defaultStyles) setStyles(defaultStyles, false);
   } catch {
     // Pas de session (premier lancement) : on garde le document d'accueil.
   }
@@ -2321,7 +2493,10 @@ async function openGuide(news = false) {
     return;
   }
   // Le document en cours est enregistré avant d'être remplacé à l'écran.
-  if (!guide) await flush();
+  if (!guide) {
+    await flush();
+    if (!(await settleConflict())) return;
+  }
   guide = { previousPath: guide ? guide.previousPath : currentPath };
   loadFile(file, null);
   setGuide(guide);
@@ -2343,6 +2518,7 @@ async function closeGuide() {
     const file = await invoke<NativeFile>("open_document", { path: previousPath }).catch(() => null);
     if (file) return loadFile(file, previousPath);
   }
+  // (sans nom : le brouillon)
   const draft = await invoke<NativeFile | null>("load_draft").catch(() => null);
   loadFile(
     draft ?? {
@@ -2352,6 +2528,7 @@ async function closeGuide() {
     },
     null,
   );
+  if (draft) places.restore("");
 }
 
 /**
@@ -2376,6 +2553,33 @@ window.addEventListener("beforeunload", () => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") flush();
+});
+
+// --- À propos ----
+
+const aboutDialog = $<HTMLDialogElement>("#about-dialog");
+
+/** Aide > À propos de Text Machine (et le menu Text Machine du Mac). */
+async function openAbout() {
+  if (aboutDialog.open) return;
+  const version = await getVersion().catch(() => "");
+  $("#about-version").textContent = version ? t("Version {0}", version) : "";
+  aboutDialog.showModal();
+}
+aboutDialog.addEventListener("close", focusText);
+$("#about-licences").addEventListener("click", async () => {
+  aboutDialog.close();
+  await openGuide(false);
+  // Le guide est en français dans toutes les langues.
+  const licences = guide && tabs.flat().find(({ node }) => node.title === "Licences");
+  if (licences) tabs.activate(licences.node.id);
+});
+$("#about-news").addEventListener("click", () => {
+  aboutDialog.close();
+  void openGuide(true);
+});
+$("#about-project").addEventListener("click", () => {
+  void invoke("open_link", { target: "https://github.com/cosmicsoap/text-machine" }).catch((e) => alert(tMessage(e)));
 });
 
 // --- Barre de menus ----------------------------------------------------------------
@@ -2603,7 +2807,7 @@ setupMenubar($("#menubar"), [
         label: t("Correcteur du système"),
         checked: spellcheckOn(),
         action: () => {
-          nativeSpellcheck = !nativeSpellcheck;
+          setNativeSpellcheck(!nativeSpellcheck);
           applySpellcheck();
         },
       },
@@ -2662,6 +2866,8 @@ setupMenubar($("#menubar"), [
       SEP,
       { label: t("Rechercher des mises à jour…"), action: () => updateApp(true) },
       { label: t("Préparer la désinstallation…"), action: () => void uninstall.openDialog() },
+      SEP,
+      { label: t("À propos de {0}", "Text Machine"), action: () => void openAbout() },
     ],
   },
 ]);
@@ -2669,7 +2875,12 @@ setupMenubar($("#menubar"), [
 // --- Correcteur orthographique --------------------------------------------
 
 /** Le correcteur du système est-il voulu (Outils > Correcteur orthographique) ? */
-let nativeSpellcheck = true;
+let nativeSpellcheck = prefs.get("spellcheck", "1") === "1";
+
+function setNativeSpellcheck(on: boolean) {
+  nativeSpellcheck = on;
+  prefs.set("spellcheck", on ? "1" : "0");
+}
 
 function spellcheckOn() {
   return nativeSpellcheck;
@@ -2692,7 +2903,7 @@ function applySpellcheck() {
 /** Bouton « ABC » : avec Grammalecte installé, il l'allume ou l'éteint. */
 function toggleSpellcheck() {
   if (grammar?.installed) grammar.setEnabled(!grammar.enabled);
-  else nativeSpellcheck = !nativeSpellcheck;
+  else setNativeSpellcheck(!nativeSpellcheck);
   applySpellcheck();
   editor.commands.focus();
 }
@@ -3650,7 +3861,7 @@ async function compareWithFile() {
   const path = await open({ multiple: false, filters: OPEN_FILTERS });
   if (typeof path !== "string") return;
   try {
-    const file = await invoke<NativeFile>("open_document", { path });
+    const file = await invoke<NativeFile>("open_document", { path, aside: true });
     compare!.open({ label: fileName(path), tabs: file.tabs });
   } catch (e) {
     alert(tMessage(e));
@@ -3970,8 +4181,9 @@ async function chooseLanguage(choice: string) {
   ]);
   const now = await ask(question, { title: "Text Machine", okLabel, cancelLabel });
   if (!now) return;
-  window.clearTimeout(autosaveTimer);
-  await autosave();
+  await flush();
+  await settleConflict();
+  await saveBeforeExit();
   await relaunch();
 }
 
@@ -3980,8 +4192,9 @@ function updateApp(manual: boolean) {
   return checkForUpdates({
     manual,
     save: async () => {
-      window.clearTimeout(autosaveTimer);
-      await autosave();
+      await flush();
+      await settleConflict();
+      await saveBeforeExit();
     },
     status: setSaveStatus,
   });
@@ -4001,7 +4214,7 @@ applyPageSetup();
 setZoom(zoom);
 setPanelVisible(prefs.get("panel", "1") === "1");
 refreshToolbar();
-toolbar.querySelector('[data-action="spellcheck"]')?.classList.add("active");
+applySpellcheck();
 updateCounts();
 // Le menu du Mac (Text Machine, Édition, Fenêtre…) dans la langue choisie.
 void invoke("traduire_menu", {
@@ -4030,14 +4243,13 @@ void invoke("traduire_menu", {
 }).catch(() => {});
 void listen("open-files", () => openRequestedFiles()).catch(() => {});
 // Mac : Fichier > Fermer (⌘W) du menu du haut.
+void listen("menu-about", () => openAbout()).catch(() => {});
 void listen("menu-close-document", () => closeDocument()).catch(() => {});
 // Fermeture de la fenêtre ou ⌘Q : Text Machine attend qu'on ait enregistré
 // les dernières modifications (voir `request_close` dans src-tauri/src/lib.rs).
 void listen("before-close", async () => {
   try {
-    await flush();
-    // Tapé pendant l'enregistrement : encore une fois.
-    if (dirty) await flush();
+    await saveBeforeExit();
   } finally {
     await invoke("close_now");
   }
@@ -4057,7 +4269,14 @@ wiki = new Wiki({
   },
 });
 void wiki.restore();
-restoreSession().then(openRequestedFiles).then(showGuideIfNew);
+// Curseur prêt à écrire, avant de reprendre un document (qui le déplacera).
+editor.commands.focus("end");
+restoreSession()
+  .then(openRequestedFiles)
+  .then(async (openedFile) => {
+    await explainStart(openedFile);
+    await showGuideIfNew(openedFile);
+  });
 // Un peu après le lancement, pour ne pas ralentir l'ouverture du document.
 setTimeout(() => updateApp(false), 3000);
 onFontsChange(() => {

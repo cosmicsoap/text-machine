@@ -21,6 +21,7 @@
 
 mod correcteur;
 mod dictee;
+mod empreinte;
 mod fonts;
 mod formats;
 mod guide;
@@ -58,26 +59,55 @@ fn text_stats(doc: Document) -> TextStats {
 /// Ouvre un fichier (Word, Markdown, texte ou .tmd) et le renvoie à
 /// l'éditeur. Le `?` arrête tout et renvoie l'erreur si la lecture échoue.
 /// La lecture se fait à part : un gros fichier ne fige pas la fenêtre.
+/// `aside` : le fichier est seulement lu, pour le comparer ou en garder une
+/// version. Il ne devient ni le dernier fichier ouvert, ni un fichier récent.
 #[tauri::command]
-async fn open_document(app: AppHandle, path: String) -> Result<NativeFile, String> {
+async fn open_document(app: AppHandle, path: String, aside: Option<bool>) -> Result<NativeFile, String> {
+    let aside = aside.unwrap_or(false);
     let file = {
         let path = path.clone();
-        tauri::async_runtime::spawn_blocking(move || formats::read(&path))
-            .await
-            .map_err(|e| e.to_string())??
+        tauri::async_runtime::spawn_blocking(move || {
+            if aside {
+                return formats::read_aside(&path);
+            }
+            // L'empreinte avant la lecture : un changement entre les deux
+            // sera vu au prochain enregistrement, jamais écrasé.
+            let empreinte = empreinte::lire(&path);
+            let file = formats::read(&path)?;
+            empreinte::noter(&path, empreinte);
+            Ok(file)
+        })
+        .await
+        .map_err(|e| e.to_string())??
     };
-    remember(&app, &path);
+    if !aside {
+        remember(&app, &path);
+    }
     Ok(file)
 }
 
 /// Enregistre le document dans `path`, au format donné par l'extension
-/// (voir `formats.rs`), puis le note dans les fichiers récents.
+/// (voir `formats.rs`), puis le note dans les fichiers récents. Si un autre
+/// programme a modifié le fichier entre-temps, n'écrit rien et renvoie
+/// `FICHIER_MODIFIE`, sauf si `force` est vrai (l'utilisateur a choisi).
 #[tauri::command(async)]
-fn save_document(app: AppHandle, path: String, file: NativeFile) -> Result<(), String> {
+fn save_document(app: AppHandle, path: String, file: NativeFile, force: Option<bool>) -> Result<(), String> {
     let _verrou = un_a_la_fois();
+    if !force.unwrap_or(false) && empreinte::modifie_ailleurs(&path) {
+        return Err(empreinte::FICHIER_MODIFIE.into());
+    }
     formats::write(&path, &file)?;
+    empreinte::noter(&path, empreinte::lire(&path));
     remember(&app, &path);
     Ok(())
+}
+
+/// Le fichier ouvert a-t-il été modifié par un autre programme ? (attend la
+/// fin d'un enregistrement en cours, pour ne pas le prendre pour un autre)
+#[tauri::command(async)]
+fn file_changed(path: String) -> bool {
+    let _verrou = un_a_la_fois();
+    empreinte::modifie_ailleurs(&path)
 }
 
 /// Ouvre un lien du document hors de Text Machine : une adresse web (ou
@@ -412,16 +442,10 @@ fn mac_menu(
     app: &AppHandle,
     textes: &std::collections::HashMap<String, String>,
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
-    use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
-    let info = app.package_info();
-    let nom = info.name.clone();
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+    let nom = app.package_info().name.clone();
     // Libellé traduit, ou celui par défaut ; « {0} » devient le nom de l'appli.
     let l = |cle: &str, defaut: &str| textes.get(cle).map(String::as_str).unwrap_or(defaut).replace("{0}", &nom);
-    let about = AboutMetadata {
-        name: Some(nom.clone()),
-        version: Some(info.version.to_string()),
-        ..Default::default()
-    };
     let sep = || PredefinedMenuItem::separator(app);
     Menu::with_items(
         app,
@@ -431,7 +455,8 @@ fn mac_menu(
                 nom.clone(),
                 true,
                 &[
-                    &PredefinedMenuItem::about(app, Some(l("about", "About {0}").as_str()), Some(about))?,
+                    // La même fenêtre que Aide > À propos, sur les trois systèmes.
+                    &MenuItem::with_id(app, "a_propos", l("about", "About {0}"), true, None::<&str>)?,
                     &sep()?,
                     &PredefinedMenuItem::services(app, Some(l("services", "Services").as_str()))?,
                     &sep()?,
@@ -555,6 +580,17 @@ pub fn run() {
             let _ = window.set_focus();
         }
     }));
+    // La fenêtre se rouvre à la taille et à la place où on l'a laissée (pas en
+    // plein écran : on en sort en quittant).
+    #[cfg(desktop)]
+    let builder = {
+        use tauri_plugin_window_state::StateFlags;
+        builder.plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        )
+    };
     builder
         .manage(OpenedFiles(Mutex::new(at_launch)))
         .manage(dictee::Dictee::default())
@@ -577,6 +613,9 @@ pub fn run() {
                     if !request_close(app) {
                         app.exit(0);
                     }
+                }
+                "a_propos" => {
+                    let _ = app.emit("menu-about", ());
                 }
                 "fermer" => {
                     let _ = app.emit("menu-close-document", ());
@@ -613,6 +652,7 @@ pub fn run() {
             save_default_styles,
             open_document,
             save_document,
+            file_changed,
             open_link,
             paths_exist,
             load_session,

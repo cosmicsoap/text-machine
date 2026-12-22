@@ -74,6 +74,20 @@ pub fn read(path: &str) -> Result<NativeFile, String> {
     })
 }
 
+/// Lit un fichier sans en faire le document ouvert (comparaison…) : le texte
+/// d'origine retenu pour un Markdown ouvert reste celui d'avant.
+pub fn read_aside(path: &str) -> Result<NativeFile, String> {
+    let before = SOURCES.lock().ok().and_then(|s| s.get(path).cloned());
+    let file = read(path);
+    if let Ok(mut sources) = SOURCES.lock() {
+        match before {
+            Some(source) => sources.insert(path.to_string(), source),
+            None => sources.remove(path),
+        };
+    }
+    file
+}
+
 fn read_unchecked(path: &str) -> Result<NativeFile, String> {
     match Format::of(path) {
         Format::Docx => {

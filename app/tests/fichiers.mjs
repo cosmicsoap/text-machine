@@ -1,0 +1,231 @@
+// Test des finitions autour des fichiers : un fichier modifié par un autre
+// programme n'est jamais écrasé en silence, on retrouve l'endroit où l'on
+// était, et la fenêtre « À propos » s'ouvre.
+//
+// Tauri est remplacé par un faux « disque » en mémoire (window.__disk).
+//
+// Lancer : npm run test:fichiers (dans le dossier app).
+
+import { createServer } from "vite";
+import { chromium } from "playwright";
+import { fileURLToPath } from "node:url";
+
+const server = await createServer({ root: fileURLToPath(new URL("..", import.meta.url)), server: { port: 1432 }, logLevel: "error" });
+await server.listen();
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+let failures = 0;
+const check = (name, ok, detail = "") => {
+  if (!ok) failures++;
+  console.log(`${ok ? "ok    " : "ÉCHEC "} ${name}${ok ? "" : ` ${detail}`}`);
+};
+
+/** Le faux Tauri (exécuté dans la page, avant l'application). */
+function fakeTauri() {
+  const listeners = {};
+  const callbacks = {};
+  let next = 0;
+  const text = (s) => ({ type: "paragraph", content: [{ type: "text", text: s }] });
+  const saved = JSON.parse(sessionStorage.getItem("disk") ?? "null");
+  const long = Array.from({ length: 120 }, (_, i) => text(`Paragraphe ${i} du deuxième onglet.`));
+  const disk = (window.__disk = saved ?? {
+    file: {
+      tabs: [
+        { id: "a", title: "Un", document: { type: "doc", content: [text("Texte du disque")] } },
+        { id: "b", title: "Deux", document: { type: "doc", content: long } },
+      ],
+      page: {},
+    },
+    changed: false,
+    writes: 0,
+    versions: [],
+    missing: null,
+    asked: [],
+  });
+  window.__keep = () => sessionStorage.setItem("disk", JSON.stringify(disk));
+  window.__emit = (event) => listeners[event]?.forEach((id) => callbacks[id]({ event, payload: null }));
+  window.alert = (m) => disk.asked.push(String(m));
+  window.__TAURI_INTERNALS__ = {
+    metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
+    transformCallback: (f) => ((callbacks[++next] = f), next),
+    unregisterCallback() {},
+    convertFileSrc: (s) => s,
+    async invoke(cmd, args) {
+      switch (cmd) {
+        case "plugin:app|version": return "1.2.3";
+        case "plugin:event|listen": (listeners[args.event] ??= []).push(args.handler); return 1;
+        case "plugin:dialog|message": case "plugin:dialog|ask": disk.asked.push(args.message); return "Cancel";
+        case "load_session":
+          return disk.missing
+            ? { recent: [], lastFile: null, missingFile: disk.missing, defaultStyles: null }
+            : { recent: ["/tmp/doc.docx"], lastFile: "/tmp/doc.docx", defaultStyles: null };
+        case "open_document":
+          if (!args.aside) disk.changed = false;
+          return structuredClone(disk.file);
+        case "open_guide":
+          return { tabs: [{ title: "Présentation", document: { type: "doc", content: [text("Bonjour")] }, children: [{ title: "Licences", document: { type: "doc", content: [text("Texte des licences")] } }] }], page: {} };
+        case "file_changed": return disk.changed;
+        case "save_document":
+          if (disk.changed && !args.force) throw "TM_FICHIER_MODIFIE_AILLEURS";
+          disk.changed = false;
+          disk.file = structuredClone(args.file);
+          disk.writes++;
+          return null;
+        case "save_version":
+          disk.versions.push({ name: args.name, tabs: structuredClone(args.tabs) });
+          return { id: String(disk.versions.length), name: args.name, date: args.date };
+        case "close_now": disk.closed = true; return null;
+        case "take_opened_files": case "list_system_fonts": case "list_imported_fonts": case "list_versions": return [];
+        case "paths_exist": return (args?.paths ?? []).map(() => true);
+        case "text_stats": return { words: 0, characters: 0, charactersNoSpaces: 0 };
+        case "correcteur_etat": case "dictee_etat": return { installe: false };
+        default: return null;
+      }
+    },
+  };
+  localStorage.setItem("tm.guideVersion", "1.2.3");
+  localStorage.setItem("tm.lang", "fr");
+}
+
+async function start(prepare) {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 800 }, locale: "fr-FR" });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => check("pas d'erreur dans la page", false, e.message));
+  await page.addInitScript(fakeTauri);
+  if (prepare) await page.addInitScript(prepare);
+  await page.goto("http://localhost:1432/");
+  await page.waitForSelector(".ProseMirror p");
+  await page.waitForTimeout(600);
+  const disk = () => page.evaluate(() => window.__disk);
+  // Le texte du premier onglet d'une liste d'onglets.
+  const first = (tabs) => JSON.stringify(tabs[0].document);
+  const type = async (s) => {
+    await page.click(".ProseMirror p");
+    await page.keyboard.press("End");
+    await page.keyboard.type(s);
+  };
+  const changeElsewhere = () =>
+    page.evaluate(() => {
+      window.__disk.file.tabs[0].document.content[0].content[0].text = "Texte de Word";
+      window.__disk.changed = true;
+    });
+  const dialogOpen = () => page.$eval("#conflict-dialog", (d) => d.open);
+  return { context, page, disk, first, type, changeElsewhere, dialogOpen };
+}
+
+async function conflictKeep() {
+  const { context, page, disk, first, type, changeElsewhere, dialogOpen } = await start();
+  await type(" un");
+  await page.waitForTimeout(1900);
+  check("enregistrement ordinaire", (await disk()).writes === 1);
+  await changeElsewhere();
+  await type(" deux");
+  await page.waitForTimeout(1900);
+  check("modifié ailleurs : la question est posée", await dialogOpen());
+  if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/conflit.png` });
+  check("modifié ailleurs : rien n'est écrasé", first((await disk()).file.tabs).includes("Texte de Word"));
+  await page.keyboard.press("Escape");
+  await type(" trois");
+  await page.waitForTimeout(1900);
+  check("décider plus tard : toujours rien d'écrasé, sans redemander", (await disk()).writes === 1 && !(await dialogOpen()));
+  await page.keyboard.press("Control+s");
+  await page.waitForTimeout(200);
+  check("Ctrl+S repose la question", await dialogOpen());
+  await page.click('#conflict-dialog button[value="keep"]');
+  await page.waitForTimeout(300);
+  const d = await disk();
+  check("garder mon texte : il est enregistré", first(d.file.tabs).includes("un deux trois"));
+  check("garder mon texte : l'autre est une version", d.versions.length === 1 && first(d.versions[0].tabs).includes("Texte de Word"));
+  await page.keyboard.type(" quatre"); // sans cliquer : le curseur est revenu dans le texte
+  await page.waitForTimeout(1900);
+  check("l'enregistrement automatique reprend", first((await disk()).file.tabs).includes("quatre"));
+  await context.close();
+}
+
+async function conflictReload() {
+  const { context, page, disk, first, type, changeElsewhere, dialogOpen } = await start();
+  await type(" à moi");
+  await changeElsewhere();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.waitForTimeout(200);
+  check("retour dans la fenêtre : la question est posée", await dialogOpen());
+  await page.click('#conflict-dialog button[value="reload"]');
+  await page.waitForTimeout(400);
+  const d = await disk();
+  check("prendre le fichier : il est affiché", (await page.textContent(".ProseMirror")).includes("Texte de Word"));
+  check("prendre le fichier : mon texte est une version", d.versions.length === 1 && first(d.versions[0].tabs).includes("à moi"));
+  await context.close();
+}
+
+async function conflictClose() {
+  const { context, page, disk, first, type, changeElsewhere } = await start();
+  await changeElsewhere();
+  await type(" derniers mots");
+  await page.evaluate(() => window.__emit("before-close"));
+  await page.waitForTimeout(500);
+  const d = await disk();
+  check("fermeture en plein conflit : l'application se ferme", d.closed === true);
+  check("fermeture en plein conflit : mon texte est une version", d.versions.length === 1 && first(d.versions[0].tabs).includes("derniers mots"));
+  check("fermeture en plein conflit : le fichier n'est pas écrasé", first(d.file.tabs).includes("Texte de Word"));
+  await page.evaluate(() => ((window.__disk.asked = []), window.__keep()));
+  await page.reload();
+  await page.waitForTimeout(1200);
+  check("lancement suivant : un message le dit", (await disk()).asked.some((m) => m.includes("Historique des versions")));
+  await context.close();
+}
+
+async function samePlace() {
+  const { context, page } = await start();
+  await page.click('#tab-tree >> text="Deux"');
+  await page.waitForTimeout(300);
+  await page.click('.ProseMirror p:has-text("Paragraphe 5 du")');
+  await page.$eval("#desk", (d) => (d.scrollTop = 1500));
+  await page.waitForTimeout(900);
+  const visible = () =>
+    page.evaluate(() => {
+      const top = document.querySelector("#desk").getBoundingClientRect().top;
+      return [...document.querySelectorAll(".ProseMirror p")].findIndex((p) => p.getBoundingClientRect().bottom > top + 8);
+    });
+  const before = await visible();
+  await page.reload();
+  await page.waitForTimeout(2000);
+  const after = await visible();
+  check("relancer : même onglet", (await page.textContent(".ProseMirror")).includes("deuxième onglet"));
+  check("relancer : même endroit à l'écran", before > 5 && Math.abs(before - after) <= 1, `(${before} → ${after})`);
+  await page.keyboard.type("ICI");
+  check("relancer : même curseur", /ICI/.test(await page.textContent('.ProseMirror p:has-text("aragraphe 5 du")')));
+  await context.close();
+}
+
+async function missingAndAbout() {
+  const { context, page, disk } = await start(() => (window.__disk.missing = "/tmp/Roman.docx"));
+  await page.waitForTimeout(300);
+  check("dernier fichier introuvable : un message le dit", (await disk()).asked.some((m) => m.includes("Roman.docx")));
+  await page.evaluate(() => window.__emit("menu-about"));
+  await page.waitForTimeout(200);
+  check("À propos : version affichée", (await page.textContent("#about-version")).includes("1.2.3"));
+  if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/a-propos.png` });
+  await page.click("#about-licences");
+  await page.waitForTimeout(400);
+  check("À propos : les licences s'ouvrent dans le guide", (await page.textContent(".ProseMirror")).includes("Texte des licences"));
+  await context.close();
+
+  const s = await start();
+  await s.page.click('[data-action="spellcheck"]');
+  await s.page.reload();
+  await s.page.waitForTimeout(800);
+  check("correcteur du système : le choix est retenu", (await s.page.getAttribute(".ProseMirror", "spellcheck")) === "false");
+  await s.context.close();
+}
+
+try {
+  // Chaque essai a sa propre fenêtre : ils tournent en même temps.
+  await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout()]);
+} finally {
+  await browser.close();
+  await server.close();
+}
+if (failures) {
+  console.log(`\n${failures} échec(s).`);
+  process.exit(1);
+}
+console.log("\nTout va bien.");
