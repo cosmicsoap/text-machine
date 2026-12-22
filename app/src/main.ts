@@ -74,6 +74,7 @@ import { clearAllFormatting, clearSelectionFormatting } from "./extensions/clear
 import { FocusMode, toggleFullscreen, isFullscreen } from "./focus";
 import { CompareView } from "./compare";
 import { choiceLabel, facesOf, initFonts, onFontsChange, openFontPicker, type FontChoice } from "./fonts";
+import { Templates } from "./templates";
 import { MAX_TAB_LEVEL, TabTree, type TabData, type TabNode } from "./tabs";
 import { WritingLog, percent } from "./goals";
 import { Wiki, searchPages } from "./wiki";
@@ -300,8 +301,9 @@ const editor = new Editor({
         drawSheets(pages);
         commentsView?.schedule();
         notesView?.setPages(notePages);
-        refreshTocs();
       },
+      // Les numéros de page se lisent à l'écran : après la mise en place.
+      onPlaced: refreshTocs,
       noteHeight: (content, index) => notesView?.height(content, index) ?? 0,
     }),
     // Images collées (⌘V) ou glissées dans la page.
@@ -2186,18 +2188,70 @@ async function leaveUntitled(): Promise<boolean> {
 
 async function newFile() {
   if (!(await leaveUntitled())) return;
-  const empty: NativeFile = {
+  await showUntitled({
     tabs: [{ title: t("Onglet 1"), document: { type: "doc", content: [{ type: "paragraph" }] } }],
     page: structuredClone(DEFAULT_PAGE_SETUP),
     styles: structuredClone(defaultStyles ?? DEFAULT_STYLES),
-  };
-  loadFile(empty, null);
+  });
+  editor.commands.focus();
+}
+
+/** Affiche un document sans nom à la place de celui d'avant (déjà enregistré). */
+async function showUntitled(file: NativeFile) {
+  loadFile(file, null);
   await invoke("forget_last_file").catch(() => {});
   // Les versions de l'ancien brouillon ne concernent pas ce nouveau texte.
   await invoke("clear_versions", { path: null }).catch(() => {});
   await refreshVersions();
   await invoke("save_draft", { file: fileData() }).catch(() => {});
-  editor.commands.focus();
+}
+
+/** Fichier > Nouveau à partir d'un modèle… : une copie, le modèle ne change pas. */
+const templates = new Templates({
+  create: async (list, cursor) => {
+    if (!(await leaveUntitled())) return;
+    await showUntitled({
+      tabs: list,
+      page: structuredClone(DEFAULT_PAGE_SETUP),
+      styles: structuredClone(defaultStyles ?? DEFAULT_STYLES),
+    });
+    editor.commands.focus(cursor);
+  },
+  openCopy: async (path) => {
+    if (!(await leaveUntitled())) return;
+    try {
+      const file = await invoke<NativeFile>("open_document", { path, aside: true });
+      await showUntitled({ ...file, styles: stylesForFile(file, path) });
+      editor.commands.focus("start");
+    } catch (e) {
+      alert(tMessage(e));
+    }
+  },
+});
+
+/** Fichier > Enregistrer comme modèle… : une copie dans le dossier des modèles. */
+async function saveAsTemplate() {
+  if (guide) return;
+  const suggestion = currentPath ? fileName(currentPath).replace(/\.[^.]*$/, "") : suggestedName();
+  const name = await askText(t("Enregistrer comme modèle"), t("Nom du modèle"), suggestion, t("Enregistrer"));
+  if (!name) return;
+  const file = fileData();
+  try {
+    await invoke("modeles_enregistrer", { name, file, replace: false }).catch(async (e) => {
+      if (e !== "TM_MODELE_EXISTE") throw e;
+      const replace = await ask(t("Un modèle « {0} » existe déjà. Le remplacer ?", name), {
+        title: t("Text Machine"),
+        kind: "warning",
+        okLabel: t("Remplacer"),
+        cancelLabel: t("Annuler"),
+      });
+      if (!replace) return Promise.reject(null);
+      await invoke("modeles_enregistrer", { name, file, replace: true });
+    });
+    setSaveStatus(t("Modèle « {0} » enregistré", name));
+  } catch (e) {
+    if (e !== null) alert(tMessage(e));
+  }
 }
 
 /**
@@ -2230,11 +2284,7 @@ async function openBackupCopy(path: string, label: string) {
   if (!(await leaveUntitled())) return;
   try {
     const file = await invoke<NativeFile>("ouvrir_sauvegarde", { path });
-    loadFile(file, null);
-    await invoke("forget_last_file").catch(() => {});
-    await invoke("clear_versions", { path: null }).catch(() => {});
-    await refreshVersions();
-    await invoke("save_draft", { file: fileData() }).catch(() => {});
+    await showUntitled(file);
     setSaveStatus(t("Copie de la sauvegarde ({0}) : « Enregistrer sous… » pour la garder", label));
   } catch (e) {
     alert(tMessage(e));
@@ -2784,6 +2834,7 @@ function setQuoteStyle(style: QuoteStyle) {
 
 const specialChars = new SpecialChars(editor);
 $("#chars-dialog").addEventListener("close", focusText);
+$("#templates-dialog").addEventListener("close", focusText);
 
 const UNDO_LABEL = t("Annuler (⌘Z)").replace(/\s*[(（].*$/, "");
 
@@ -2792,6 +2843,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
     label: t("Fichier"),
     items: () => [
       { label: t("Nouveau document"), shortcut: "⌘N", action: newFile },
+      { label: t("Nouveau à partir d'un modèle…"), action: () => void templates.open() },
       { label: t("Ouvrir…"), shortcut: "⌘O", action: openFile },
       { label: t("Ouvrir un dossier (wiki)…"), action: openWikiFolder },
       ...(wiki?.folder
@@ -2806,6 +2858,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       SEP,
       { label: t("Enregistrer"), shortcut: "⌘S", action: saveFile },
       { label: t("Enregistrer sous…"), shortcut: "⇧⌘S", action: saveFileAs },
+      { label: t("Enregistrer comme modèle…"), disabled: !!guide, action: () => void saveAsTemplate() },
       { label: t("Renommer…"), disabled: !!guide, action: () => void renameDocument() },
       { label: revealLabel(), disabled: !!guide || !currentPath, action: revealDocument },
       { label: t("Exporter"), submenu: exportMenu() },

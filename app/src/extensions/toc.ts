@@ -125,9 +125,7 @@ export const TableOfContents = Node.create<TocOptions>({
         }
         dom.replaceChildren(title, list);
         // La hauteur a changé : les pages doivent être recalculées.
-        queueMicrotask(() => {
-          if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
-        });
+        queueMicrotask(() => dom.dispatchEvent(new Event("tm-resize", { bubbles: true })));
       };
 
       views.add(render);

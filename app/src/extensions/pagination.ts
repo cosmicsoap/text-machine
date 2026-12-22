@@ -706,6 +706,8 @@ export interface PaginationOptions {
   getSetup: () => PageSetup;
   /** Appelé après chaque calcul, pour dessiner les feuilles et les notes. */
   onLayout: (pages: number, notePages: number[]) => void;
+  /** Appelé ensuite, une fois les espaces entre les pages en place. */
+  onPlaced: () => void;
   /** Hauteur d'une note de bas de page (texte, numéro `index` à partir de 0). */
   noteHeight: (content: string, index: number) => number;
 }
@@ -717,6 +719,7 @@ export const Pagination = Extension.create<PaginationOptions>({
     return {
       getSetup: () => DEFAULT_PAGE_SETUP,
       onLayout: () => {},
+      onPlaced: () => {},
       noteHeight: () => 0,
     };
   },
@@ -814,7 +817,7 @@ export const Pagination = Extension.create<PaginationOptions>({
       // Les espaces déjà affichés ont suivi le texte (positions décalées
       // par la frappe) : s'ils sont déjà au bon endroit, rien à faire.
       const shown = old ? old.map(signature).join(",") : null;
-      if (wanted === shown) return;
+      if (wanted === shown) return options.onPlaced();
       const decorations = DecorationSet.create(
         view.state.doc,
         layout.breaks.flatMap((b) => [
@@ -847,6 +850,7 @@ export const Pagination = Extension.create<PaginationOptions>({
       } finally {
         placing = false;
       }
+      options.onPlaced();
     };
 
     return [
@@ -871,6 +875,8 @@ export const Pagination = Extension.create<PaginationOptions>({
             relayout(view);
           };
           view.dom.addEventListener("load", onLoad, true);
+          // La table des matières a changé de contenu (toc.ts).
+          view.dom.addEventListener("tm-resize", onLoad);
           // De même pour les polices (Lexend, polices importées) : le texte
           // change de largeur une fois la police arrivée.
           document.fonts?.addEventListener("loadingdone", onLoad);
@@ -918,6 +924,7 @@ export const Pagination = Extension.create<PaginationOptions>({
               clearTimeout(later);
               flushers.delete(view);
               view.dom.removeEventListener("load", onLoad, true);
+              view.dom.removeEventListener("tm-resize", onLoad);
               document.fonts?.removeEventListener("loadingdone", onLoad);
               window.removeEventListener("beforeprint", flushNow);
               document.removeEventListener("scroll", onScroll, { capture: true });

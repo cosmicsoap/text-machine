@@ -4765,3 +4765,41 @@ body:not(.guide) .file-name:hover {
   min-height: 1.4em;
   color: var(--ink) !important;
 }
+
+/* Nouveau à partir d'un modèle */
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.templates-grid:empty {
+  display: none;
+}
+
+#templates-dialog .template-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#templates-dialog .template-card:hover,
+#templates-dialog .template-card:focus-visible {
+  border-color: #0b57d0;
+}
+
+.template-card strong {
+  font-weight: 500;
+}
+
+.template-card small {
+  color: var(--muted);
+}

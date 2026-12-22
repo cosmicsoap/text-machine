@@ -379,6 +379,14 @@ Différences possibles avec l'écran : les pages peuvent être coupées à des e
 - La liseuse garde la police et la taille choisies par le lecteur ; le gras, l'italique, les couleurs et les alignements sont gardés.
 - Les suggestions sont montrées acceptées, les commentaires et les notes de travail ne sont pas dans le livre (sauf si **Inclure les notes à l'export et à l'impression** est coché).
 
+## Modèles de documents
+
+**Fichier > Nouveau à partir d'un modèle…** commence un document déjà préparé : lettre, CV, compte rendu de réunion, rapport ou roman (un onglet par chapitre, les personnages et un tableau d'idées). Remplacez les textes d'exemple par les vôtres.
+
+Pour créer votre modèle, préparez un document (textes, styles, onglets, mise en page), puis **Fichier > Enregistrer comme modèle…**. Il apparaît ensuite sous **Mes modèles**. Choisir un modèle ouvre toujours une copie sans nom : le modèle ne change pas.
+
+Vos modèles sont des fichiers Word rangés dans **Documents/Text Machine/Modèles**. Le bouton **Afficher le dossier des modèles** y mène, pour en renommer, en supprimer ou en ajouter (Word, LibreOffice, Markdown ou texte).
+
 ## Renommer un fichier
 
 **Fichier > Renommer…**, ou un clic sur le nom du document en haut de la fenêtre, change le nom du fichier sur place. L'extension (.docx, .odt…) est gardée, un autre fichier n'est jamais remplacé, et l'historique des versions comme les sauvegardes de sécurité suivent. Dans un dossier wiki, les liens des autres pages vers la page renommée sont à refaire.
@@ -418,6 +426,6 @@ Supprimer l'application ne retire pas tout : Text Machine garde aussi sur l'ordi
    - **Windows** : Paramètres > Applications > Text Machine > **Désinstaller**, et cochez « Supprimer les données de l'application » ;
    - **Linux** : supprimez le fichier Text-Machine-linux.AppImage.
 
-**Vos documents** et le dossier des **sauvegardes de sécurité** (Documents/Text Machine/Sauvegardes) ne sont jamais effacés : supprimez-les vous-même si vous n'en voulez plus.
+**Vos documents**, vos **modèles** (Documents/Text Machine/Modèles) et le dossier des **sauvegardes de sécurité** (Documents/Text Machine/Sauvegardes) ne sont jamais effacés : supprimez-les vous-même si vous n'en voulez plus.
 
 Pour ne retirer qu'un module, il y a plus simple : **Réglages de la dictée… > Désinstaller** ou **Réglages du correcteur… > Désinstaller**.

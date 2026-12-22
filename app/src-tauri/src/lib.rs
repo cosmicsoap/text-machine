@@ -26,6 +26,7 @@ mod fonts;
 mod formats;
 mod guide;
 mod infos;
+mod modeles;
 mod nettoyage;
 mod pdf;
 mod presse_papiers;
@@ -677,6 +678,9 @@ pub fn run() {
             save_document,
             file_changed,
             infos::infos_systeme,
+            modeles::modeles_liste,
+            modeles::modeles_dossier,
+            modeles::modeles_enregistrer,
             renommer::renommer_document,
             renommer::montrer_fichier,
             open_link,

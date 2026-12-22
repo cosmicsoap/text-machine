@@ -348,6 +348,7 @@ fabrique un PDF d'essai et écrit sa source Typst à côté (`essai.typ`).
 | Notes de travail (jamais exportées) | `extensions/annotations.ts`, `main.ts` (« Notes de travail ») | `tm-model/src/annotations.rs` (retrait des notes), marque `Annotation` |
 | Renommer, montrer dans le Finder | `main.ts` (`renameDocument`) | `src-tauri/src/renommer.rs` |
 | Fenêtre Réglages | `settings.ts` (affichage), `main.ts` (« Réglages » : la liste) | |
+| Modèles de documents | `templates.ts` | `src-tauri/src/modeles.rs` |
 | Taille d'un nouveau tableau | `table-size.ts` | |
 | Signaler un problème | `report.ts` | `src-tauri/src/infos.rs` (nom du système) |
 | Caractères spéciaux | `special-chars.ts` | |
