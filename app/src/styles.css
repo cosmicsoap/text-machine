@@ -91,7 +91,8 @@ input {
   display: flex;
   align-items: center;
   gap: 4px;
-  flex: 0 1 220px;
+  /* Largeur du nom ; ils se serrent quand il y en a beaucoup. */
+  flex: 0 1 auto;
   min-width: 96px;
   max-width: 220px;
   height: 30px;

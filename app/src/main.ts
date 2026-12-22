@@ -4536,7 +4536,7 @@ window.addEventListener("resize", () => {
  */
 let panelNarrow: boolean | undefined;
 function fitPanel() {
-  const narrow = window.innerWidth < paper.getBoundingClientRect().width + 270 + 64;
+  const narrow = window.innerWidth < paper.getBoundingClientRect().width + 270 + 16;
   if (narrow === panelNarrow) return;
   panelNarrow = narrow;
   if (narrow && !sidePanel.hidden) {
@@ -5083,6 +5083,9 @@ setStyles(styles, false);
 applyPageSetup();
 setZoom(zoom);
 setPanelVisible(prefs.get("panel", "1") === "1");
+// Fenêtre étroite (deux documents côte à côte) : la page d'abord.
+panelNarrow = undefined;
+fitPanel();
 refreshToolbar();
 applySpellcheck();
 updateCounts();
