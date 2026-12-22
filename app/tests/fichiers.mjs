@@ -69,6 +69,8 @@ function fakeTauri() {
           if (args.name === "pris") throw "Un fichier « pris.docx » existe déjà dans ce dossier.";
           return `/tmp/${args.name}.docx`;
         }
+        case "infos_systeme": return "macOS 26.1 (aarch64)";
+        case "open_link": disk.link = args.target; return null;
         case "montrer_fichier": disk.shown = args.path; return null;
         case "clear_recent": disk.recent = []; return null;
         case "presse_papiers": return disk.clipboard;
@@ -350,9 +352,58 @@ async function renameSettingsChars() {
   await context.close();
 }
 
+async function tableAndReport() {
+  const { context, page, type } = await start();
+  const capture = (name) => process.env.CAPTURES && page.screenshot({ path: `${process.env.CAPTURES}/${name}.png` });
+  const size = () => page.$$eval(".ProseMirror table", (l) => l.map((t) => [t.rows.length, t.rows[0].cells.length, t.querySelectorAll("th").length].join()));
+  await type("a");
+  await page.click(`#menubar >> text="Insertion"`);
+  await page.hover('.menu.popup .menu-item:has(.label:text-is("Tableau"))');
+  // 4 colonnes, 2 lignes.
+  await page.hover(".table-grid > div:nth-child(14)");
+  check("Tableau : la taille s'affiche", (await page.textContent(".table-grid-label")) === "4 × 2");
+  await capture("tableau");
+  await page.click(".table-grid > div:nth-child(14)");
+  await page.waitForTimeout(150);
+  check("Tableau : la grille insère la bonne taille", (await size()).join() === "2,4,4", (await size()).join());
+  await page.keyboard.press("Control+End");
+  await page.click(`#menubar >> text="Insertion"`);
+  await page.hover('.menu.popup .menu-item:has(.label:text-is("Tableau"))');
+  await page.click('text="Autre taille…"');
+  await page.fill('#table-dialog [name="cols"]', "2");
+  await page.fill('#table-dialog [name="rows"]', "12");
+  await page.uncheck('#table-dialog [name="header"]');
+  await page.click('#table-dialog button[value="ok"]');
+  await page.waitForTimeout(200);
+  check("Tableau : taille exacte, sans en-tête", (await size()).includes("12,2,0"), JSON.stringify(await size()));
+  await page.keyboard.type("CASE");
+  check("Tableau : on écrit dans la première case", await page.$$eval(".ProseMirror table", (l) => l.at(-1).rows[0].cells[0].textContent === "CASE"));
+
+  await page.$eval('.toolbar [data-action="table"], .toolbar-more-panel [data-action="table"]', (b) => b.click());
+  check("Tableau : la grille s'ouvre aussi depuis la barre d'outils", await page.isVisible(".menu.popup > .table-grid-box"));
+  await page.keyboard.press("Escape");
+
+  await page.click(`#menubar >> text="Aide"`);
+  await page.click('.menu.popup > .menu-item:has(.label:text-is("Signaler un problème…"))');
+  await page.waitForSelector("#report-dialog[open]");
+  await page.click("#report-open");
+  const link = () => page.evaluate(() => window.__disk.link);
+  check("Signaler : rien sans description", !(await link()));
+  await page.fill("#report-text", "Le zoom saute\nQuand je clique & que j'écris");
+  await capture("signaler");
+  await page.click("#report-open");
+  await page.waitForTimeout(150);
+  const url = new URL((await link()) ?? "about:blank");
+  const body = url.searchParams.get("body") ?? "";
+  check("Signaler : page GitHub remplie", url.pathname === "/cosmicsoap/text-machine/issues/new" && url.searchParams.get("title") === "Le zoom saute" && body.includes("clique & que") && body.includes("1.2.3") && body.includes("macOS 26.1"), url.href);
+  check("Signaler : ni nom ni texte du document", !/doc\.docx|Texte du disque|CASE/.test(body));
+  check("Signaler : la fenêtre se ferme", !(await page.isVisible("#report-dialog")));
+  await context.close();
+}
+
 try {
   // Chaque essai a sa propre fenêtre : ils tournent en même temps.
-  await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout(), menus(), renameSettingsChars()]);
+  await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout(), menus(), renameSettingsChars(), tableAndReport()]);
 } finally {
   await browser.close();
   await server.close();

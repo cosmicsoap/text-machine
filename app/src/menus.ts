@@ -13,6 +13,8 @@ export interface MenuItem {
   disabled?: boolean;
   submenu?: MenuItem[];
   separator?: true;
+  /** Contenu à part à la place d'une ligne (grille d'un tableau). */
+  content?: (close: () => void) => HTMLElement;
   /** Précision en gris sous le libellé (dossier d'un fichier), et bulle d'aide. */
   detail?: string;
   title?: string;
@@ -40,6 +42,10 @@ function render(items: MenuItem[]): HTMLElement {
   for (const item of items) {
     if (item.separator) {
       menu.append(document.createElement("hr"));
+      continue;
+    }
+    if (item.content) {
+      menu.append(item.content(closeMenus));
       continue;
     }
     const row = document.createElement("button");

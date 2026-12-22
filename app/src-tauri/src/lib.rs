@@ -25,6 +25,7 @@ mod empreinte;
 mod fonts;
 mod formats;
 mod guide;
+mod infos;
 mod nettoyage;
 mod pdf;
 mod presse_papiers;
@@ -675,6 +676,7 @@ pub fn run() {
             open_document,
             save_document,
             file_changed,
+            infos::infos_systeme,
             renommer::renommer_document,
             renommer::montrer_fichier,
             open_link,

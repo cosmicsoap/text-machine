@@ -44,7 +44,7 @@ La barre d'outils, sous les menus, donne accès à l'essentiel : annuler et rét
 
 ## Tableaux et images
 
-Un tableau s'insère par **Insertion > Tableau** ; le menu **Format > Tableau** (le curseur dans le tableau) ajoute ou supprime des lignes et des colonnes. Une image s'ajoute par **Insertion > Image…**, en la collant, ou en la glissant dans la page.
+Un tableau s'insère par **Insertion > Tableau**, ou par le bouton de la barre d'outils : survolez la grille pour choisir le nombre de colonnes et de lignes, puis cliquez. **Autre taille…** demande les nombres exacts (jusqu'à 20 colonnes et 200 lignes), avec ou sans ligne d'en-tête. Ensuite, le menu **Format > Tableau** (le curseur dans le tableau) ajoute ou supprime des lignes et des colonnes. Une image s'ajoute par **Insertion > Image…**, en la collant, ou en la glissant dans la page.
 
 ## Liens
 
@@ -403,6 +403,10 @@ Au lancement, Text Machine regarde s'il existe une version plus récente et prop
 On peut aussi vérifier à la main : **Aide > Rechercher des mises à jour…**. La version installée est écrite dans **Aide > À propos de Text Machine** (sur Mac, aussi dans le menu Text Machine).
 
 Après chaque mise à jour, ce guide s'ouvre sur l'onglet **Nouveautés**, qui résume ce qui a changé.
+
+## Signaler un problème
+
+**Aide > Signaler un problème…** : décrivez ce qui s'est passé, puis **Ouvrir la page GitHub**. La page s'ouvre dans le navigateur, déjà remplie avec votre description, la version de Text Machine, votre système et la langue. Text Machine n'envoie rien lui-même : vous relisez, puis vous envoyez depuis GitHub (il faut un compte gratuit). La page est publique ; ni votre document ni son nom n'y sont ajoutés.
 
 ## Désinstaller proprement
 

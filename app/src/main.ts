@@ -107,6 +107,8 @@ import {
 } from "./stylesheet";
 import { ICONS } from "./icons";
 import { SEP, closeMenus, isMenuOpen, popup, setupMenubar, type MenuItem } from "./menus";
+import { ReportDialog } from "./report";
+import { tableSizeMenu } from "./table-size";
 import { SettingsView } from "./settings";
 import { SpecialChars } from "./special-chars";
 import { checkForUpdates } from "./updates";
@@ -2701,6 +2703,9 @@ $("#about-project").addEventListener("click", () => {
   void invoke("open_link", { target: "https://github.com/cosmicsoap/text-machine" }).catch((e) => alert(tMessage(e)));
 });
 
+const report = new ReportDialog();
+$("#report-dialog").addEventListener("close", focusText);
+
 // --- Coller depuis le menu, liste des raccourcis ----
 
 function pasteFromMenu(plain: boolean) {
@@ -2735,6 +2740,11 @@ function lineHeightMenu(): MenuItem[] {
     },
   ];
 }
+
+function insertTable(rows: number, cols: number, withHeaderRow: boolean) {
+  chain().insertTable({ rows, cols, withHeaderRow }).run();
+}
+$("#table-dialog").addEventListener("close", focusText);
 
 function tableMenu(): MenuItem[] {
   return [
@@ -2882,7 +2892,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
     label: t("Insertion"),
     items: () => [
       { label: t("Image…"), action: () => imageInput.click() },
-      { label: t("Tableau"), action: () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+      { label: t("Tableau"), submenu: tableSizeMenu(insertTable) },
       { label: t("Lien…"), shortcut: "⌘K", action: openLinkDialog },
       { label: t("Ligne horizontale"), action: () => chain().setHorizontalRule().run() },
       { label: t("Saut de page"), shortcut: "⌘↩", action: () => chain().setPageBreak().run() },
@@ -3049,6 +3059,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       ...(guide ? [{ label: t("Fermer le guide"), action: closeGuide }] : []),
       SEP,
       { label: t("Rechercher des mises à jour…"), action: () => updateApp(true) },
+      { label: t("Signaler un problème…"), action: () => void report.open() },
       { label: t("Préparer la désinstallation…"), action: () => void uninstall.openDialog() },
       SEP,
       { label: t("À propos de {0}", "Text Machine"), action: () => void openAbout() },
@@ -3171,7 +3182,6 @@ const actions: Record<string, () => unknown> = {
   taskList: () => chain().toggleTaskList().run(),
   blockquote: () => chain().toggleBlockquote().run(),
   image: () => imageInput.click(),
-  table: () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
   rowAfter: () => chain().addRowAfter().run(),
   colAfter: () => chain().addColumnAfter().run(),
   find: openFind,
@@ -3293,6 +3303,7 @@ toolbar.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest("button");
   const action = button?.dataset.action;
   if (action === "lineHeight") popup(button!, lineHeightMenu());
+  else if (action === "table") popup(button!, tableSizeMenu(insertTable));
   else if (action === "tableMenu") popup(button!, tableMenu());
   else if (action && actions[action]) actions[action]();
 });

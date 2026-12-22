@@ -4,6 +4,8 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 22 décembre 2026
 
+- **Choisir la taille d'un tableau** : **Insertion > Tableau** (ou le bouton de la barre d'outils) montre une grille où l'on survole le nombre de colonnes et de lignes. **Autre taille…** permet de donner les nombres exacts, avec ou sans ligne d'en-tête.
+- **Signaler un problème** (menu **Aide**) : décrivez ce qui s'est passé, et Text Machine ouvre une page GitHub déjà remplie, avec la version et le système. Rien n'est envoyé sans vous, et votre document n'y est jamais joint.
 - **Renommer un fichier** sans quitter Text Machine : **Fichier > Renommer…**, ou un clic sur son nom en haut de la fenêtre. L'historique des versions, les sauvegardes de sécurité et l'endroit où vous en étiez suivent le nouveau nom.
 - **Montrer dans le Finder** (l'Explorateur sous Windows) : le dossier du document s'ouvre, le fichier sélectionné.
 - **Une fenêtre Réglages** (menu **Fichier**, et menu Text Machine sur Mac) réunit les options rangées dans les menus : langue, thème, guillemets, correcteurs, dictée, sons, dossiers, sauvegardes, styles par défaut.

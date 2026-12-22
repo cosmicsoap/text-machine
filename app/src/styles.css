@@ -4702,3 +4702,66 @@ body:not(.guide) .file-name:hover {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
+
+/* Taille d'un nouveau tableau, signaler un problème. */
+
+.table-grid-box {
+  padding: 8px 14px 4px;
+}
+
+.table-grid {
+  display: grid;
+  width: max-content;
+}
+
+/* La marge est dans la case : pas de trou entre deux sous la souris. */
+.table-grid > div {
+  width: 22px;
+  height: 22px;
+  border: 2px solid transparent;
+  background: var(--page) content-box;
+  box-shadow: inset 0 0 0 1px var(--line);
+  background-clip: padding-box;
+  cursor: pointer;
+}
+
+.table-grid > div.on {
+  background-color: color-mix(in srgb, var(--accent) 30%, var(--page));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.table-grid-label {
+  padding-top: 6px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.table-size {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.table-size input {
+  width: 90px;
+}
+
+#report-text {
+  padding: 8px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.report-infos {
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.report-status {
+  min-height: 1.4em;
+  color: var(--ink) !important;
+}
