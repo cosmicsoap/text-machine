@@ -34,6 +34,9 @@ jobs:
       - name: Mode page, aucune ligne à cheval sur deux pages
         working-directory: app
         run: npm run test:pages
+      - name: Fichiers modifiés ailleurs, reprise au même endroit
+        working-directory: app
+        run: npm run test:fichiers
       - name: Traductions complètes dans chaque langue
         working-directory: app
         run: npm run test:i18n

@@ -2,6 +2,15 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 22 décembre 2026
+
+- **Un fichier modifié ailleurs n'est plus écrasé** : si Word, Nextcloud ou un autre programme change le document ouvert, Text Machine s'arrête d'enregistrer et demande quel texte garder : le vôtre, celui du fichier, ou les deux sous des noms différents. Le texte écarté va dans l'historique des versions, rien n'est perdu.
+- **Reprendre où vous en étiez** : un document se rouvre sur le même onglet, avec le curseur et l'écran au même endroit. Si le dernier fichier est introuvable au lancement (déplacé, supprimé, disque débranché), Text Machine le dit et propose de le chercher.
+- **La fenêtre garde sa taille et sa place** d'un lancement à l'autre.
+- **À propos de Text Machine** (menu Aide, et menu Text Machine sur Mac) : la version installée, les nouveautés, les licences et la page du projet.
+- **Le choix du correcteur du système est retenu** : éteint, il ne se rallume plus au lancement suivant.
+- Corrigé au passage : après une comparaison avec un autre fichier, c'est bien votre document qui se rouvre au lancement suivant, et plus le fichier comparé.
+
 ## 21 décembre 2026
 
 - **Frappe plus rapide dans les longs documents** : en mode page, une lettre tapée ne refait plus tout de suite que les pages autour d'elle et celles à l'écran ; le reste du document est refait dès qu'on fait une pause (ou qu'on fait défiler). Sur un document de plus de 200 pages, chaque lettre demande environ trois fois moins de travail. Corrigé au passage : dans les très longs documents, le texte pouvait glisser peu à peu par rapport aux feuilles, et quelques lignes finissaient à cheval entre deux pages.

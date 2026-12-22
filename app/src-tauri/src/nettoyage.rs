@@ -137,8 +137,10 @@ pub fn nettoyage_tout_effacer(
     if !restes.is_empty() {
         return Err(restes.join("\n"));
     }
-    app.exit(0);
-    Ok(())
+    // Arrêt direct : une sortie ordinaire réécrirait la taille de la fenêtre
+    // dans le dossier qu'on vient d'effacer.
+    app.cleanup_before_exit();
+    std::process::exit(0)
 }
 
 #[cfg(test)]
