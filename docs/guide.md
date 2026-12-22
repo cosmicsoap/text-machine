@@ -183,7 +183,7 @@ Les post-it sont gardés dans tous les formats et retrouvés à la réouverture 
 
 ## Styles de paragraphe
 
-Le menu de styles de la barre d'outils montre chaque style avec sa mise en forme : **Texte normal**, puis les titres (**Titre** pour le titre du document, **Sous-titre**, **Titre 1** à **Titre 5**), puis **Citation**, **Code**, **Légende** (sous une image ou un tableau, centrée) et **Note en retrait** (un paragraphe en retrait des deux côtés, plus petit) ; ensuite vos propres styles. Un filet sépare chaque groupe. Sous-titre, Légende et Note en retrait se modifient comme les autres, mais ne se suppriment pas. Raccourcis : **⌘⌥0** pour le texte normal, **⌘⌥1** à **⌘⌥5** pour les titres 1 à 5, **⌘⌥6** pour le « Titre ». Chacun se modifie dans **Outils > Modifier les styles…** : police, graisse, taille, couleur, interligne, espacements, retraits, alignement…
+Le menu de styles de la barre d'outils montre chaque style avec sa mise en forme : **Texte normal**, puis les titres (**Titre** pour le titre du document, **Sous-titre**, **Titre 1** à **Titre 5**), puis **Citation**, **Code**, **Légende** (sous une image ou un tableau, centrée) et **Note en retrait** (un paragraphe en retrait des deux côtés, plus petit) ; ensuite vos propres styles. Un filet sépare chaque groupe. Sous-titre, Légende et Note en retrait se modifient comme les autres, mais ne se suppriment pas. Raccourcis : **⌘⌥0** pour le texte normal, **⌘⌥1** à **⌘⌥5** pour les titres 1 à 5, **⌘⌥6** pour le « Titre ». Chacun se modifie dans **Format > Styles > Modifier les styles…** : police, graisse, taille, couleur, interligne, espacements, retraits, alignement…
 
 - **Mettre à jour selon la sélection** : le style prend la mise en forme du texte sélectionné.
 - **Styles par défaut** : enregistrez vos réglages pour tous les nouveaux documents.
@@ -196,7 +196,7 @@ En plus des styles intégrés, créez vos styles de **paragraphe** (« Dialogue 
 
 La police par défaut est **Lexend Light** (Lexend en graisse légère), une police libre (licence OFL) fournie avec Text Machine : elle est donc là sur tous les ordinateurs, sans rien installer. Pour en choisir une autre pour tous vos nouveaux documents, changez la police du style « Texte normal » puis faites **Format > Styles > Enregistrer comme styles par défaut**.
 
-La liste des polices montre **Mes polices** : Lexend, celles que vous avez importées (fichiers .ttf, .otf, .ttc ou un dossier entier) et celles de l'ordinateur marquées d'une étoile. Les autres s'affichent sur demande ou par la recherche (**Outils > Polices…**). Chaque famille donne accès à ses graisses et italiques (Light, Medium, SemiBold…).
+La liste des polices montre **Mes polices** : Lexend, celles que vous avez importées (fichiers .ttf, .otf, .ttc ou un dossier entier) et celles de l'ordinateur marquées d'une étoile. Les autres s'affichent sur demande ou par la recherche (**Format > Polices…**). Chaque famille donne accès à ses graisses et italiques (Light, Medium, SemiBold…).
 
 Le PDF contient les polices utilisées. Un fichier Word ne cite que leur nom : sur un autre ordinateur, il faut qu'elles y soient installées.
 
@@ -221,7 +221,7 @@ Comme dans Scrivener, **Outils > Suggestions** propose cinq **niveaux de révisi
 
 ## Commentaires
 
-Sélectionnez du texte puis **Insertion > Commentaire** (⌥⌘M) : la discussion s'affiche dans la marge de droite, à la hauteur du texte. On y répond, on la modifie, on la supprime ou on la **résout** (✓). Les commentaires résolus sont cachés ; **Affichage > Commentaires résolus** les remontre.
+Sélectionnez du texte puis **Insertion > Commentaire** (⌥⌘M) : la discussion s'affiche dans la marge de droite, à la hauteur du texte. On y répond, on la modifie, on la supprime ou on la **résout** (✓). Les commentaires résolus sont cachés ; **Affichage > Afficher les commentaires résolus** les remontre.
 
 <!-- text-machine:onglet niveau=2 -->
 ## Versions et comparaison
@@ -242,7 +242,7 @@ Pendant une comparaison, la version de gauche peut être comparée à une **autr
 
 ## Comparer côte à côte
 
-**Outils > Comparer avec l'original** (ou **Fichier > Versions > Comparer avec une version**) affiche la version figée à gauche et le texte en cours à droite. Les différences se mettent à jour pendant la frappe. Chaque côté affiche son nombre de mots et de signes, et ↑ ↓ mènent d'une différence à l'autre.
+**Fichier > Versions > Comparer avec l'original** (ou **Comparer avec une version**) affiche la version figée à gauche et le texte en cours à droite. Les différences se mettent à jour pendant la frappe. Chaque côté affiche son nombre de mots et de signes, et ↑ ↓ mènent d'une différence à l'autre.
 
 Deux affichages :
 
@@ -279,7 +279,7 @@ Une note de travail est du texte que vous gardez pour vous, au milieu du texte :
 - **Retrouver** : le menu **Insertion > Notes de travail** liste les notes de l'onglet ; un clic y amène.
 - **Cacher à l'écran** : **Affichage > Afficher les notes de travail**.
 
-Les notes ne sortent **jamais** du document : elles sont retirées des exports (PDF, Word, Markdown, texte), de l'impression, du texte copié vers un autre logiciel, et elles ne comptent pas dans le nombre de mots. Pour les garder une fois, cochez **Insertion > Notes de travail > Inclure les notes à l'export et à l'impression** (la case se décoche quand vous relancez Text Machine).
+Les notes ne sortent **jamais** du document : elles sont retirées des exports (PDF, Word, Markdown, texte), de l'impression, du texte copié vers un autre logiciel, et elles ne comptent pas dans le nombre de mots. Pour les garder une fois, cochez **Fichier > Exporter > Inclure les notes de travail à l'export et à l'impression** (la case se décoche quand vous relancez Text Machine).
 
 Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des passages en « texte masqué » (invisibles et non imprimés dans Word) ; en Markdown, elles s'écrivent `{>>comme ceci<<}`. Le format texte brut (.txt) ne les garde pas.
 
@@ -377,7 +377,7 @@ Différences possibles avec l'écran : les pages peuvent être coupées à des e
 - La table des matières de la liseuse reprend les onglets et les titres (jusqu'à « Titre 2 »). Les liens vers un titre du document marchent dans le livre.
 - Les notes de bas de page s'ouvrent d'un appui sur leur numéro (selon la liseuse). Les images sont dans le livre.
 - La liseuse garde la police et la taille choisies par le lecteur ; le gras, l'italique, les couleurs et les alignements sont gardés.
-- Les suggestions sont montrées acceptées, les commentaires et les notes de travail ne sont pas dans le livre (sauf si **Inclure les notes à l'export et à l'impression** est coché).
+- Les suggestions sont montrées acceptées, les commentaires et les notes de travail ne sont pas dans le livre (sauf si **Inclure les notes de travail à l'export et à l'impression** est coché).
 
 ## Renommer un fichier
 
@@ -387,7 +387,7 @@ Différences possibles avec l'écran : les pages peuvent être coupées à des e
 
 ## Dossier d'enregistrement
 
-**Fichier > Dossier d'enregistrement…** choisit le dossier proposé par « Enregistrer sous », les exports et « Ouvrir ».
+**Fichier > Réglages…**, partie **Fichiers** : le bouton **Choisir…** en face de « Dossier d'enregistrement » choisit le dossier proposé par « Enregistrer sous », les exports et « Ouvrir ».
 
 ## Ouvrir d'un double-clic
 
