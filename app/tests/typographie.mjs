@@ -121,6 +121,8 @@ try {
   await page.fill(`[name="firstPageNumber"]`, "12");
   if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/mise-en-page.png` });
   await ok();
+  await page.keyboard.type("!");
+  check("on peut écrire tout de suite après", (await text(page)).includes("!"), true);
   check("livre de poche, marges réduites", await paper(), [11, 18, 1.5]);
   check("premier numéro", await page.textContent(".page-number"), "12");
   if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/poche.png` });

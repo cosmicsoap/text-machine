@@ -624,7 +624,7 @@ function renameTab(node: TabNode) {
 renameDialog.addEventListener("close", () => {
   if (renameDialog.returnValue === "ok" && renaming) tabs.rename(renaming.id, renameInput.value);
   renaming = null;
-  setTimeout(() => editor.commands.focus());
+  focusText();
 });
 
 async function deleteTab(node: TabNode) {
@@ -995,7 +995,7 @@ function openStylesDialog(ref?: StyleRef) {
   renderStyleDialog();
   stylesDialog.showModal();
 }
-stylesDialog.addEventListener("close", () => setTimeout(() => editor.commands.focus()));
+stylesDialog.addEventListener("close", focusText);
 
 async function saveDefaultStyles() {
   try {
@@ -1557,7 +1557,7 @@ async function openCountDialog() {
 $<HTMLInputElement>("#count-live").addEventListener("change", (e) =>
   setShowWordBox((e.target as HTMLInputElement).checked),
 );
-countDialog.addEventListener("close", () => setTimeout(() => editor.commands.focus()));
+countDialog.addEventListener("close", focusText);
 wordBox.addEventListener("click", openCountDialog);
 
 // --- Objectifs d'écriture ---------------------------------------------------------
@@ -1693,7 +1693,7 @@ goalsDialog.addEventListener("close", () => {
     renderWordBox();
   }
   goalTab = null;
-  setTimeout(() => editor.commands.focus());
+  focusText();
 });
 
 // --- Dossier wiki ------------------------------------------------------------------
@@ -3156,7 +3156,7 @@ function openPageDialog() {
 }
 
 pageDialog.addEventListener("close", () => {
-  setTimeout(() => editor.commands.focus());
+  focusText();
   if (pageDialog.returnValue !== "ok") return;
   const size = field("size").value as PageSetup["size"];
   // Format personnalisé : le petit côté d'abord, et « paysage » si la page

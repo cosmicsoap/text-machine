@@ -8,6 +8,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 - **Formats de livre** dans **Fichier > Mise en page…** : A5, livre de poche, livre moyen, grand livre, et **Personnalisé** pour choisir la largeur et la hauteur. Les fichiers Word et LibreOffice gardent aussi leur vraie taille de page, au lieu d'être ramenés à A4 ou Lettre US.
 - **Numéro de la première page** au choix, dans la même fenêtre : pratique quand un livre est réparti en plusieurs fichiers. La table des matières, le PDF, Word et LibreOffice suivent.
 - **La recherche trouve les deux apostrophes** : `l'ami` trouve aussi l’ami.
+- Corrigé au passage : après avoir fermé une fenêtre (Mise en page, Styles, Nombre de mots, Objectifs…), on peut de nouveau écrire tout de suite, sans recliquer dans le texte.
 - **Couper, Copier, Coller** sont dans le menu **Édition**, avec **Coller sans mise en forme** (⇧⌘V, Ctrl+Maj+V) : le texte copié prend le style de l'endroit où on le colle.
 - **Zoom au clavier** : ⌘+ et ⌘- agrandissent et réduisent la page, ⌘0 revient à 100 % (Ctrl sous Windows et Linux).
 - **Raccourcis clavier** (menu Aide, ou ⌘/) : la liste de tous les raccourcis, écrite pour votre ordinateur.
