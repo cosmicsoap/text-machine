@@ -4,7 +4,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 22 décembre 2026
 
-- **À propos** : la phrase de présentation est plus simple : « Vos textes restent sur votre ordinateur. Sans compte, sans cloud. »
+- **À propos** : nouvelle phrase de présentation : « Un traitement de texte de plus, mais sans internet et sans abonnement. »
 - **Deux documents côte à côte** : le bouton à droite des onglets affiche un autre document dans sa propre fenêtre, à droite de la première. On peut écrire des deux côtés, et les deux fenêtres reviennent au lancement suivant.
 - **Plusieurs documents ouverts à la fois** : chaque document a son onglet tout en haut de la fenêtre, comme dans un navigateur. **+** en crée un, **×** le ferme, et on les glisse pour changer l'ordre. **Ctrl+Tab** passe au suivant. Au lancement, tous les documents ouverts reviennent.
 - Un fichier déjà ouvert n'est jamais ouvert en double : Text Machine montre son onglet. Chaque document sans titre a son propre brouillon, et le guide a son onglet à lui.
