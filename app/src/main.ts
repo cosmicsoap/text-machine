@@ -2519,6 +2519,16 @@ function exportMenu(): MenuItem[] {
     { label: t("Livre numérique EPUB (.epub)…"), action: exportEpub },
     { label: t("Markdown (.md)…"), action: () => exportAs("md") },
     { label: t("Texte brut (.txt)…"), action: () => exportAs("txt") },
+    SEP,
+    {
+      label: t("Inclure les notes de travail à l'export et à l'impression"),
+      checked: includeNotes,
+      action: () => {
+        includeNotes = !includeNotes;
+        document.body.classList.toggle("print-notes", includeNotes);
+        setSaveStatus(includeNotes ? t("Les notes de travail seront incluses à l'export et à l'impression") : "");
+      },
+    },
   ];
 }
 
@@ -2869,7 +2879,6 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       { label: t("Mise en page…"), action: openPageDialog },
       { label: t("Imprimer…"), shortcut: wiki?.folder ? undefined : "⌘P", action: printDocument },
       SEP,
-      { label: t("Dossier d'enregistrement…"), action: openFolderDialog },
       { label: t("Réglages…"), action: () => openSettings() },
       SEP,
       { label: t("Fermer"), shortcut: "⌘W", action: closeDocument },
@@ -2907,7 +2916,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       { label: t("Afficher le nombre de mots"), checked: showWordBox, action: () => setShowWordBox(!showWordBox) },
       { label: t("Afficher les notes de travail"), checked: showNotes, action: () => setShowNotes(!showNotes) },
       {
-        label: t("Commentaires résolus"),
+        label: t("Afficher les commentaires résolus"),
         checked: !!commentsView?.showResolved,
         disabled: !commentsView?.resolvedCount && !commentsView?.showResolved,
         action: () => commentsView?.setShowResolved(!commentsView.showResolved),
@@ -2953,8 +2962,9 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       { label: t("Caractères spéciaux…"), action: () => specialChars.open() },
       SEP,
       { label: t("Commentaire"), shortcut: "⌥⌘M", action: () => commentsView?.start() },
-      { label: t("Note de bas de page"), shortcut: "⌥⌘F", action: insertFootnote },
       { label: t("Notes de travail"), submenu: notesMenu() },
+      { label: t("Note de bas de page"), shortcut: "⌥⌘F", action: insertFootnote },
+      SEP,
       { label: t("Table des matières"), action: () => chain().insertTableOfContents().run() },
       { label: t("En-tête"), action: () => editMargin("header") },
       { label: t("Pied de page"), action: () => editMargin("footer") },
@@ -2991,6 +3001,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
           },
         ],
       },
+      { label: t("Polices…"), action: openToolbarFonts },
       { label: t("Styles"), submenu: styleMenu() },
       {
         label: t("Aligner et mettre en retrait"),
@@ -3032,6 +3043,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       { label: t("Nombre de mots…"), shortcut: "⇧⌘C", action: openCountDialog },
       { label: t("Objectifs d'écriture…"), action: () => openGoalsDialog() },
       { label: t("Statistiques d'écriture…"), action: () => statsView.open() },
+      SEP,
       {
         label: t("Correcteur du système"),
         checked: spellcheckOn(),
@@ -3069,19 +3081,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
           })),
         ],
       },
-      {
-        label: t("Sons de machine à écrire"),
-        submenu: [
-          { label: t("Activer les sons"), checked: soundsEnabled(), action: () => setSoundsEnabled(!soundsEnabled()) },
-          { label: t("Sonnette au retour à la ligne"), checked: soundsBell(), action: () => setSoundsBell(!soundsBell()) },
-          SEP,
-          ...VOLUME_LEVELS.map(([value, label]) => ({
-            label: t("Volume {0}", label.toLowerCase()),
-            checked: soundsVolume() === value,
-            action: () => setSoundsVolume(value),
-          })),
-        ],
-      },
+      SEP,
       {
         label: t("Dictée vocale"),
         submenu: [
@@ -3095,12 +3095,21 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
           { label: t("Réglages de la dictée…"), action: () => dictation?.openSettings() },
         ],
       },
+      {
+        label: t("Sons de machine à écrire"),
+        submenu: [
+          { label: t("Activer les sons"), checked: soundsEnabled(), action: () => setSoundsEnabled(!soundsEnabled()) },
+          { label: t("Sonnette au retour à la ligne"), checked: soundsBell(), action: () => setSoundsBell(!soundsBell()) },
+          SEP,
+          ...VOLUME_LEVELS.map(([value, label]) => ({
+            label: t("Volume {0}", label.toLowerCase()),
+            checked: soundsVolume() === value,
+            action: () => setSoundsVolume(value),
+          })),
+        ],
+      },
       SEP,
       { label: t("Suggestions"), submenu: suggestionsMenu() },
-      { label: t("Comparer avec l'original"), action: compareWithOriginal },
-      SEP,
-      { label: t("Modifier les styles…"), action: () => openStylesDialog() },
-      { label: t("Polices…"), action: openToolbarFonts },
     ],
   },
   {
@@ -3866,16 +3875,6 @@ function notesMenu(): MenuItem[] {
       label: inNote ? t("Transformer la note en texte") : empty ? t("Nouvelle note") : t("Transformer en note"),
       shortcut: "⌥⌘N",
       action: toggleNote,
-    },
-    { label: t("Afficher les notes"), checked: showNotes, action: () => setShowNotes(!showNotes) },
-    {
-      label: t("Inclure les notes à l'export et à l'impression"),
-      checked: includeNotes,
-      action: () => {
-        includeNotes = !includeNotes;
-        document.body.classList.toggle("print-notes", includeNotes);
-        setSaveStatus(includeNotes ? t("Les notes de travail seront incluses à l'export et à l'impression") : "");
-      },
     },
     SEP,
     ...(notes.length
