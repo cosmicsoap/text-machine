@@ -1,7 +1,7 @@
 // Commentaires dans la marge, à la façon de Google Docs : une carte par
 // discussion, à droite de la page, à la hauteur du texte commenté. On y
 // répond, on modifie, on supprime, on résout (✓). Les discussions résolues
-// sont cachées (Affichage > Commentaires résolus pour les revoir).
+// sont cachées (Affichage > Afficher les commentaires résolus pour les revoir).
 //
 // Les discussions elles-mêmes sont dans le texte (extensions/comments.ts).
 
