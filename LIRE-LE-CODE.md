@@ -80,7 +80,6 @@ text-machine/
 ├── README.md                 Présentation du projet (fonctionnalités, téléchargement)
 ├── LIRE-LE-CODE.md           Ce guide
 ├── CHANGELOG.md              Nouveautés, version par version (onglet « Nouveautés » du guide intégré)
-├── CLAUDE.md                 Consignes pour Claude, qui écrit le code
 ├── Cargo.toml                Liste des crates Rust du projet (« l'espace de travail »)
 ├── docs/
 │   ├── guide.md              Le guide intégré (Aide > Guide de Text Machine)
