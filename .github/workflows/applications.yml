@@ -7,6 +7,9 @@
 #   tout marche) et rangés dans l'onglet « Actions ».
 # - On peut aussi relancer à la main : onglet Actions > « Applications »
 #   > « Run workflow ».
+# - Si une modification ne touche que des fichiers absents de l'application
+#   (README, tests…, voir « paths-ignore » plus bas), rien n'est fabriqué ni
+#   publié : pas d'attente, et pas de mise à jour pour rien.
 #
 # Mise à jour automatique : chaque fabrication reçoit un numéro de version
 # plus grand que la précédente (0.1.<numéro de la fabrication>). Les
@@ -19,7 +22,23 @@ name: Applications
 on:
   push:
     branches: [main]
+    # Les fichiers sans effet sur l'application. Dès qu'un seul autre fichier
+    # change, tout est fabriqué comme d'habitude. Ne pas ajouter CHANGELOG.md
+    # ni docs/guide.md : ils sont affichés dans l'application (Aide > Guide).
+    paths-ignore: &sans-effet
+      - README.md
+      - LIRE-LE-CODE.md
+      - CLAUDE.md
+      - .gitignore
+      - docs/apercu.png
+      - app/tests/**
+      - crates/*/tests/**
+      - crates/*/examples/**
+      - .github/workflows/tests.yml
+      - .github/workflows/correcteur.yml
+      - .github/workflows/dictee.yml
   pull_request:
+    paths-ignore: *sans-effet
   workflow_dispatch:
 
 permissions:

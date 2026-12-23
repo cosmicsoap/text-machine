@@ -150,6 +150,7 @@ text-machine/
     ├── dictee.yml            Quand la dictée change : l'essaie pour de vrai (téléchargement compris)
     ├── correcteur.yml        Quand le correcteur change : l'installe et l'essaie sur une phrase à fautes
     └── applications.yml      Fabrique le .dmg (Mac), le .exe (Windows) et l'.AppImage (Linux) et les publie
+                              (sauf si rien ne change dans l'application : README, tests…)
 ```
 
 Le dossier `target/` (et `app/node_modules/`, `app/dist/`) n'est pas dans
