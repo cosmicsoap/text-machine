@@ -92,9 +92,7 @@ pub fn dictee_etat(app: AppHandle, etat: tauri::State<Dictee>) -> Result<Etat, S
         disponible: installation::moteur().is_some(),
         installe,
         taille: if installe { d.taille() } else { 0 },
-        a_telecharger: installation::moteur().map_or(0, |m| m.taille)
-            + installation::MODELE.taille
-            + installation::DETECTEUR.taille,
+        a_telecharger: installation::moteur().as_ref().map_or(0, installation::taille_totale),
         installation_en_cours: etat.installation.lock().unwrap().is_some(),
         ecoute: etat.ecoute.lock().unwrap().is_some(),
     })

@@ -3,7 +3,7 @@
 // Le travail se fait côté Rust (app/src-tauri/src/dictee.rs et le crate
 // tm-dictee) : ici, on ne fait que
 // - la fenêtre des réglages : installer ou désinstaller le module (moteur +
-//   modèle, environ 500 Mo à télécharger), vocabulaire personnel ;
+//   modèle, environ 680 Mo à télécharger), vocabulaire personnel ;
 // - le bandeau « Dictée en cours », avec le volume du micro et « Arrêter » ;
 // - l'écriture du texte reconnu à l'endroit du curseur.
 //

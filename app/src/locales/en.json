@@ -755,7 +755,6 @@
   "Téléchargement du moteur…": "Downloading the engine…",
   "Téléchargement du modèle de reconnaissance…": "Downloading the recognition model…",
   "Téléchargement du détecteur de voix…": "Downloading the voice detector…",
-  "Décompression du modèle…": "Unpacking the model…",
   "la dictée n'est pas disponible sur ce type d'ordinateur": "dictation is not available on this type of computer",
   "Ce fichier semble abîmé : Text Machine n'a pas pu le lire ({0}).": "This file seems damaged: Text Machine couldn't read it ({0}).",
   "Erreur inattendue pendant l'enregistrement : le fichier n'a pas été modifié.": "Unexpected error while saving: the file has not been changed.",

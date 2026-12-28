@@ -777,7 +777,6 @@
   "Téléchargement du moteur…": "Загрузка движка…",
   "Téléchargement du modèle de reconnaissance…": "Загрузка модели распознавания…",
   "Téléchargement du détecteur de voix…": "Загрузка детектора голоса…",
-  "Décompression du modèle…": "Распаковка модели…",
   "la dictée n'est pas disponible sur ce type d'ordinateur": "диктовка недоступна на компьютере этого типа",
   "Ce fichier semble abîmé : Text Machine n'a pas pu le lire ({0}).": "Похоже, файл повреждён: Text Machine не удалось его прочитать ({0}).",
   "Erreur inattendue pendant l'enregistrement : le fichier n'a pas été modifié.": "Непредвиденная ошибка при сохранении: файл не изменён.",
