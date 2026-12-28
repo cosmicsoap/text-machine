@@ -81,8 +81,7 @@ pub fn nearest_postit_color(hex: &str) -> String {
         .unwrap_or_else(default_color)
 }
 
-/// Texte d'un post-it (retours à la ligne en `
-/// `).
+/// Texte d'un post-it (retours à la ligne en `\n`).
 pub fn postit_text(content: &[Inline]) -> String {
     let mut out = String::new();
     for inline in content {
@@ -95,9 +94,8 @@ pub fn postit_text(content: &[Inline]) -> String {
     out
 }
 
-/// Contenu d'un post-it à partir de son texte : `
-/// ` devient un retour à la ligne, et le texte est tronqué à
-/// [`MAX_POSTIT_CHARS`] signes.
+/// Contenu d'un post-it à partir de son texte : `\n` devient un retour à
+/// la ligne, et le texte est tronqué à [`MAX_POSTIT_CHARS`] signes.
 pub fn postit_content(text: &str) -> Vec<Inline> {
     let text: String = text.chars().take(MAX_POSTIT_CHARS).collect();
     let mut out = Vec::new();

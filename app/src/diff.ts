@@ -258,8 +258,8 @@ function insertionsInBefore(
   for (const [j, at] of pairs) {
     const t = b[j];
     const pos = at < a.length ? a[at].from : end;
-    // Fin de paragraphe ajoutée : «
-    //  », affichée par ¶ et un retour à la ligne (voir diff-highlight.ts).
+    // Fin de paragraphe ajoutée : « \n », affichée par ¶ et un retour à la
+    // ligne (voir diff-highlight.ts).
     const text = t.text.startsWith("¶")
       ? "¶\n"
       : t.text === "\u2028"

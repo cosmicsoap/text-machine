@@ -18,8 +18,8 @@
 /// Espace insécable.
 const INSECABLE: &str = "\u{a0}";
 
-/// Résultat de chaque commande : un ou deux signes. «
-///  » : nouveau paragraphe.
+/// Résultat de chaque commande : un ou deux signes. « \n » : nouveau
+/// paragraphe.
 const COMMANDES: &[(&str, &[&str])] = &[
     ("point à la ligne", &[".", "\n"]),
     ("retour à la ligne", &["\n"]),

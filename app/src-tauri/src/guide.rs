@@ -80,8 +80,8 @@ mod tests {
         assert!(news.contains("novembre 2026"), "{news}");
     }
 
-    /// Sous Windows, git peut extraire les fichiers avec des fins de ligne \r
-    ///  : le découpage doit être identique.
+    /// Sous Windows, git peut extraire les fichiers avec des fins de ligne
+    /// \r\n : le découpage doit être identique.
     #[test]
     fn fins_de_ligne_windows() {
         let md = markdown("1").replace('\n', "\r\n");

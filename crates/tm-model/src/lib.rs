@@ -254,8 +254,7 @@ pub enum Inline {
 pub struct FootnoteAttrs {
     #[serde(default)]
     pub id: String,
-    /// Texte de la note, sans mise en forme ; `
-    /// ` sépare les paragraphes.
+    /// Texte de la note, sans mise en forme ; `\n` sépare les paragraphes.
     #[serde(default)]
     pub content: String,
 }

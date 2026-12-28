@@ -670,9 +670,8 @@ pub fn import(markdown: &str) -> Document {
 /// `export_with_source`).
 pub fn import_with_source(markdown: &str) -> (Document, Source) {
     let crlf = markdown.contains("\r\n");
-    // Fins de ligne normalisées en
-    //  : avec \r
-    // , le premier marqueur d'onglet n'est pas reconnu.
+    // Fins de ligne normalisées en \n : avec \r\n, le premier marqueur
+    // d'onglet n'est pas reconnu.
     let markdown = &markdown.replace("\r\n", "\n");
     let mut b = Builder::default();
     let mut chunks: Vec<(Option<String>, std::ops::Range<usize>)> = Vec::new();

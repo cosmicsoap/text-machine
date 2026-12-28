@@ -286,8 +286,7 @@ export class Dictation {
       .value.split("\n")
       .map((l) => l.split(/\s*(?:→|->|=>)\s*/))
       .filter((p) => p.length === 2 && p[0].trim())
-      // «
-      //  » dans le texte de remplacement : retour à la ligne.
+      // « \n » dans le texte de remplacement : retour à la ligne.
       .map(([de, vers]) => ({ de: de.trim(), vers: vers.trim().replace(/\\n/g, "\n") }));
     return { commandes: $<HTMLInputElement>("#dictation-commands").checked, mots, remplacements };
   }
