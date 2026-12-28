@@ -1,4 +1,4 @@
-//! Test complet avec le vrai module : téléchargement (près de 500 Mo),
+//! Test complet avec le vrai module : téléchargement (près de 700 Mo),
 //! chargement du moteur et transcription d'un enregistrement.
 //!
 //! Exécuté seulement si TM_DICTEE_DOSSIER désigne un dossier d'installation

@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 28 décembre 2026
+
+- Correction : **installer la dictée vocale** fonctionne de nouveau. Le modèle de reconnaissance avait été remplacé sur Internet, et Text Machine le refusait. Il vient maintenant d'une adresse dont le contenu ne change pas. Le téléchargement passe d'environ 500 à 680 Mo ; la place occupée sur le disque reste la même. Si votre dictée est déjà installée, vous n'avez rien à faire.
+
 ## 22 décembre 2026
 
 - **À propos** : nouvelle phrase de présentation : « Un traitement de texte de plus, mais sans internet et sans abonnement. »

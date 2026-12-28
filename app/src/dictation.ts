@@ -2,7 +2,7 @@
 //
 // La capture et la transcription sont faites par Rust
 // (app/src-tauri/src/dictee.rs, crate tm-dictee). Ce fichier gère :
-// - les réglages : installation du module optionnel (environ 500 Mo),
+// - les réglages : installation du module optionnel (environ 680 Mo),
 //   vocabulaire personnel ;
 // - le bandeau « Dictée en cours » ;
 // - l'insertion du texte reconnu au curseur.
