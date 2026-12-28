@@ -1,21 +1,18 @@
-//! Liens à l'intérieur d'un document : vers un onglet ou un titre.
+//! Liens internes à un document, vers un onglet ou un titre.
 //!
-//! Un tel lien s'écrit `#nom-du-titre` (comme dans Markdown et sur GitHub),
-//! d'après le texte du titre ou de l'onglet visé. Pour retrouver la cible,
-//! on compare des « clés » : le texte en minuscules, sans accents ni
-//! ponctuation (« L'arrivée à Paris » → `larriveeaparis`). Ainsi
-//! `#larrivée-à-paris`, `#l-arrivee-a-paris` et le signet Word
-//! `tm_larriveeaparis` mènent tous au même titre.
+//! Un lien s'écrit `#nom-du-titre`. La cible est retrouvée en comparant des
+//! clés : texte en minuscules, sans accents ni ponctuation (« L'arrivée à
+//! Paris » → `larriveeaparis`). `#larrivée-à-paris`, `#l-arrivee-a-paris` et le
+//! signet Word `tm_larriveeaparis` désignent donc le même titre.
 //!
-//! Le même calcul existe côté éditeur (`app/src/links.ts`) : les deux
-//! doivent rester d'accord.
+//! Calcul identique à celui de `app/src/links.ts` : à modifier ensemble.
 
 /// Préfixe des signets Word écrits par Text Machine.
 pub const BOOKMARK_PREFIX: &str = "tm_";
-/// Word n'accepte pas de nom de signet plus long.
+/// Longueur maximale d'un nom de signet Word.
 const BOOKMARK_MAX: usize = 40;
 
-/// Le texte en minuscules, sans accents (é → e, œ → oe…).
+/// Convertit en minuscules sans accents (é → e, œ → oe…).
 pub fn fold(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars().flat_map(char::to_lowercase) {
@@ -52,8 +49,8 @@ pub fn fold(text: &str) -> String {
     out
 }
 
-/// La clé d'un titre ou d'un lien : lettres et chiffres seulement, sans
-/// accents. Les textes sans aucune lettre latine gardent leurs lettres.
+/// Clé d'un titre ou d'un lien : lettres et chiffres, sans accents. Les
+/// alphabets non latins sont conservés.
 pub fn anchor_key(text: &str) -> String {
     let folded = fold(text);
     let ascii: String = folded
@@ -66,8 +63,8 @@ pub fn anchor_key(text: &str) -> String {
     folded.chars().filter(|c| c.is_alphanumeric()).collect()
 }
 
-/// Décode les `%20`, `%C3%A9`… d'une adresse (laissée telle quelle si ce
-/// n'est pas de l'UTF-8 valide).
+/// Décode les séquences `%20`, `%C3%A9`… (texte inchangé si le résultat n'est
+/// pas de l'UTF-8 valide).
 pub fn percent_decode(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -87,7 +84,7 @@ pub fn percent_decode(text: &str) -> String {
     String::from_utf8(out).unwrap_or_else(|_| text.to_string())
 }
 
-/// Le lien `href` (`#…`) mène-t-il au titre ou à l'onglet `title` ?
+/// Indique si le lien `href` (`#…`) désigne le titre ou l'onglet `title`.
 pub fn anchor_matches(href: &str, title: &str) -> bool {
     let Some(anchor) = href.strip_prefix('#') else {
         return false;
@@ -96,7 +93,7 @@ pub fn anchor_matches(href: &str, title: &str) -> bool {
     let target = anchor_key(title);
     if let Some(name) = anchor.strip_prefix(BOOKMARK_PREFIX) {
         let key = anchor_key(name);
-        // Signet coupé à 40 caractères : le début suffit.
+        // Signet tronqué à 40 caractères : comparaison du début.
         if anchor.chars().count() >= BOOKMARK_MAX && !key.is_empty() {
             return target.starts_with(&key);
         }
@@ -108,7 +105,7 @@ pub fn anchor_matches(href: &str, title: &str) -> bool {
     !key.is_empty() && key == target
 }
 
-/// Nom du signet Word d'un titre (`tm_` + sa clé, 40 caractères au plus).
+/// Nom du signet Word d'un titre (`tm_` et sa clé, 40 caractères au plus).
 pub fn bookmark_name(title: &str) -> String {
     let key: String = anchor_key(title)
         .chars()
@@ -121,7 +118,7 @@ pub fn bookmark_name(title: &str) -> String {
     name
 }
 
-/// Le signet Word visé par un lien `#…`.
+/// Signet Word visé par un lien `#…`.
 pub fn bookmark_of_href(href: &str) -> Option<String> {
     let anchor = percent_decode(href.strip_prefix('#')?);
     if anchor.starts_with(BOOKMARK_PREFIX) {
@@ -130,8 +127,8 @@ pub fn bookmark_of_href(href: &str) -> Option<String> {
     Some(bookmark_name(&anchor))
 }
 
-/// Couleur du texte sur une étiquette de fond `bg` (`#rrggbb`) : foncé sur
-/// les couleurs claires, blanc sur les couleurs foncées.
+/// Couleur du texte d'une étiquette selon la luminosité du fond `bg`
+/// (`#rrggbb`).
 pub fn chip_ink(bg: &str) -> &'static str {
     let hex = bg.trim().trim_start_matches('#');
     let channel = |i: usize| {
@@ -145,7 +142,7 @@ pub fn chip_ink(bg: &str) -> &'static str {
     }
 }
 
-/// Une couleur d'étiquette acceptable (`#rrggbb`), sinon `None`.
+/// Couleur d'étiquette valide (`#rrggbb`), sinon `None`.
 pub fn chip_color(value: Option<&str>) -> Option<String> {
     let v = value?.trim();
     let hex = v.strip_prefix('#')?;

@@ -1,15 +1,12 @@
-//! Aide > Préparer la désinstallation… : ce que Text Machine range sur
-//! l'ordinateur en dehors de vos documents, et le moyen de tout effacer
-//! avant de supprimer l'application.
+//! Aide > Préparer la désinstallation… : supprime les données de l'application.
 //!
-//! Ces dossiers portent tous le nom de l'identifiant de l'application
-//! (`fr.textmachine.app`) :
+//! Dossiers concernés, nommés d'après l'identifiant (`fr.textmachine.app`) :
 //! - Mac : ~/Library/Application Support/… et ~/Library/Caches/… ;
 //! - Windows : %APPDATA%\… et %LOCALAPPDATA%\… ;
 //! - Linux : ~/.local/share/…, ~/.config/… et ~/.cache/….
 //!
-//! On n'efface jamais vos documents ni le dossier des sauvegardes de
-//! sécurité (Documents/Text Machine/Sauvegardes) : ils sont ailleurs.
+//! Les documents et les sauvegardes de sécurité (Documents/Text
+//! Machine/Sauvegardes) ne sont jamais supprimés.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -17,9 +14,9 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
-/// Les dossiers de l'application (sans doublon : sur Windows, données et
-/// réglages sont au même endroit). Un dossier qui ne porte pas le nom de
-/// l'identifiant est écarté, par prudence.
+/// Dossiers de l'application, sans doublon (données et réglages sont au même
+/// endroit sous Windows). Par sécurité, exclut tout dossier qui ne porte pas le
+/// nom de l'identifiant.
 fn dossiers(app: &AppHandle) -> Vec<PathBuf> {
     let id = &app.config().identifier;
     let p = app.path();
@@ -37,7 +34,7 @@ fn dossiers(app: &AppHandle) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Taille d'un dossier (ou d'un fichier), en octets. Les liens ne sont pas suivis.
+/// Taille d'un fichier ou d'un dossier, en octets, sans suivre les liens.
 fn taille(path: &Path) -> u64 {
     let Ok(meta) = std::fs::symlink_metadata(path) else {
         return 0;
@@ -61,9 +58,9 @@ pub struct Etat {
     pub polices: u64,
     /// Historique des versions.
     pub versions: u64,
-    /// Tout le reste (réglages, brouillon, fichiers récents, cache…).
+    /// Le reste : réglages, brouillons, fichiers récents, cache…
     pub reste: u64,
-    /// Les dossiers, pour les montrer.
+    /// Chemins affichés dans la fenêtre.
     pub dossiers: Vec<String>,
 }
 
@@ -93,10 +90,9 @@ pub fn nettoyage_etat(app: AppHandle) -> Result<Etat, String> {
     Ok(etat(&dossiers(&app), &donnees))
 }
 
-/// Efface le contenu des dossiers. Sur Windows, le sous-dossier `EBWebView`
-/// (le moteur de la fenêtre) est utilisé tant que l'application tourne : on
-/// le laisse, l'installeur l'efface (case « Supprimer les données »).
-/// Renvoie ce qui n'a pas pu être effacé.
+/// Supprime le contenu des dossiers et renvoie ce qui n'a pas pu l'être. Sous
+/// Windows, `EBWebView` est verrouillé par l'application : il est laissé au
+/// désinstalleur (case « Supprimer les données »).
 fn effacer(dossiers: &[PathBuf]) -> Vec<String> {
     let mut restes = Vec::new();
     for d in dossiers {
@@ -123,10 +119,9 @@ fn effacer(dossiers: &[PathBuf]) -> Vec<String> {
     restes
 }
 
-/// Efface réglages, modules téléchargés, polices importées, historique des
-/// versions et brouillon, puis quitte (sinon l'application recréerait ses
-/// réglages). Si quelque chose n'a pas pu être effacé, on ne quitte pas et
-/// on renvoie la liste.
+/// Supprime les données de l'application puis quitte, sans quoi les réglages
+/// seraient recréés. En cas d'échec partiel, ne quitte pas et renvoie la liste
+/// des éléments restants.
 #[tauri::command]
 pub fn nettoyage_tout_effacer(
     app: AppHandle,
@@ -137,8 +132,8 @@ pub fn nettoyage_tout_effacer(
     if !restes.is_empty() {
         return Err(restes.join("\n"));
     }
-    // Arrêt direct : une sortie ordinaire réécrirait la taille de la fenêtre
-    // dans le dossier qu'on vient d'effacer.
+    // Arrêt direct : une sortie normale réécrirait la taille de la fenêtre dans
+    // le dossier supprimé.
     app.cleanup_before_exit();
     std::process::exit(0)
 }
@@ -157,7 +152,7 @@ mod tests {
         std::fs::write(donnees.join("dictee/modele/a.bin"), vec![0u8; 100]).unwrap();
         std::fs::write(donnees.join("versions/v.json"), vec![0u8; 10]).unwrap();
         std::fs::write(donnees.join("session.json"), vec![0u8; 5]).unwrap();
-        // Un document à côté : il ne doit pas être touché.
+        // Document voisin, qui doit rester intact.
         std::fs::write(tmp.join("Roman.md"), "texte").unwrap();
 
         let dossiers = vec![donnees.clone()];

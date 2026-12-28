@@ -1,9 +1,5 @@
-// Fichier > Réglages… : au même endroit, les options rangées dans les
-// différents menus (qui y restent aussi). Chaque choix s'applique tout de
-// suite ; il n'y a rien à valider.
-//
-// Ce fichier ne connaît que l'affichage : la liste des réglages, avec ce que
-// chacun lit et change, est dans main.ts (« Réglages »).
+// Fenêtre Fichier > Réglages… Chaque changement est appliqué immédiatement. La
+// liste des réglages est définie dans main.ts (« Réglages »).
 
 export type Setting = { label: string; hint?: string; disabled?: () => boolean } & (
   | { kind: "toggle"; get: () => boolean; set: (on: boolean) => void }
@@ -20,7 +16,10 @@ export interface SettingsSection {
 export class SettingsView {
   private dialog = document.querySelector<HTMLDialogElement>("#settings-dialog")!;
   private list = document.querySelector<HTMLElement>("#settings-list")!;
-  /** Remet chaque réglage à sa valeur (un réglage peut en changer un autre). */
+  /**
+   * Mise à jour de chaque réglage affiché (un réglage peut en modifier un
+   * autre).
+   */
   private refreshers: (() => void)[] = [];
 
   constructor(private sections: () => SettingsSection[]) {
@@ -50,7 +49,7 @@ export class SettingsView {
   }
 
   private row(setting: Setting) {
-    // Un bouton n'a pas d'étiquette cliquable : ce n'est pas une case.
+    // Pas de <label> pour un bouton.
     const row = document.createElement(setting.kind === "button" ? "div" : "label");
     row.className = "setting";
     const text = document.createElement("span");
@@ -96,7 +95,7 @@ export class SettingsView {
     } else {
       input.type = "text";
       input.autocomplete = "off";
-      // Entrée validerait la fenêtre : elle valide seulement le champ.
+      // Entrée valide le champ, pas la fenêtre.
       input.addEventListener("keydown", (e) => {
         if (e.key !== "Enter") return;
         e.preventDefault();

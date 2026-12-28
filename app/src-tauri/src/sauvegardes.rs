@@ -1,26 +1,18 @@
-//! Sauvegardes de sécurité : une copie du fichier lui-même (Word, Markdown…),
-//! une par jour, dans un dossier à part. Si le document s'abîme ou disparaît,
-//! on retrouve celui de la veille (ou d'avant).
-//!
-//! Ce n'est ni l'enregistrement automatique (qui écrit dans le fichier), ni
-//! les versions (instantanés gardés par Text Machine) : c'est une copie du
-//! fichier tel qu'il est sur le disque, qu'on peut ouvrir avec n'importe
-//! quelle application, même sans Text Machine.
-//!
-//! Rangement :
+//! Sauvegardes de sécurité : une copie quotidienne du fichier (Word, Markdown…)
+//! dans un dossier à part, lisible sans Text Machine. Distinct de
+//! l'enregistrement automatique et des versions.
 //!
 //! ```text
 //! <dossier des sauvegardes>/
-//!   Roman (1a2b3c4d)/          un dossier par document (nom + code du chemin)
-//!     origine.txt              où était le document
-//!     2026-12-17/Roman.docx    la copie du jour (remplacée au fil de la journée)
+//!   Roman (1a2b3c4d)/          un dossier par document (nom + hachage du chemin)
+//!     origine.txt              chemin du document
+//!     2026-12-17/Roman.docx    copie du jour, remplacée au fil de la journée
 //!     2026-12-16/Roman.docx
 //! ```
 //!
-//! Une copie n'est faite que si le fichier enregistré se relit correctement
-//! (un fichier abîmé n'écrase pas la bonne copie du jour), et au plus toutes
-//! les 10 minutes pour un même document. On garde les 14 derniers jours, puis
-//! un jour par mois (le dernier) pendant un an.
+//! Une copie n'est faite que si le fichier est lisible, et au plus toutes les
+//! 10 minutes par document. Conservation : les 14 derniers jours, puis le
+//! dernier jour de chaque mois pendant un an.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -31,14 +23,14 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager};
 use tm_io_native::NativeFile;
 
-/// Jours gardés en entier.
+/// Nombre de jours conservés.
 const KEEP_DAYS: usize = 14;
-/// Mois gardés ensuite (un jour par mois).
+/// Nombre de mois conservés ensuite (un jour par mois).
 const KEEP_MONTHS: usize = 12;
 /// Délai entre deux copies d'un même document.
 const EVERY: Duration = Duration::from_secs(10 * 60);
 
-/// Dernière copie de chaque document (chemin → moment).
+/// Dernière copie de chaque document (chemin → instant).
 static LAST: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -51,13 +43,13 @@ pub struct Backup {
     pub size: u64,
 }
 
-/// Le dossier des sauvegardes d'un document.
+/// Dossier des sauvegardes d'un document.
 pub fn document_dir(root: &Path, path: &str) -> PathBuf {
     let stem = Path::new(path)
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Document".into());
-    // Pas de caractères gênants dans un nom de dossier.
+    // Remplace les caractères interdits dans un nom de dossier.
     let stem: String = stem
         .chars()
         .map(|c| {
@@ -76,7 +68,7 @@ pub fn document_dir(root: &Path, path: &str) -> PathBuf {
     root.join(format!("{} ({code})", stem.trim()))
 }
 
-/// Un nom de jour valable (AAAA-MM-JJ) : rien d'autre n'est écrit ni effacé.
+/// Vérifie le format AAAA-MM-JJ, seul autorisé pour écrire ou supprimer.
 fn is_day(name: &str) -> bool {
     let b = name.as_bytes();
     b.len() == 10
@@ -87,9 +79,9 @@ fn is_day(name: &str) -> bool {
             .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
 }
 
-/// Copie `path` dans le dossier du jour `today`, si le fichier se relit.
-/// `force` : sans attendre les 10 minutes. Renvoie la copie faite, ou None
-/// si ce n'était pas encore le moment.
+/// Copie `path` dans le dossier du jour `today`, s'il est lisible. `force` :
+/// ignore le délai de 10 minutes. Renvoie la copie, ou `None` si le délai n'est
+/// pas écoulé.
 pub fn backup(
     root: &Path,
     path: &str,
@@ -112,7 +104,7 @@ pub fn backup(
         }
         last.insert(path.to_string(), Instant::now());
     }
-    // Un fichier qui ne se relit pas n'est pas copié : la bonne copie reste.
+    // Fichier illisible : la copie existante est conservée.
     crate::formats::read(path)
         .map_err(|e| format!("Pas de sauvegarde, le fichier ne se relit pas : {e}"))?;
 
@@ -121,12 +113,12 @@ pub fn backup(
         dir.join("origine.txt"),
         format!("Sauvegardes de sécurité de Text Machine pour :\n{path}\n"),
     );
-    // Copie dans un fichier temporaire, puis renommage : jamais de copie à moitié écrite.
+    // Fichier temporaire puis renommage : évite une copie partielle.
     let dest = day.join(name);
     let tmp = day.join(".copie-en-cours");
     std::fs::copy(src, &tmp).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, &dest).map_err(|e| e.to_string())?;
-    // Markdown : les images sont à côté, dans « <nom>_images ».
+    // Markdown : images voisines, dans « <nom>_images ».
     if let (Some(stem), Some(parent)) = (src.file_stem(), src.parent()) {
         let images = parent.join(format!("{}_images", stem.to_string_lossy()));
         if images.is_dir() {
@@ -137,14 +129,13 @@ pub fn backup(
     Ok(Some(dest))
 }
 
-/// Sous-dossier de la copie d'origine : le fichier tel qu'il était la
-/// première fois que Text Machine l'a ouvert, avant tout enregistrement.
-/// Un fichier fait avec Word ou LibreOffice peut contenir des choses que
-/// Text Machine ne sait pas garder : cette copie-là n'est jamais effacée.
+/// Sous-dossier de la copie d'origine : le fichier avant tout enregistrement
+/// par Text Machine, qui peut ne pas conserver certains contenus de Word ou
+/// LibreOffice. Jamais supprimée.
 pub const ORIGINAL: &str = "original";
 
-/// Copie `path` tel quel dans le dossier « original » du document, s'il
-/// n'y en a pas déjà une. Renvoie la copie faite, ou None.
+/// Copie `path` dans le sous-dossier « original » s'il n'en contient pas.
+/// Renvoie la copie, ou `None`.
 pub fn backup_original(root: &Path, path: &str) -> Result<Option<PathBuf>, String> {
     let src = Path::new(path);
     let name = src.file_name().ok_or("Fichier sans nom")?;
@@ -185,8 +176,8 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Jours à garder parmi `days` (triés du plus ancien au plus récent) : les
-/// 14 derniers, puis le dernier jour de chacun des 12 mois d'avant.
+/// Jours à conserver parmi `days` (ordre chronologique) : les 14 derniers, puis
+/// le dernier de chacun des 12 mois précédents.
 fn kept(days: &[String]) -> BTreeSet<String> {
     let mut keep: BTreeSet<String> = days.iter().rev().take(KEEP_DAYS).cloned().collect();
     let mut months = BTreeSet::new();
@@ -199,7 +190,7 @@ fn kept(days: &[String]) -> BTreeSet<String> {
     keep
 }
 
-/// Efface les jours qu'on ne garde plus (seulement des dossiers AAAA-MM-JJ).
+/// Supprime les jours à ne plus conserver (dossiers AAAA-MM-JJ uniquement).
 fn prune(dir: &Path) {
     let mut days = days_in(dir);
     days.sort();
@@ -224,7 +215,7 @@ fn days_in(dir: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Les copies d'un document, de la plus récente à la plus ancienne.
+/// Copies d'un document, de la plus récente à la plus ancienne.
 pub fn list(root: &Path, path: &str) -> Vec<Backup> {
     let Some(name) = Path::new(path).file_name() else {
         return Vec::new();
@@ -232,7 +223,7 @@ pub fn list(root: &Path, path: &str) -> Vec<Backup> {
     let dir = document_dir(root, path);
     let mut days = days_in(&dir);
     days.sort();
-    // Les jours, du plus récent au plus ancien, puis la copie d'origine.
+    // Jours par ordre antichronologique, puis copie d'origine.
     days.into_iter()
         .rev()
         .chain(std::iter::once(ORIGINAL.to_string()))
@@ -248,7 +239,7 @@ pub fn list(root: &Path, path: &str) -> Vec<Backup> {
         .collect()
 }
 
-/// Le dossier choisi, ou à défaut « Documents/Text Machine/Sauvegardes ».
+/// Dossier choisi, sinon « Documents/Text Machine/Sauvegardes ».
 fn root(app: &AppHandle, folder: Option<String>) -> Result<PathBuf, String> {
     if let Some(f) = folder.filter(|f| !f.trim().is_empty()) {
         return Ok(PathBuf::from(f));
@@ -261,15 +252,14 @@ fn root(app: &AppHandle, folder: Option<String>) -> Result<PathBuf, String> {
     Ok(base.join("Text Machine").join("Sauvegardes"))
 }
 
-/// Le dossier des copies d'un document (à demander avant de le renommer).
+/// Dossier des copies d'un document (à lire avant de le renommer).
 pub fn dossier_du_document(app: &AppHandle, folder: Option<String>, path: &str) -> Result<PathBuf, String> {
     Ok(document_dir(&root(app, folder)?, path))
 }
 
-/// Le document a changé de nom : le dossier de ses copies le suit, et les
-/// copies prennent le nouveau nom (sinon la liste ne les trouverait plus).
-/// Les images d'un Markdown gardent le leur : le texte copié les cite.
-/// En cas de souci, les anciennes copies restent où elles étaient.
+/// Renomme le dossier des copies et les copies d'un document renommé. Les
+/// images d'un Markdown gardent leur nom, cité par le texte. En cas d'erreur,
+/// les anciennes copies restent en place.
 pub fn deplacer(de: &Path, vers: &Path, ancien: &str, nouveau: &str) {
     if de == vers || !de.is_dir() || vers.exists() || std::fs::rename(de, vers).is_err() {
         return;
@@ -294,7 +284,7 @@ pub fn deplacer(de: &Path, vers: &Path, ancien: &str, nouveau: &str) {
     }
 }
 
-/// Le dossier des sauvegardes (créé s'il n'existe pas encore).
+/// Dossier des sauvegardes, créé au besoin.
 #[tauri::command]
 pub fn sauvegardes_dossier(app: AppHandle, folder: Option<String>) -> Result<String, String> {
     let dir = root(&app, folder)?;
@@ -302,7 +292,7 @@ pub fn sauvegardes_dossier(app: AppHandle, folder: Option<String>) -> Result<Str
     Ok(dir.to_string_lossy().into_owned())
 }
 
-/// Copie du document qui vient d'être enregistré (au plus toutes les 10 min).
+/// Copie du document après un enregistrement (au plus toutes les 10 min).
 #[tauri::command]
 pub async fn sauvegarder(
     app: AppHandle,
@@ -316,8 +306,8 @@ pub async fn sauvegarder(
         .map(|p| p.to_string_lossy().into_owned()))
 }
 
-/// Copie d'origine d'un fichier qu'on vient d'ouvrir (une seule fois par
-/// fichier). Pas `async` : elle passe avant tout enregistrement qui suit.
+/// Copie d'origine d'un fichier à l'ouverture (une fois par fichier). Pas
+/// `async` : doit précéder tout enregistrement.
 #[tauri::command]
 pub fn sauvegarder_original(
     app: AppHandle,
@@ -337,8 +327,8 @@ pub fn lister_sauvegardes(
     Ok(list(&root(&app, folder)?, &path))
 }
 
-/// Ouvre une copie sans l'ajouter aux fichiers récents : elle s'affiche
-/// comme un document sans nom, à enregistrer ailleurs pour la garder.
+/// Ouvre une copie comme un document sans nom, sans l'ajouter aux fichiers
+/// récents.
 #[tauri::command]
 pub fn ouvrir_sauvegarde(path: String) -> Result<NativeFile, String> {
     crate::formats::read(&path)
@@ -380,7 +370,7 @@ mod tests {
         // Les 14 derniers jours : du 4 au 17 décembre.
         assert!(keep.contains("2026-12-17") && keep.contains("2026-12-04"));
         assert!(keep.contains("2026-12-03") && !keep.contains("2026-12-02"));
-        // Puis le dernier jour de chaque mois d'avant (décembre compris, pour
+        // Puis le dernier jour de chaque mois précédent (décembre compris, pour
         // le 3 décembre), sur 12 mois.
         assert!(keep.contains("2026-11-28") && keep.contains("2026-01-28"));
         assert!(!keep.contains("2026-11-27"));
@@ -402,7 +392,7 @@ mod tests {
         assert!(std::fs::read_to_string(&first)
             .unwrap()
             .contains("Il était une fois"));
-        // Moins de 10 minutes après, et la copie du jour existe : rien.
+        // Moins de 10 minutes après, avec une copie du jour : aucune copie.
         assert!(backup(&root, &p, "2026-12-16", false).unwrap().is_none());
         // Un autre jour : nouvelle copie.
         std::fs::write(&doc, "# Chapitre 1\n\nIl était deux fois.\n").unwrap();
@@ -414,8 +404,8 @@ mod tests {
         );
         assert!(document_dir(&root, &p).join("origine.txt").exists());
 
-        // La copie d'origine : faite une seule fois, jamais remplacée, en
-        // dernier dans la liste, et jamais effacée par le ménage.
+        // Copie d'origine : faite une fois, jamais remplacée ni supprimée, en
+        // fin de liste.
         let original = backup_original(&root, &p).unwrap().unwrap();
         assert!(std::fs::read_to_string(&original).unwrap().contains("deux fois"));
         std::fs::write(&doc, "# Réécrit\n").unwrap();

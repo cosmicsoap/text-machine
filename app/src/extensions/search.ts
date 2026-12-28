@@ -1,5 +1,5 @@
-// Rechercher / remplacer : surligne toutes les occurrences, permet d'aller
-// de l'une à l'autre et de les remplacer.
+// Rechercher et remplacer : surlignage des occurrences, navigation,
+// remplacement.
 
 import { LOCALE } from "../i18n";
 import { Extension } from "@tiptap/core";
@@ -35,15 +35,15 @@ declare module "@tiptap/core" {
 }
 
 /**
- * Une recherche tapée au clavier (« l'ami ») trouve aussi le texte écrit avec
- * les signes typographiques (« l’ami », espaces insécables). Chaque signe est
- * remplacé par un seul autre : les positions ne bougent pas. Une recherche
- * qui contient déjà un de ces signes reste exacte.
+ * Une recherche avec des signes simples (« l'ami ») trouve aussi les signes
+ * typographiques (« l’ami », espaces insécables). Remplacement caractère par
+ * caractère : les positions sont conservées. Une recherche contenant un signe
+ * typographique reste exacte.
  */
 const plainSigns = (text: string) =>
   text.replace(/[‘’]/g, "'").replace(/[“”„]/g, '"').replace(/[\u00a0\u202f]/g, " ");
 
-/** Toutes les occurrences, sans traverser les limites de paragraphe. */
+/** Occurrences, sans traverser les limites de paragraphe. */
 export function findMatches(doc: PMNode, query: string, caseSensitive: boolean): Match[] {
   if (!query) return [];
   const needle = caseSensitive ? query : query.toLocaleLowerCase(LOCALE);
@@ -51,7 +51,7 @@ export function findMatches(doc: PMNode, query: string, caseSensitive: boolean):
   const matches: Match[] = [];
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
-    // Texte du bloc, avec pour chaque caractère sa position dans le document.
+    // Texte du bloc et position de chaque caractère dans le document.
     let text = "";
     const positions: number[] = [];
     node.forEach((child, offset) => {

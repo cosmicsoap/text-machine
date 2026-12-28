@@ -1,14 +1,12 @@
-// Test des traductions : chaque phrase française de l'interface doit avoir
-// sa traduction dans chaque fichier src/locales/*.json, avec les mêmes
-// {0}, {1}… (sinon un nombre ou un nom disparaîtrait du message).
+// Test des traductions : chaque phrase de l'interface est traduite dans chaque
+// src/locales/*.json, avec les mêmes {0}, {1}…
 //
-// Les phrases viennent de deux endroits :
-//   - le code : les appels t("…"), tp(n, "…", "…") et tIn(langue, "…") ;
-//   - la fenêtre (index.html) : textes et bulles d'aide, lus comme le fait
-//     translateStatic au démarrage.
+// Sources des phrases :
+// - le code : appels t("…"), tp(n, "…", "…") et tIn(langue, "…") ;
+// - index.html : textes et attributs, lus comme par translateStatic.
 //
-// Lancer : npm run test:i18n (dans le dossier app).
-// `npm run test:i18n -- --list` écrit toutes les phrases (pour traduire).
+// npm run test:i18n (dossier app)
+// npm run test:i18n -- --list : affiche toutes les phrases
 
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -19,7 +17,7 @@ import ts from "typescript";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 // --- Phrases du code ---
-const keys = new Map(); // phrase → où elle est utilisée
+const keys = new Map(); // phrase → emplacements
 const plurals = new Set();
 function scan(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -48,7 +46,7 @@ function scan(dir) {
 }
 scan(`${root}src`);
 
-// --- Phrases de la fenêtre (index.html), lues dans un vrai navigateur ---
+// --- Phrases de index.html, lues dans un navigateur ---
 const server = await createServer({ root, server: { port: 1431 }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -98,7 +96,8 @@ for (const file of readdirSync(`${root}src/locales`).filter((f) => f.endsWith(".
   for (const m of missing.slice(0, 30)) console.log(`  manque : ${m}`);
   if (missing.length > 30) console.log(`  … et ${missing.length - 30} autres`);
   for (const w of wrong) console.log(`  {0} différents : ${w}`);
-  // Les messages du cœur Rust ne sont pas dans le code de l'éditeur : pas une erreur.
+  // Les messages de Rust n'apparaissent pas dans le code de l'éditeur : simple
+  // information.
   if (unused.length) console.log(`  (${unused.length} phrases sans usage dans l'éditeur, messages du cœur Rust compris)`);
 }
 if (failures) {

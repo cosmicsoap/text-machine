@@ -1,11 +1,9 @@
-// Commentaires dans la marge, comme dans Google Docs : le texte commenté
-// porte une marque `comment` qui contient toute la discussion (commentaire,
-// réponses, résolu ou non). Un texte coupé en plusieurs morceaux (mise en
-// forme, paragraphes) a la même discussion sur chaque morceau (même `id`).
+// Commentaires : le texte commenté porte une marque `comment` contenant toute
+// la discussion (commentaire, réponses, état résolu). Un texte réparti sur
+// plusieurs nœuds porte la même discussion (même `id`) sur chacun.
 //
-// Garder la discussion dans le texte la fait suivre partout : onglets,
-// annuler / rétablir, versions, export Word (de vrais commentaires Word).
-// L'affichage dans la marge est dans comments.ts.
+// Stockée dans le texte, la discussion suit les onglets, l'annulation, les
+// versions et l'export Word. Affichage dans la marge : comments.ts.
 
 import { Extension, Mark } from "@tiptap/core";
 import type { Mark as PMMark, Node as PMNode } from "@tiptap/pm/model";
@@ -28,7 +26,7 @@ export interface CommentThread {
   resolved: boolean;
 }
 
-/** Une discussion et la plage du texte commenté (du début du premier morceau à la fin du dernier). */
+/** Discussion et plage du texte commenté, du premier fragment au dernier. */
 export interface ThreadAt {
   thread: CommentThread;
   from: number;
@@ -46,7 +44,7 @@ const plain = (attrs: Record<string, unknown>): CommentThread => ({
   resolved: !!attrs.resolved,
 });
 
-/** Les discussions du document, dans l'ordre du texte. */
+/** Discussions du document, dans l'ordre du texte. */
 export function listThreads(doc: PMNode): ThreadAt[] {
   const byId = new Map<string, ThreadAt>();
   doc.descendants((node, pos) => {
@@ -63,7 +61,7 @@ export function listThreads(doc: PMNode): ThreadAt[] {
   return [...byId.values()].sort((a, b) => a.from - b.from);
 }
 
-/** La discussion sous le curseur (la plus courte s'il y en a plusieurs). */
+/** Discussion sous le curseur (la plus courte s'il y en a plusieurs). */
 export function threadAtCursor(state: EditorState): string | null {
   const { $from, empty, from, to } = state.selection;
   const marks = empty ? $from.marks() : rangeMarks(state.doc, from, to);
@@ -87,7 +85,10 @@ function rangeMarks(doc: PMNode, from: number, to: number): readonly PMMark[] {
   return marks;
 }
 
-/** Remplace la discussion `id` partout où elle est (ou la retire si `next` est null). */
+/**
+ * Remplace la discussion `id` sur tous ses fragments, ou la retire si `next`
+ * est null.
+ */
 export function setThread(tr: Transaction, id: string, next: CommentThread | null): Transaction {
   const type = tr.doc.type.schema.marks.comment;
   const ranges: { from: number; to: number; mark: PMMark }[] = [];
@@ -101,15 +102,15 @@ export function setThread(tr: Transaction, id: string, next: CommentThread | nul
     tr.removeMark(r.from, r.to, r.mark);
     if (next) tr.addMark(r.from, r.to, type.create(next));
   }
-  // Les suggestions ne transforment pas un commentaire en modification.
+  // Exclu du suivi des suggestions.
   return tr.setMeta(SKIP_META, true);
 }
 
 
 interface CommentsState {
-  /** Discussion mise en avant. */
+  /** Discussion active. */
   active: string | null;
-  /** Texte d'un commentaire en cours d'écriture. */
+  /** Plage d'un commentaire en cours de rédaction. */
   pending: { from: number; to: number } | null;
 }
 
@@ -117,14 +118,14 @@ export const commentsKey = new PluginKey<CommentsState>("comments");
 
 export const CommentMark = Mark.create({
   name: "comment",
-  // Taper au bord du texte commenté n'agrandit pas le commentaire.
+  // Le texte tapé au bord n'est pas inclus dans le commentaire.
   inclusive: false,
-  // Plusieurs commentaires peuvent se chevaucher.
+  // Les commentaires peuvent se chevaucher.
   excludes: "",
   spanning: true,
 
   addAttributes() {
-    // La discussion n'est pas écrite dans le HTML (seulement dans le document).
+    // La discussion n'est pas écrite dans le HTML.
     const hidden = (fallback: unknown) => ({
       default: fallback,
       parseHTML: () => fallback,
@@ -148,13 +149,16 @@ export const CommentMark = Mark.create({
     };
   },
 
-  // Copier-coller du texte ne copie pas les commentaires (comme Google Docs).
+  // Les commentaires ne sont pas copiés avec le texte.
   parseHTML: () => [],
 
   renderHTML: ({ HTMLAttributes }) => ["span", { ...HTMLAttributes, class: "comment-mark" }, 0],
 });
 
-/** Surligne plus fort la discussion choisie, et le texte d'un commentaire en cours d'écriture. */
+/**
+ * Met en évidence la discussion active et le texte d'un commentaire en cours de
+ * rédaction.
+ */
 export const CommentFocus = Extension.create({
   name: "commentFocus",
   addProseMirrorPlugins() {

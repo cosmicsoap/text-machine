@@ -1,22 +1,20 @@
-//! Notes de travail (comme les « annotations » de Scrivener) : du texte que
-//! l'on garde pour soi dans le document (« vérifier cette date », une idée
-//! de scène…). Il porte la marque [`Mark::Annotation`].
+//! Notes de travail : texte privé dans le document, porté par la marque
+//! [`Mark::Annotation`].
 //!
-//! Règle : une note n'est **jamais** dans ce qui sort du document, sauf si
-//! on le demande. Les exports, le PDF et l'impression appellent
-//! [`Document::without_annotations`] ; avec l'option « inclure les notes »,
-//! ils appellent [`Document::annotations_as_text`], qui en fait du texte
-//! ordinaire. L'enregistrement du fichier, lui, garde les notes.
+//! Elles sont exclues des exports, du PDF et de l'impression
+//! ([`Document::without_annotations`]), sauf avec l'option « inclure les
+//! notes » ([`Document::annotations_as_text`], qui les convertit en texte
+//! ordinaire). L'enregistrement les conserve.
 
 use crate::{Block, Document, Inline, Mark};
 
-/// Ce morceau de texte est-il une note de travail ?
+/// Indique si ces marques sont celles d'une note de travail.
 pub fn is_note(marks: &[Mark]) -> bool {
     marks.iter().any(|m| matches!(m, Mark::Annotation))
 }
 
 impl Document {
-    /// Le document contient-il au moins une note de travail ?
+    /// Indique si le document contient une note de travail.
     pub fn has_annotations(&self) -> bool {
         fn any(blocks: &[Block]) -> bool {
             blocks.iter().any(|b| match inlines(b) {
@@ -29,15 +27,15 @@ impl Document {
         any(&self.content)
     }
 
-    /// Le document sans ses notes de travail. Un paragraphe qui n'était
-    /// fait que de notes disparaît entièrement (pas de ligne vide).
+    /// Copie sans les notes de travail. Un paragraphe composé uniquement de
+    /// notes est supprimé.
     pub fn without_annotations(&self) -> Document {
         let mut doc = self.clone();
         doc.content = strip_blocks(doc.content);
         doc
     }
 
-    /// Le document où les notes de travail deviennent du texte ordinaire.
+    /// Copie où les notes de travail sont du texte ordinaire.
     pub fn annotations_as_text(&self) -> Document {
         let mut doc = self.clone();
         unmark_blocks(&mut doc.content);
@@ -70,12 +68,12 @@ fn children(block: &Block) -> Option<&Vec<Block>> {
     }
 }
 
-/// Retire les notes d'une suite de blocs ; renvoie les blocs qui restent.
+/// Retire les notes d'une suite de blocs.
 fn strip_blocks(blocks: Vec<Block>) -> Vec<Block> {
     blocks.into_iter().filter_map(strip_block).collect()
 }
 
-/// Un bloc sans ses notes, ou `None` s'il ne reste rien.
+/// Bloc sans ses notes, ou `None` s'il est vide.
 fn strip_block(block: Block) -> Option<Block> {
     match block {
         Block::Paragraph { attrs, content } => {
@@ -87,7 +85,7 @@ fn strip_block(block: Block) -> Option<Block> {
         Block::CodeBlock { attrs, content } => {
             strip_inlines(content).map(|content| Block::CodeBlock { attrs, content })
         }
-        // Une citation, une liste ou un élément de liste vides disparaissent.
+        // Une citation, une liste ou un élément de liste vides sont supprimés.
         Block::Blockquote { content } => {
             non_empty(strip_blocks(content)).map(|content| Block::Blockquote { content })
         }
@@ -106,7 +104,8 @@ fn strip_block(block: Block) -> Option<Block> {
         Block::TaskItem { attrs, content } => {
             non_empty(strip_blocks(content)).map(|content| Block::TaskItem { attrs, content })
         }
-        // Un tableau garde sa forme : une case vidée reçoit un paragraphe vide.
+        // Un tableau conserve sa structure : une cellule vidée reçoit un
+        // paragraphe vide.
         Block::Table { content } => Some(Block::Table {
             content: content.into_iter().filter_map(strip_block).collect(),
         }),
@@ -140,9 +139,8 @@ fn cell(blocks: Vec<Block>) -> Vec<Block> {
     }
 }
 
-/// Le texte d'un paragraphe sans ses notes. `None` si le paragraphe n'avait
-/// que des notes (il disparaît). Les espaces doublés par le retrait d'une
-/// note sont réduits à un seul.
+/// Texte d'un paragraphe sans ses notes, ou `None` s'il ne contenait qu'elles.
+/// Les espaces doublées par le retrait sont réduites à une seule.
 fn strip_inlines(content: Vec<Inline>) -> Option<Vec<Inline>> {
     if !content
         .iter()
@@ -177,7 +175,7 @@ fn strip_inlines(content: Vec<Inline>) -> Option<Vec<Inline>> {
             }
         }
     }
-    // Pas d'espace laissé en fin de paragraphe par une note retirée.
+    // Retire l'espace finale laissée par une note.
     if let Some(Inline::Text { text, .. }) = kept.last_mut() {
         let trimmed = text.trim_end().len();
         text.truncate(trimmed);
@@ -265,7 +263,7 @@ mod tests {
         let out = doc.without_annotations();
         assert_eq!(out.plain_text(), "Il pleut. Elle sort.\nFin.\n");
         assert!(!out.has_annotations());
-        // Le texte original n'est pas touché.
+        // Le document d'origine est inchangé.
         assert!(doc.has_annotations());
     }
 

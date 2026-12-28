@@ -1,4 +1,4 @@
-//! Exports complets (source Typst → PDF), avec la seule police fournie.
+//! Exports complets (source Typst → PDF), avec les seules polices fournies.
 
 use tm_export_pdf::{export, source, Fonts};
 use tm_model::{Block, Document, Inline, Mark, PageSetup, StyleSheet, Tab};

@@ -1,5 +1,5 @@
-# Vérifications rapides à chaque pull request : tests du cœur Rust et
-# compilation de l'éditeur web (quelques minutes, sur Linux).
+# Vérifications des pull requests : tests Rust et compilation de l'éditeur, sous
+# Linux.
 name: Tests
 
 on:

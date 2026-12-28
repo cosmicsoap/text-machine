@@ -1,18 +1,16 @@
-//! Reconnaître un fichier modifié par un autre programme (Word, Nextcloud…)
-//! pendant qu'il est ouvert dans Text Machine, pour ne pas l'écraser.
+//! Détecte la modification d'un fichier ouvert par un autre programme, pour ne
+//! pas l'écraser.
 //!
-//! À chaque ouverture et à chaque enregistrement, on note l'« empreinte » du
-//! fichier : sa date, sa taille et un résumé de son contenu. Avant d'écrire,
-//! on compare : si le contenu n'est plus celui qu'on connaît, quelqu'un
-//! d'autre y a touché. Une date qui change seule (copie, synchronisation)
-//! ne compte pas.
+//! L'empreinte (date, taille, hachage du contenu) est notée à chaque ouverture
+//! et à chaque enregistrement, puis comparée avant d'écrire. Un changement de
+//! date seul (copie, synchronisation) est ignoré.
 
 use std::collections::HashMap;
 use std::hash::Hasher;
 use std::sync::Mutex;
 use std::time::SystemTime;
 
-/// Renvoyé à l'éditeur à la place d'un enregistrement (voir main.ts).
+/// Erreur renvoyée à l'éditeur à la place d'un enregistrement (voir main.ts).
 pub const FICHIER_MODIFIE: &str = "TM_FICHIER_MODIFIE_AILLEURS";
 
 #[derive(Debug, Clone, PartialEq)]
@@ -24,10 +22,10 @@ pub struct Empreinte {
 
 static CONNUES: Mutex<Option<HashMap<String, Empreinte>>> = Mutex::new(None);
 
-/// L'empreinte du fichier tel qu'il est sur le disque (None : illisible ou absent).
+/// Empreinte du fichier sur le disque (`None` : illisible ou absent).
 pub fn lire(path: &str) -> Option<Empreinte> {
-    // La date d'abord : si le fichier change pendant la lecture, elle ne
-    // correspondra plus et le contenu sera revérifié la fois suivante.
+    // Date lue avant le contenu : si le fichier change pendant la lecture, elle
+    // ne correspondra plus et le contenu sera revérifié.
     let meta = std::fs::metadata(path).ok()?;
     let octets = std::fs::read(path).ok()?;
     let mut resume = std::collections::hash_map::DefaultHasher::new();
@@ -39,7 +37,7 @@ pub fn lire(path: &str) -> Option<Empreinte> {
     })
 }
 
-/// Retient l'empreinte d'un fichier qu'on vient d'ouvrir ou d'écrire.
+/// Note l'empreinte d'un fichier ouvert ou écrit.
 pub fn noter(path: &str, empreinte: Option<Empreinte>) {
     let mut connues = CONNUES.lock().unwrap_or_else(|e| e.into_inner());
     let connues = connues.get_or_insert_with(HashMap::new);
@@ -49,7 +47,7 @@ pub fn noter(path: &str, empreinte: Option<Empreinte>) {
     };
 }
 
-/// Le fichier a changé de nom : son empreinte le suit.
+/// Reporte l'empreinte d'un fichier renommé.
 pub fn deplacer(ancien: &str, nouveau: &str) {
     let connue = {
         let mut connues = CONNUES.lock().unwrap_or_else(|e| e.into_inner());
@@ -58,8 +56,8 @@ pub fn deplacer(ancien: &str, nouveau: &str) {
     noter(nouveau, connue);
 }
 
-/// Le fichier a-t-il changé depuis la dernière empreinte notée ? Non s'il
-/// n'a jamais été ouvert, ou s'il n'existe plus (l'enregistrer le recrée).
+/// Indique si le fichier a changé depuis la dernière empreinte notée. Faux s'il
+/// n'a jamais été ouvert ou s'il n'existe plus (l'enregistrement le recrée).
 pub fn modifie_ailleurs(path: &str) -> bool {
     let connue = {
         let connues = CONNUES.lock().unwrap_or_else(|e| e.into_inner());
@@ -67,13 +65,14 @@ pub fn modifie_ailleurs(path: &str) -> bool {
     };
     let Some(connue) = connue else { return false };
     let Ok(meta) = std::fs::metadata(path) else { return false };
-    // Même date et même taille : inutile de relire tout le fichier.
+    // Même date et même taille : pas de relecture.
     if meta.len() == connue.taille && meta.modified().ok() == connue.date {
         return false;
     }
     let Some(actuelle) = lire(path) else { return false };
     if actuelle.contenu == connue.contenu && actuelle.taille == connue.taille {
-        // Seule la date a changé : on la retient, pour ne plus relire.
+        // Seule la date a changé : nouvelle empreinte notée, pour éviter une
+        // relecture.
         noter(path, Some(actuelle));
         return false;
     }

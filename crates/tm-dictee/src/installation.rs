@@ -1,18 +1,16 @@
 //! Installation du module de dictée : téléchargement, vérification et
-//! décompression du moteur et du modèle, dans le dossier de l'application.
+//! décompression.
 //!
-//! Tout vient des pages « Releases » du projet sherpa-onnx sur GitHub, des
-//! adresses qui ne changent pas. Chaque fichier a une empreinte SHA-256
-//! connue d'avance : si le fichier reçu ne correspond pas (téléchargement
-//! abîmé ou fichier remplacé), il est refusé.
+//! Les fichiers viennent des releases GitHub de sherpa-onnx, à des adresses
+//! fixes, et sont vérifiés par leur empreinte SHA-256.
 //!
-//! Le dossier d'installation contient, une fois fini :
+//! Contenu du dossier :
 //! - `moteur/` : sherpa-onnx et onnxruntime (environ 35 Mo) ;
 //! - `modele/` : Parakeet de NVIDIA (encoder, decoder, joiner, tokens.txt,
-//!   environ 670 Mo) et un court enregistrement d'essai en français ;
-//! - `silero_vad.onnx` : le détecteur de voix (moins de 1 Mo) ;
-//! - `installe.txt` : écrit en dernier ; sans lui, l'installation est
-//!   considérée comme inachevée.
+//!   environ 670 Mo) et un enregistrement de test ;
+//! - `silero_vad.onnx` : détecteur de voix (moins de 1 Mo) ;
+//! - `installe.txt` : écrit en dernier ; son absence indique une installation
+//!   incomplète.
 
 use std::fs;
 use std::io::{self, Read, Write};
@@ -22,17 +20,16 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-/// Version du moteur. Elle doit rester celle des structures de `ffi.rs`.
+/// Version du moteur, à garder identique à celle des structures de `ffi.rs`.
 pub const VERSION_MOTEUR: &str = "2.0.4";
 
-/// Ce qui est écrit dans `installe.txt` : en cas de changement, le module
-/// devra être réinstallé.
+/// Contenu de `installe.txt` ; le modifier impose une réinstallation.
 const MARQUE: &str = "sherpa-onnx 2.0.4 + parakeet-tdt-0.6b-v3-int8";
 
-/// Un fichier à télécharger.
+/// Fichier à télécharger.
 pub struct Piece {
     pub nom: &'static str,
-    /// « du moteur », pour « Téléchargement du moteur… ».
+    /// Complément du message « Téléchargement … » (« du moteur »).
     pub du: &'static str,
     pub adresse: &'static str,
     pub sha256: &'static str,
@@ -45,7 +42,7 @@ macro_rules! piece {
     };
 }
 
-/// Le moteur pour cet ordinateur (système et processeur).
+/// Moteur correspondant au système et au processeur.
 pub fn moteur() -> Option<Piece> {
     if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         Some(piece!("le moteur", "du moteur", "v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-lib.tar.bz2", "9a4eed2cc5315d1de1edd5bba8c826605f1c2e319410c50c900f1b5df172751c", 9616335))
@@ -64,19 +61,19 @@ pub fn moteur() -> Option<Piece> {
     }
 }
 
-/// Le modèle Parakeet TDT 0.6B v3 de NVIDIA (licence CC-BY-4.0), dans sa
-/// version compacte (« int8 ») préparée par sherpa-onnx.
+/// Modèle Parakeet TDT 0.6B v3 de NVIDIA (CC-BY-4.0), quantifié en int8 par
+/// sherpa-onnx.
 pub const MODELE: Piece = piece!(
     "le modèle de reconnaissance",
     "du modèle de reconnaissance",
     "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
-    // Fichier remplacé par sherpa-onnx le 14 décembre 2026 (même contenu,
-    // nouvelle empreinte) : l'ancienne empreinte refusait l'installation.
+    // Empreinte du fichier republié par sherpa-onnx le 14 décembre 2026
+    // (contenu identique).
     "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1",
     488251891
 );
 
-/// Le détecteur de voix Silero (licence MIT).
+/// Détecteur de voix Silero (licence MIT).
 pub const DETECTEUR: Piece = piece!(
     "le détecteur de voix",
     "du détecteur de voix",
@@ -85,7 +82,7 @@ pub const DETECTEUR: Piece = piece!(
     643854
 );
 
-/// Fichiers du modèle gardés (les autres sont ignorés à la décompression).
+/// Fichiers du modèle à extraire.
 const FICHIERS_MODELE: [(&str, &str); 5] = [
     ("encoder.int8.onnx", "encoder.int8.onnx"),
     ("decoder.int8.onnx", "decoder.int8.onnx"),
@@ -94,7 +91,7 @@ const FICHIERS_MODELE: [(&str, &str); 5] = [
     ("test_wavs/fr.wav", "essai-fr.wav"),
 ];
 
-/// Les chemins d'une installation.
+/// Chemins d'une installation.
 #[derive(Clone, Debug)]
 pub struct Dossier(pub PathBuf);
 
@@ -114,7 +111,7 @@ impl Dossier {
     fn marque(&self) -> PathBuf {
         self.0.join("installe.txt")
     }
-    /// Le module est-il complètement installé (dans la bonne version) ?
+    /// Indique si le module est installé, complet et à la bonne version.
     pub fn installe(&self) -> bool {
         fs::read_to_string(self.marque()).is_ok_and(|m| m.trim() == MARQUE)
     }
@@ -137,19 +134,19 @@ impl Dossier {
     }
 }
 
-/// Où en est l'installation (envoyé à l'interface pour la barre de progression).
+/// Avancement de l'installation.
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct Progression {
-    /// Ce qui se passe, en clair (« Téléchargement du modèle… »).
+    /// Étape en cours (« Téléchargement du modèle… »).
     pub etape: String,
-    /// Octets déjà reçus, sur l'ensemble des téléchargements.
+    /// Octets reçus, tous téléchargements confondus.
     pub fait: u64,
     pub total: u64,
 }
 
 #[derive(Debug)]
 pub enum Erreur {
-    /// L'utilisateur a cliqué sur « Annuler ».
+    /// Annulé par l'utilisateur.
     Annule,
     Message(String),
 }
@@ -170,12 +167,12 @@ impl From<io::Error> for Erreur {
 }
 
 /// Télécharge et installe le module dans `dossier`. `progres` est appelé
-/// régulièrement ; `annule` arrête tout dès qu'il passe à vrai. En cas
-/// d'échec ou d'annulation, rien d'inachevé ne reste sur le disque.
+/// régulièrement ; `annule` interrompt l'opération. En cas d'échec ou
+/// d'annulation, aucun fichier partiel n'est conservé.
 pub fn installer(dossier: &Dossier, annule: &AtomicBool, mut progres: impl FnMut(Progression)) -> Result<(), Erreur> {
     let moteur = moteur().ok_or_else(|| Erreur::Message("la dictée n'est pas disponible sur ce type d'ordinateur".into()))?;
     let resultat = (|| {
-        // On repart de zéro (une ancienne version peut être là).
+        // Supprime une éventuelle version précédente.
         if dossier.0.exists() {
             fs::remove_dir_all(&dossier.0)?;
         }
@@ -193,10 +190,10 @@ pub fn installer(dossier: &Dossier, annule: &AtomicBool, mut progres: impl FnMut
             Ok(())
         };
 
-        // 1. Le détecteur de voix : un seul fichier, gardé tel quel.
+        // 1. Détecteur de voix : fichier unique.
         etape(&DETECTEUR, &dossier.detecteur(), &mut deja)?;
 
-        // 2. Le moteur : on garde les bibliothèques du dossier lib/.
+        // 2. Moteur : bibliothèques du dossier lib/.
         let archive = dossier.0.join("moteur.tar.bz2");
         etape(&moteur, &archive, &mut deja)?;
         extraire(&archive, &dossier.moteur(), |chemin| {
@@ -206,7 +203,7 @@ pub fn installer(dossier: &Dossier, annule: &AtomicBool, mut progres: impl FnMut
         })?;
         fs::remove_file(&archive)?;
 
-        // 3. Le modèle (le plus long).
+        // 3. Modèle.
         let archive = dossier.0.join("modele.tar.bz2");
         etape(&MODELE, &archive, &mut deja)?;
         progres(Progression { etape: "Décompression du modèle…".into(), fait: total, total });
@@ -229,7 +226,7 @@ pub fn installer(dossier: &Dossier, annule: &AtomicBool, mut progres: impl FnMut
     resultat
 }
 
-/// Supprime le module (moteur, modèle et tout le reste du dossier).
+/// Supprime le dossier du module.
 pub fn desinstaller(dossier: &Dossier) -> io::Result<()> {
     if dossier.0.exists() {
         fs::remove_dir_all(&dossier.0)?;
@@ -238,21 +235,20 @@ pub fn desinstaller(dossier: &Dossier) -> io::Result<()> {
 }
 
 fn client() -> Result<reqwest::blocking::Client, Erreur> {
-    // Le chiffrement « ring » (le même que pour les mises à jour).
+    // TLS « ring », comme les mises à jour de Tauri.
     if rustls::crypto::CryptoProvider::get_default().is_none() {
         let _ = rustls::crypto::ring::default_provider().install_default();
     }
     reqwest::blocking::Client::builder()
         .connect_timeout(Duration::from_secs(30))
-        // Ici, la limite vaut pour chaque lecture (et non pour l'ensemble,
-        // le modèle est gros) : une connexion muette 2 minutes est abandonnée.
+        // Délai par lecture et non pour l'ensemble du téléchargement.
         .timeout(Duration::from_secs(120))
         .user_agent("Text Machine")
         .build()
         .map_err(|e| Erreur::Message(format!("connexion impossible : {e}")))
 }
 
-/// Télécharge `piece` dans `cible`, en vérifiant son empreinte au passage.
+/// Télécharge `piece` dans `cible` et vérifie son empreinte.
 fn telecharger(
     client: &reqwest::blocking::Client,
     piece: &Piece,
@@ -283,7 +279,7 @@ fn telecharger(
         empreinte.update(&tampon[..n]);
         fichier.write_all(&tampon[..n])?;
         total += n as u64;
-        // Pas plus d'une nouvelle tous les 512 Ko : l'interface suit sans peine.
+        // Au plus une notification tous les 512 Ko.
         if total - dernier >= 512 * 1024 {
             dernier = total;
             recu(total);
@@ -305,9 +301,9 @@ fn hex(octets: &[u8]) -> String {
     octets.iter().map(|o| format!("{o:02x}")).collect()
 }
 
-/// Décompresse une archive .tar.bz2 dans `vers`. Le premier dossier de
-/// chaque chemin (le nom de l'archive) est retiré ; `garder` dit sous quel
-/// nom ranger chaque fichier, ou `None` pour l'ignorer.
+/// Décompresse une archive .tar.bz2 dans `vers`. Le dossier racine de l'archive
+/// est retiré ; `garder` renvoie le nom de destination de chaque fichier, ou
+/// `None` pour l'ignorer.
 fn extraire(archive: &Path, vers: &Path, garder: impl Fn(&str) -> Option<String>) -> Result<(), Erreur> {
     fs::create_dir_all(vers)?;
     let lecteur = bzip2::read::BzDecoder::new(io::BufReader::new(fs::File::open(archive)?));
@@ -320,7 +316,7 @@ fn extraire(archive: &Path, vers: &Path, garder: impl Fn(&str) -> Option<String>
         let chemin = entree.path()?.to_string_lossy().replace('\\', "/");
         let Some((_, reste)) = chemin.split_once('/') else { continue };
         let Some(nom) = garder(reste) else { continue };
-        // Jamais de chemin qui sortirait du dossier.
+        // Refuse tout chemin hors du dossier.
         if nom.is_empty() || nom.contains("..") || nom.contains('/') || nom.contains('\\') {
             continue;
         }
@@ -340,7 +336,7 @@ mod tests {
         let tmp = std::env::temp_dir().join(format!("tm-dictee-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         fs::create_dir_all(&tmp).unwrap();
-        // Une petite archive .tar.bz2 comme celles de sherpa-onnx.
+        // Archive .tar.bz2 de même structure que celles de sherpa-onnx.
         let archive = tmp.join("a.tar.bz2");
         {
             let f = fs::File::create(&archive).unwrap();

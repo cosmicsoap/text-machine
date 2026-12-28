@@ -1,7 +1,6 @@
-// Aide > Signaler un problème… : ouvre dans le navigateur une page GitHub
-// déjà remplie (description, version, système). Rien ne part tout seul :
-// c'est l'utilisateur qui l'envoie depuis GitHub. Ni le texte ni le nom du
-// document n'y sont mis.
+// Aide > Signaler un problème… : ouvre une page GitHub préremplie (description,
+// version, système). L'envoi est fait par l'utilisateur depuis GitHub. Ni le
+// texte ni le nom du document n'y figurent.
 
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
@@ -10,7 +9,7 @@ import { LANG, t, tMessage } from "./i18n";
 import { isLinux, isMac } from "./platform";
 
 const NEW_ISSUE = "https://github.com/cosmicsoap/text-machine/issues/new";
-/** Au-delà, Windows ou GitHub peuvent refuser l'adresse. */
+/** Longueur maximale d'adresse acceptée par le système et GitHub. */
 const MAX_URL = isMac || isLinux ? 7000 : 1900;
 
 export class ReportDialog {
@@ -63,7 +62,7 @@ export class ReportDialog {
     let target = url(this.text());
     let pasted = false;
     if (target.length > MAX_URL) {
-      // Trop long pour une adresse : le texte passe par le presse-papiers.
+      // Trop long pour une adresse : passe par le presse-papiers.
       if (!(await this.copy())) {
         this.status.textContent = t("La copie n'a pas marché.");
         return;

@@ -1,12 +1,8 @@
-// « [[ » : insérer un lien vers une page du wiki, comme dans Obsidian.
+// « [[ » : insertion d'un lien vers une page du wiki.
 //
-// Dès qu'on tape « [[ » dans une page d'un dossier wiki, une petite liste des
-// pages s'ouvre sous le curseur et se réduit pendant la frappe (« [[port »).
-// ↑ ↓ pour choisir, Entrée ou Tab pour insérer, Échap pour fermer.
-//
-// Le lien inséré est un lien Markdown ordinaire : le titre de la page, vers
-// son chemin relatif (« ../lieux/le-port.md »), lisible par tous les autres
-// outils. On n'invente pas de syntaxe à part.
+// La saisie de « [[ » ouvre une liste de pages, filtrée pendant la frappe. ↑
+// ↓ : choisir ; Entrée ou Tab : insérer ; Échap : fermer. Le résultat est un
+// lien Markdown standard, vers le chemin relatif de la page.
 
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
@@ -18,12 +14,12 @@ export interface WikiLinkChoice {
   title: string;
   /** Chemin affiché à côté du titre. */
   detail: string;
-  /** Adresse du lien (chemin relatif depuis la page ouverte). */
+  /** Adresse du lien, relative à la page ouverte. */
   href: string;
 }
 
 export interface WikiLinkOptions {
-  /** Pages qui correspondent à la recherche ; `null` hors d'un wiki. */
+  /** Pages correspondant à la recherche ; `null` hors d'un wiki. */
   search: (query: string) => WikiLinkChoice[] | null;
 }
 
@@ -36,7 +32,7 @@ interface Active {
 const key = new PluginKey<{ dismissedAt: number | null }>("wikiLink");
 const TRIGGER = /\[\[([^[\]\n]{0,80})$/;
 
-/** « [[… » juste avant le curseur ? */
+/** Détecte « [[… » juste avant le curseur. */
 function activeAt(state: EditorState): Active | null {
   const { selection } = state;
   if (!selection.empty) return null;
@@ -137,7 +133,7 @@ class Popup {
     const { state } = this.view;
     const link = state.schema.marks.link;
     const to = state.selection.from;
-    // Si l'on avait déjà tapé « ]] », on les mange aussi.
+    // Supprime aussi « ]] » s'il suit le curseur.
     const after = state.doc.textBetween(to, Math.min(to + 2, state.selection.$from.end()));
     const end = after === "]]" ? to + 2 : to;
     const text = state.schema.text(choice.title, [link.create({ href: choice.href })]);
@@ -170,7 +166,8 @@ export const WikiLink = Extension.create<WikiLinkOptions>({
           apply: (tr, value) => {
             const meta = tr.getMeta(key) as { dismissedAt: number | null } | undefined;
             if (meta) return meta;
-            // Échap vaut pour ce « [[ » : on l'oublie quand il disparaît.
+            // Échap ne vaut que pour ce « [[ » : état effacé quand il
+            // disparaît.
             if (value.dismissedAt !== null && tr.docChanged) {
               return { dismissedAt: tr.mapping.map(value.dismissedAt) };
             }

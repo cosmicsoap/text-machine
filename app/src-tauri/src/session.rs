@@ -1,8 +1,6 @@
-//! Ce dont l'application se souvient d'une fois sur l'autre : fichiers
-//! récents, documents ouverts, et brouillons des documents sans titre.
-//!
-//! Tout est rangé dans le dossier de configuration de l'application
-//! (sur Mac : ~/Library/Application Support/<identifiant>/).
+//! État conservé entre deux lancements : fichiers récents, documents ouverts et
+//! brouillons des documents sans titre. Stocké dans le dossier de configuration
+//! de l'application.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -14,30 +12,31 @@ use tm_io_native::NativeFile;
 
 const MAX_RECENT: usize = 10;
 const SESSION_FILE: &str = "session.json";
-/// Le brouillon des versions d'avant les documents multiples (identifiant vide).
+/// Brouillon unique des versions antérieures aux documents multiples
+/// (identifiant vide).
 const DRAFT_FILE: &str = "brouillon.tmd";
 const DRAFT_PREFIX: &str = "brouillon-";
 
-/// Plusieurs commandes modifient la session en même temps (un enregistrement,
-/// un onglet qui s'ouvre) : chacune lit et réécrit le fichier à son tour.
+/// Sérialise les modifications concurrentes de la session, chacune lisant puis
+/// réécrivant le fichier.
 static VERROU: Mutex<()> = Mutex::new(());
 
 fn verrou() -> MutexGuard<'static, ()> {
     VERROU.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Un document ouvert : un fichier, ou un brouillon (document sans titre).
+/// Document ouvert : fichier ou brouillon.
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct OpenDoc {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
-    /// Identifiant du brouillon ("" : l'ancien brouillon unique).
+    /// Identifiant du brouillon ("" : ancien brouillon unique).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub draft: Option<String>,
 }
 
-/// Les documents ouverts dans une fenêtre, dans l'ordre des onglets.
+/// Documents ouverts dans une fenêtre, dans l'ordre des onglets.
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct OpenDocs {
@@ -51,21 +50,21 @@ pub struct OpenDocs {
 pub struct Session {
     /// Fichiers récents, le plus récent en premier.
     pub recent: Vec<String>,
-    /// Fichier ouvert à la fermeture (aucun : on reprend le brouillon).
+    /// Fichier ouvert à la fermeture (`None` : brouillon).
     pub last_file: Option<String>,
-    /// Documents ouverts, par fenêtre (la principale s'appelle « main »).
-    /// Un fichier disparu y reste : l'éditeur le dit quand on veut le voir.
+    /// Documents ouverts, par fenêtre (« main » pour la principale). Un fichier
+    /// disparu y reste, pour être signalé par l'éditeur.
     pub windows: BTreeMap<String, OpenDocs>,
-    /// Styles de paragraphe choisis pour les nouveaux documents.
+    /// Styles de paragraphe par défaut des nouveaux documents.
     pub default_styles: Option<tm_model::StyleSheet>,
-    /// Le dernier fichier, s'il est introuvable au lancement (déplacé, supprimé,
-    /// disque débranché) : l'éditeur le dit. Jamais relu depuis le disque.
+    /// Dernier fichier, s'il est introuvable au lancement ; signalé par
+    /// l'éditeur. Jamais relu depuis le disque.
     #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
     pub missing_file: Option<String>,
 }
 
 impl Session {
-    /// Note qu'un fichier vient d'être ouvert ou enregistré.
+    /// Note un fichier ouvert ou enregistré.
     pub fn remember(&mut self, path: &str) {
         self.recent.retain(|p| p != path);
         self.recent.insert(0, path.to_string());
@@ -73,7 +72,7 @@ impl Session {
         self.last_file = Some(path.to_string());
     }
 
-    /// Un fichier a changé de nom : il garde sa place dans la liste.
+    /// Met à jour un fichier renommé, sans changer son rang.
     pub fn rename(&mut self, from: &str, to: &str) {
         self.recent.retain(|p| p != to);
         for p in self.recent.iter_mut().filter(|p| *p == from) {
@@ -89,8 +88,8 @@ impl Session {
         }
     }
 
-    /// Ajoute les brouillons présents sur le disque mais dans aucune fenêtre
-    /// (session abîmée ou perdue) : un texte n'est jamais oublié en silence.
+    /// Ajoute les brouillons du disque absents de toutes les fenêtres (session
+    /// abîmée ou perdue).
     fn adopt_drafts(&mut self, drafts: Vec<String>) {
         for id in drafts {
             let known = self.windows.values().flat_map(|w| &w.docs).any(|d| d.draft.as_deref() == Some(id.as_str()));
@@ -100,7 +99,7 @@ impl Session {
         }
     }
 
-    /// Retire les fichiers qui n'existent plus.
+    /// Retire les fichiers disparus.
     pub fn prune(&mut self) {
         self.recent.retain(|p| Path::new(p).exists());
         if self
@@ -119,8 +118,8 @@ fn dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// La session telle qu'au lancement : sans les fichiers récents disparus, et
-/// avec tous les brouillons.
+/// Session au lancement : sans les fichiers récents disparus, avec tous les
+/// brouillons.
 pub fn load(app: &AppHandle) -> Session {
     let _verrou = verrou();
     let mut session = read(app);
@@ -129,21 +128,20 @@ pub fn load(app: &AppHandle) -> Session {
     session
 }
 
-/// Les documents ouverts, fenêtre par fenêtre.
+/// Documents ouverts, par fenêtre.
 pub fn windows(app: &AppHandle) -> BTreeMap<String, OpenDocs> {
     let _verrou = verrou();
     read(app).windows
 }
 
 /// Modifie la session enregistrée. Les fichiers disparus n'en sont pas
-/// retirés ici : un fichier qu'on renomme porte encore son ancien nom.
+/// retirés : un fichier en cours de renommage porte encore son ancien nom.
 pub fn update(app: &AppHandle, change: impl FnOnce(&mut Session)) -> Result<(), String> {
     let _verrou = verrou();
     let mut session = read(app);
     change(&mut session);
     let json = serde_json::to_string_pretty(&session).map_err(|e| e.to_string())?;
-    // À côté puis à la place : une coupure de courant ne laisse pas un
-    // fichier à moitié écrit.
+    // Fichier temporaire puis renommage : évite un fichier partiellement écrit.
     let file = dir(app)?.join(SESSION_FILE);
     let tmp = file.with_extension("tmp");
     std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
@@ -158,8 +156,8 @@ fn read(app: &AppHandle) -> Session {
         .unwrap_or_default()
 }
 
-/// Le nom du fichier d'un brouillon. L'identifiant vient de l'éditeur :
-/// lettres et chiffres seulement, il ne peut pas désigner un autre dossier.
+/// Nom du fichier d'un brouillon. L'identifiant vient de l'éditeur : lettres et
+/// chiffres seulement, pour interdire tout autre chemin.
 fn draft_name(id: &str) -> Result<String, String> {
     if id.is_empty() {
         return Ok(DRAFT_FILE.into());
@@ -170,8 +168,8 @@ fn draft_name(id: &str) -> Result<String, String> {
     Ok(format!("{DRAFT_PREFIX}{id}.tmd"))
 }
 
-/// Les identifiants des brouillons d'un dossier (sauf l'ancien brouillon
-/// unique, qui a pu rester là alors qu'il ne servait plus).
+/// Identifiants des brouillons d'un dossier, sauf l'ancien brouillon unique,
+/// qui peut être périmé.
 fn drafts_in(dir: &Path) -> Vec<String> {
     let mut ids: Vec<String> = std::fs::read_dir(dir)
         .into_iter()
@@ -195,7 +193,7 @@ pub fn load_draft(app: &AppHandle, id: &str) -> Option<NativeFile> {
     tm_io_native::open(draft_path(app, id).ok()?).ok()
 }
 
-/// Efface un brouillon qui ne sert plus.
+/// Supprime un brouillon.
 pub fn delete_draft(app: &AppHandle, id: &str) -> Result<(), String> {
     match std::fs::remove_file(draft_path(app, id)?) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
@@ -203,8 +201,8 @@ pub fn delete_draft(app: &AppHandle, id: &str) -> Result<(), String> {
     }
 }
 
-/// `path` est-il le même fichier qu'un de ceux de la liste, même écrit
-/// autrement (majuscules, raccourci vers un dossier…) ? Rend son rang.
+/// Rang dans la liste du même fichier que `path`, même écrit autrement (casse,
+/// lien symbolique…).
 pub fn same_file(path: &str, others: &[String]) -> Option<usize> {
     let real = |p: &str| std::fs::canonicalize(p).unwrap_or_else(|_| PathBuf::from(p));
     let path = real(path);

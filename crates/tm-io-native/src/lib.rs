@@ -1,20 +1,16 @@
-//! Format natif de Text Machine (extension provisoire `.tmd`).
-//!
-//! Version provisoire : un fichier JSON qui enveloppe le document avec un
-//! numéro de version. Le choix définitif (SQLite ou ZIP + JSON, avec images,
-//! versions et commentaires) est encore ouvert ; il ne changera que ce crate.
+//! Format natif (`.tmd`) : enveloppe JSON avec numéro de version, utilisée pour
+//! les brouillons.
 
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use tm_model::{flatten_tabs, split_tabs, Document, PageSetup, StyleSheet, Tab};
 
-/// Extension de fichier (provisoire).
+/// Extension de fichier.
 pub const EXTENSION: &str = "tmd";
 
-/// Version du format écrite par cette version de l'application.
-/// Version 2 : onglets et feuille de styles (les fichiers en version 1,
-/// avec un seul `document`, s'ouvrent toujours).
+/// Version du format écrite. Version 2 : onglets et feuille de styles. La
+/// version 1 (un seul `document`) reste lisible.
 pub const FORMAT_VERSION: u32 = 2;
 
 const FORMAT_NAME: &str = "text-machine";
@@ -31,19 +27,18 @@ pub enum NativeError {
     TooNew(u32),
 }
 
-/// Ce que contient un fichier `.tmd` : les onglets du document et ses
-/// réglages (format des pages, styles de paragraphe).
+/// Contenu d'un fichier `.tmd` : onglets, format des pages et styles.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(from = "RawFile", rename_all = "camelCase")]
 pub struct NativeFile {
-    /// Toujours au moins un onglet.
+    /// Contient au moins un onglet.
     pub tabs: Vec<Tab>,
     pub page: PageSetup,
     pub styles: StyleSheet,
 }
 
-/// Lecture tolérante : les anciens fichiers n'ont qu'un `document`, ni
-/// styles, ni format de page.
+/// Structure de lecture, compatible avec la version 1 (un `document`, sans
+/// styles ni format de page).
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RawFile {
@@ -79,7 +74,7 @@ impl Default for NativeFile {
 }
 
 impl NativeFile {
-    /// Un document d'un seul onglet.
+    /// Crée un document à un seul onglet.
     pub fn new(document: Document) -> Self {
         Self {
             tabs: split_tabs(document),
@@ -88,8 +83,8 @@ impl NativeFile {
         }
     }
 
-    /// Un document lu dans un format sans onglets (Word, Markdown) : il est
-    /// découpé aux titres d'onglet qu'il contient.
+    /// Crée un fichier depuis un format sans onglets (Word, Markdown), découpé
+    /// à ses titres d'onglet.
     pub fn from_flat(document: Document, page: PageSetup, styles: StyleSheet) -> Self {
         Self {
             tabs: split_tabs(document),
@@ -98,13 +93,13 @@ impl NativeFile {
         }
     }
 
-    /// Tous les onglets à la suite, pour les formats sans onglets.
+    /// Réunit les onglets, pour les formats qui n'en ont pas.
     pub fn flattened(&self) -> Document {
         flatten_tabs(&self.tabs)
     }
 
-    /// Copie pour un export ou un PDF : les notes de travail sont retirées
-    /// (par défaut) ou, si on le demande, gardées comme du texte ordinaire.
+    /// Copie destinée à un export : notes de travail retirées ou, avec
+    /// `include_notes`, converties en texte ordinaire.
     pub fn for_output(&self, include_notes: bool) -> NativeFile {
         fn walk(tabs: &[tm_model::Tab], include: bool) -> Vec<tm_model::Tab> {
             tabs.iter()
@@ -156,8 +151,8 @@ pub fn from_str(contents: &str) -> Result<NativeFile, NativeError> {
     Ok(envelope.file)
 }
 
-/// Enregistre sans risque de perdre l'ancien fichier : on écrit d'abord un
-/// fichier temporaire à côté, puis on le renomme.
+/// Enregistre dans un fichier temporaire puis le renomme, pour préserver
+/// l'ancien en cas d'erreur.
 pub fn save(path: impl AsRef<Path>, file: &NativeFile) -> Result<(), NativeError> {
     let path = path.as_ref();
     let tmp = path.with_extension("tmd.tmp");

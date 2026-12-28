@@ -1,10 +1,7 @@
-// Aide > Préparer la désinstallation… : montre ce que Text Machine garde sur
-// l'ordinateur en dehors de vos documents (modules téléchargés, polices
-// importées, historique des versions, réglages) et permet de tout effacer
-// avant de supprimer l'application. Le travail est fait en Rust :
+// Aide > Préparer la désinstallation… : affiche les données de l'application
+// (modules, polices importées, versions, réglages) et permet de les supprimer.
+// Les documents et les sauvegardes de sécurité ne sont jamais supprimés. Voir
 // src-tauri/src/nettoyage.rs.
-//
-// Vos documents et les sauvegardes de sécurité ne sont jamais effacés.
 
 import { invoke } from "@tauri-apps/api/core";
 import { isLinux, isMac } from "./platform";
@@ -26,7 +23,7 @@ function sizeLabel(bytes: number) {
   return `${(bytes / 1024 / 1024 / 1024).toFixed(1).replace(".", ",")} Go`;
 }
 
-/** Comment supprimer l'application elle-même, selon l'ordinateur. */
+/** Instructions de suppression de l'application, selon le système. */
 export function removeAppSteps() {
   if (isMac) return t("Ensuite, glissez Text Machine du dossier Applications vers la Corbeille.");
   if (isLinux) return t("Ensuite, supprimez le fichier Text-Machine-linux.AppImage.");
@@ -34,7 +31,7 @@ export function removeAppSteps() {
 }
 
 interface Options {
-  /** Enregistre le document ouvert ; vrai si un document sans nom contient du texte. */
+  /** Enregistre le document ouvert ; vrai si un document sans nom a un contenu. */
   prepare: () => Promise<boolean>;
 }
 
@@ -98,14 +95,14 @@ export class Uninstall {
 
   private async eraseAll() {
     this.button.disabled = true;
-    // Les réglages de la fenêtre (thème, sons, objectifs, statistiques…).
+    // Réglages de l'interface (thème, sons, objectifs, statistiques…).
     try {
       localStorage.clear();
     } catch {
-      /* pas grave */
+      /* non bloquant */
     }
     try {
-      // Si tout s'efface, l'application se ferme toute seule.
+      // L'application se ferme si tout a été supprimé.
       await invoke("nettoyage_tout_effacer");
     } catch (e) {
       this.error.textContent =

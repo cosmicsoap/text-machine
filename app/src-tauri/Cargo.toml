@@ -6,7 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [lib]
-# Nom distinct du binaire, nécessaire pour Tauri.
+# Nom distinct du binaire, exigé par Tauri.
 name = "text_machine_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
@@ -16,10 +16,10 @@ tauri-build = { version = "2.7", features = [] }
 [dependencies]
 tauri = { version = "2.12", features = [] }
 tauri-plugin-dialog = "2.8"
-# Mise à jour automatique depuis la page « Releases » de GitHub.
+# Mise à jour automatique depuis les releases GitHub.
 tauri-plugin-updater = "2.14"
 tauri-plugin-process = "2.4"
-# Ouvrir un lien dans le navigateur, ou un fichier avec son application.
+# Ouverture des liens et des fichiers avec l'application par défaut.
 tauri-plugin-opener = "2"
 serde.workspace = true
 serde_json.workspace = true
@@ -28,28 +28,28 @@ tm-io-native.workspace = true
 tm-io-markdown.workspace = true
 tm-io-docx.workspace = true
 tm-io-odt.workspace = true
-# Export PDF avec Typst (le même sur Mac, Windows et Linux).
+# Export PDF avec Typst.
 tm-export-pdf.workspace = true
-# Dictée vocale (le moteur et le modèle se téléchargent à la demande).
+# Dictée vocale (moteur et modèle téléchargés à la demande).
 tm-dictee.workspace = true
 tm-correcteur.workspace = true
 tm-export-epub.workspace = true
-# Le micro, sur Mac, Windows et Linux.
+# Capture du micro.
 cpal = "0.18"
 base64 = "0.23"
 ttf-parser = "0.25"
-# Lire le presse-papiers pour Édition > Coller (texte, mise en forme, image).
+# Lecture du presse-papiers pour Édition > Coller.
 arboard = { version = "3.7", features = ["wayland-data-control"] }
 
-# Un seul Text Machine ouvert : un double-clic sur un fichier (Windows,
-# Linux) l'envoie à la fenêtre déjà ouverte.
+# Instance unique : un fichier ouvert depuis le système (Windows, Linux) est
+# transmis à l'instance en cours.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
-# La fenêtre retrouve sa taille et sa place.
+# Taille et position de la fenêtre conservées entre deux lancements.
 tauri-plugin-window-state = "2"
 
 
-# Export PDF « tel qu'à l'écran » sur Mac (mêmes versions que celles de Tauri).
+# Export PDF « tel qu'à l'écran » sur Mac (mêmes versions que Tauri).
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 block2 = "0.6"
@@ -58,7 +58,7 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGContext", "CGDataProvider", "CGPDFContext", "CGPDFDocument", "CGPDFPage"] }
 objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "objc2-app-kit", "objc2-core-foundation", "block2", "WKWebView", "WKPDFConfiguration"] }
 
-# Export PDF « tel qu'à l'écran » sur Windows (mêmes versions que celles de Tauri).
+# Export PDF « tel qu'à l'écran » sur Windows (mêmes versions que Tauri).
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
 windows-core = "0.62"

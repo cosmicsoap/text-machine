@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 
-// Réglages recommandés par Tauri : port fixe, et pas d'effacement de la
-// console pour garder visibles les messages de Rust.
+// Configuration recommandée par Tauri : port fixe, console conservée pour les
+// messages de Rust.
 export default defineConfig({
   clearScreen: false,
   server: {

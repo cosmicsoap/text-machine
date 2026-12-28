@@ -1,18 +1,15 @@
 // Sons de machine à écrire (Outils > Sons de machine à écrire).
 //
-// Ce sont de vrais enregistrements, placés dans le domaine public (CC0 1.0) par
-// leurs auteurs sur Freesound : on peut les utiliser et les distribuer
-// librement, sans même citer l'auteur (on le fait quand même, voir
-// public/sons/LISEZMOI.md).
-// - Frappes : une Olivetti Lettera 22, par keithpeter
-//   (https://freesound.org/s/123344/).
-// - Sonnette et retour chariot : par knufds (https://freesound.org/s/345955/).
+// Enregistrements Freesound sous licence CC0 1.0 (voir
+// public/sons/LISEZMOI.md) :
+// - frappes : Olivetti Lettera 22, par keithpeter
+//   (https://freesound.org/s/123344/) ;
+// - sonnette et retour chariot : par knufds (https://freesound.org/s/345955/).
 //
-// Les fichiers sont chargés une seule fois, quand les sons sont activés, puis
-// simplement rejoués par la carte son : la frappe n'est jamais ralentie.
-// Réglages gardés dans localStorage : « tm.sounds » (on/off), « tm.soundsBell »
-// (sonnette au retour à la ligne), « tm.soundsVolume » (0 à 1).
-// Désactivé par défaut.
+// Les fichiers sont chargés une fois, à l'activation. Réglages dans
+// localStorage : « tm.sounds » (activation, désactivé par défaut),
+// « tm.soundsBell » (sonnette au retour à la ligne), « tm.soundsVolume » (0 à
+// 1).
 
 import { t } from "./i18n";
 
@@ -40,7 +37,7 @@ function write(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
   } catch {
-    /* pas grave */
+    /* non bloquant */
   }
 }
 
@@ -67,7 +64,7 @@ let loading: Promise<void> | null = null;
 const KEY_FILES = 10;
 const SPACE_FILES = 3;
 
-/** Prépare la carte son et charge les sons (une seule fois, en arrière-plan). */
+/** Crée le contexte audio et charge les sons en arrière-plan (une seule fois). */
 function loadBank() {
   if (bank || loading) return;
   let ctx: AudioContext;
@@ -92,11 +89,11 @@ function loadBank() {
     ]);
     bank = { ctx, out, keys, spaces, bell: bellBuf, ret };
   })().catch(() => {
-    loading = null; // on réessaiera à la prochaine touche
+    loading = null; // nouvel essai à la prochaine touche
   });
 }
 
-/** Les sons, s'ils sont prêts (sinon, on lance leur chargement). */
+/** Sons chargés, ou null après avoir lancé leur chargement. */
 function getBank(): Bank | null {
   if (!bank) loadBank();
   return bank;
@@ -126,7 +123,7 @@ function playKey(space: boolean) {
   const b = getBank();
   if (!b) return;
   const list = space ? b.spaces : b.keys;
-  // Jamais deux fois le même son de suite.
+  // Évite de répéter le même son.
   let i = Math.floor(Math.random() * list.length);
   if (i === lastKey && list.length > 1) i = (i + 1) % list.length;
   lastKey = i;
@@ -145,7 +142,7 @@ export function setSoundsEnabled(on: boolean) {
   write(KEY, on ? "1" : "0");
   if (on) {
     loadBank();
-    // Pour entendre tout de suite le résultat, une fois les sons chargés.
+    // Aperçu dès que les sons sont chargés.
     void loading?.then(() => playKey(false));
   }
 }
@@ -164,9 +161,8 @@ export function setSoundsVolume(v: number) {
 }
 
 /**
- * Écoute le clavier : un son pour chaque caractère tapé dans un texte
- * modifiable (document, en-têtes, notes, commentaires…), le retour chariot
- * pour Entrée. Les raccourcis (⌘, Ctrl) restent silencieux.
+ * Joue un son pour chaque caractère tapé dans un texte modifiable, et le retour
+ * chariot pour Entrée. Les raccourcis (⌘, Ctrl) sont ignorés.
  */
 export function initSounds() {
   if (enabled) loadBank();
@@ -174,7 +170,8 @@ export function initSounds() {
     "keydown",
     (event) => {
       if (!enabled || event.isComposing || event.metaKey) return;
-      // Sous Windows, AltGr compte comme Ctrl : AltGr+0 (@) doit faire du bruit.
+      // Sous Windows, AltGr équivaut à Ctrl+Alt : AltGr+0 (@) doit produire un
+      // son.
       if (event.ctrlKey && !event.getModifierState("AltGraph")) return;
       const target = event.target as HTMLElement | null;
       if (!target?.isContentEditable) return;

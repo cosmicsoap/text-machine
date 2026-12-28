@@ -1,28 +1,24 @@
-//! Post-it : de courtes notes de couleur, toutes du même format, rangées en
-//! grille dans un « onglet Post-it » (comme Google Keep, mais dans le
-//! document).
+//! Post-it : notes courtes de même format, disposées en grille dans un onglet
+//! dédié.
 //!
-//! Dans le document, un tableau de post-it est un bloc
-//! [`Block::PostitBoard`](crate::Block::PostitBoard) qui contient des
-//! [`Block::Postit`](crate::Block::Postit). Un post-it n'a que du texte
-//! simple (sans gras ni couleur), avec des retours à la ligne, et au plus
-//! [`MAX_POSTIT_CHARS`] signes.
+//! Un bloc [`Block::PostitBoard`](crate::Block::PostitBoard) contient des
+//! [`Block::Postit`](crate::Block::Postit), limités à du texte simple, des
+//! retours à la ligne et [`MAX_POSTIT_CHARS`] signes.
 //!
-//! Word, Markdown et PDF ne connaissent pas les post-it : chaque format les
-//! écrit à sa façon (paragraphes surlignés dans Word, commentaires dans
-//! Markdown, grille de cases dans le PDF), et [`group_postits`] les
-//! regroupe en tableau à la lecture.
+//! Chaque format a sa représentation (paragraphes surlignés dans Word,
+//! commentaires dans Markdown, grille dans le PDF) ; [`group_postits`]
+//! reconstitue le tableau à la lecture.
 
 use serde::{Deserialize, Serialize};
 
 use crate::{Block, Inline};
 
-/// Longueur maximale d'un post-it (en signes, espaces compris). Le même
-/// nombre est dans l'éditeur (`app/src/extensions/postits.ts`).
+/// Longueur maximale d'un post-it, espaces comprises (identique à celle de
+/// `app/src/extensions/postits.ts`).
 pub const MAX_POSTIT_CHARS: usize = 200;
 
-/// Les couleurs possibles : (nom, couleur à l'écran). La première est celle
-/// des nouveaux post-it. Mêmes noms que dans l'éditeur.
+/// Couleurs disponibles (nom, valeur) ; la première est celle par défaut. Mêmes
+/// noms que dans l'éditeur.
 pub const POSTIT_COLORS: [(&str, &str); 7] = [
     ("jaune", "#fff475"),
     ("orange", "#fbbc04"),
@@ -52,7 +48,7 @@ fn default_color() -> String {
     POSTIT_COLORS[0].0.to_string()
 }
 
-/// La couleur d'un post-it, en `#rrggbb` (jaune si le nom est inconnu).
+/// Couleur d'un post-it en `#rrggbb` (jaune si le nom est inconnu).
 pub fn postit_hex(color: &str) -> &'static str {
     POSTIT_COLORS
         .iter()
@@ -61,8 +57,8 @@ pub fn postit_hex(color: &str) -> &'static str {
         .unwrap_or(POSTIT_COLORS[0].1)
 }
 
-/// Le nom de la couleur la plus proche de `#rrggbb` (relecture d'un
-/// fichier Word, où le post-it est surligné de sa couleur).
+/// Nom de la couleur la plus proche de `#rrggbb`, pour la lecture d'un fichier
+/// Word.
 pub fn nearest_postit_color(hex: &str) -> String {
     let rgb = |h: &str| -> Option<(i32, i32, i32)> {
         let h = h.trim().trim_start_matches('#');
@@ -85,7 +81,8 @@ pub fn nearest_postit_color(hex: &str) -> String {
         .unwrap_or_else(default_color)
 }
 
-/// Le texte d'un post-it (les retours à la ligne en `\n`).
+/// Texte d'un post-it (retours à la ligne en `
+/// `).
 pub fn postit_text(content: &[Inline]) -> String {
     let mut out = String::new();
     for inline in content {
@@ -98,8 +95,8 @@ pub fn postit_text(content: &[Inline]) -> String {
     out
 }
 
-/// Le contenu d'un post-it à partir de son texte : sans mise en forme, un
-/// `\n` devient un retour à la ligne, et le texte est coupé à
+/// Contenu d'un post-it à partir de son texte : `
+/// ` devient un retour à la ligne, et le texte est tronqué à
 /// [`MAX_POSTIT_CHARS`] signes.
 pub fn postit_content(text: &str) -> Vec<Inline> {
     let text: String = text.chars().take(MAX_POSTIT_CHARS).collect();
@@ -118,8 +115,8 @@ pub fn postit_content(text: &str) -> Vec<Inline> {
     out
 }
 
-/// Réunit les post-it qui se suivent en un seul tableau de post-it (à la
-/// lecture d'un fichier Word ou Markdown, où ils sont écrits un par un).
+/// Réunit les post-it consécutifs en un tableau, à la lecture d'un fichier Word
+/// ou Markdown.
 pub fn group_postits(blocks: Vec<Block>) -> Vec<Block> {
     let mut out: Vec<Block> = Vec::with_capacity(blocks.len());
     for block in blocks {

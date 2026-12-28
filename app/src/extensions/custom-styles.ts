@@ -1,7 +1,6 @@
-// Styles créés par l'utilisateur : un attribut `customStyle` sur les
-// paragraphes (style de paragraphe) et une marque `charStyle` sur le texte
-// (style de caractère). L'apparence vient de la feuille de styles
-// (stylesheet.ts), qui produit les règles CSS correspondantes.
+// Styles créés par l'utilisateur : attribut `customStyle` (paragraphe) et
+// marque `charStyle` (caractère). Les règles CSS sont générées par
+// stylesheet.ts.
 
 import { Extension, Mark, mergeAttributes } from "@tiptap/core";
 
@@ -50,7 +49,7 @@ export const CustomParagraphStyle = Extension.create({
 
 export const CharStyle = Mark.create({
   name: "charStyle",
-  // Un autre style de caractère remplace celui-ci (pas d'empilement).
+  // Un seul style de caractère à la fois.
   excludes: "charStyle",
 
   addAttributes() {

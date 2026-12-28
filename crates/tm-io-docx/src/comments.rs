@@ -1,11 +1,11 @@
-//! Commentaires dans la marge : de vrais commentaires Word.
+//! Conversion des commentaires en commentaires Word.
 //!
-//! Dans Text Machine, chaque morceau du texte commenté porte la discussion
+//! Dans le modèle, chaque fragment du texte commenté porte la discussion
 //! entière (marque [`Mark::Comment`]). Dans Word, une discussion est un
 //! commentaire (`<w:comment>`) entre `<w:commentRangeStart>` et
-//! `<w:commentRangeEnd>`, et chaque réponse est un autre commentaire sur la
-//! même plage, relié au premier dans `commentsExtended.xml` (Word 2013 et
-//! plus). Une discussion résolue y est marquée `w15:done="1"`.
+//! `<w:commentRangeEnd>` ; chaque réponse est un autre commentaire sur la même
+//! plage, relié au premier dans `commentsExtended.xml` (Word 2013 et suivants).
+//! `w15:done="1"` indique une discussion résolue.
 
 use std::collections::{HashMap, HashSet};
 
@@ -15,10 +15,10 @@ use tm_model::{Block, CommentAttrs, Document, Inline, Mark};
 
 #[derive(Default)]
 pub(crate) struct CommentWriter {
-    /// Morceaux de texte restant à écrire pour chaque discussion : la plage
-    /// se ferme après le dernier.
+    /// Fragments restant à écrire par discussion ; la plage est fermée après le
+    /// dernier.
     remaining: HashMap<String, usize>,
-    /// Discussion ouverte → numéros Word (commentaire puis réponses).
+    /// Discussion ouverte → identifiants Word (commentaire puis réponses).
     open: HashMap<String, Vec<usize>>,
     next_id: usize,
     /// Identifiants des paragraphes des discussions résolues.
@@ -65,9 +65,9 @@ fn author_or_default(author: &str) -> &str {
 }
 
 impl CommentWriter {
-    /// Compte les morceaux de texte commentés, de la même façon que
-    /// l'export les parcourt (dans les tableaux, seuls les paragraphes et
-    /// titres gardent leur mise en forme).
+    /// Compte les fragments commentés dans l'ordre de parcours de l'export
+    /// (dans les tableaux, seuls les paragraphes et titres conservent leur mise
+    /// en forme).
     pub(crate) fn new(doc: &Document) -> Self {
         fn inlines(content: &[Inline], counts: &mut HashMap<String, usize>) {
             for inline in content {
@@ -114,7 +114,7 @@ impl CommentWriter {
         }
     }
 
-    /// Ouvre la plage des discussions qui commencent avec ce texte.
+    /// Ouvre la plage des discussions commençant à ce fragment.
     pub(crate) fn start(&mut self, mut p: Paragraph, marks: &[Mark]) -> Paragraph {
         for c in comment_marks(marks) {
             if self.open.contains_key(&c.id) || !self.remaining.contains_key(&c.id) {
@@ -146,7 +146,7 @@ impl CommentWriter {
         p
     }
 
-    /// Ferme la plage des discussions dont c'était le dernier morceau.
+    /// Ferme la plage des discussions finissant à ce fragment.
     pub(crate) fn end(&mut self, mut p: Paragraph, marks: &[Mark]) -> Paragraph {
         for c in comment_marks(marks) {
             let Some(left) = self.remaining.get_mut(&c.id) else {

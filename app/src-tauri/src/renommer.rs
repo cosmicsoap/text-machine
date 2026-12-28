@@ -1,8 +1,6 @@
-//! Fichier > Renommer… : le fichier change de nom sur place, et tout ce que
-//! Text Machine range à son sujet le suit (historique des versions,
-//! sauvegardes de sécurité, fichiers récents, empreinte).
-//!
-//! Rien n'est jamais remplacé : si le nouveau nom est déjà pris, on refuse.
+//! Fichier > Renommer… : renomme le fichier sur place, avec ses données
+//! associées (versions, sauvegardes de sécurité, fichiers récents, empreinte).
+//! Refuse un nom déjà pris.
 
 use std::path::{Path, PathBuf};
 
@@ -10,12 +8,12 @@ use tauri::AppHandle;
 
 use crate::{empreinte, sauvegardes, session, un_a_la_fois, versions};
 
-/// Le chemin après renommage : même dossier, même extension. Refuse les noms
-/// que Windows, Mac ou Linux n'acceptent pas (le fichier peut voyager).
+/// Chemin après renommage : même dossier, même extension. Refuse les noms
+/// invalides sous Windows, Mac ou Linux.
 pub fn nouveau_chemin(ancien: &Path, nom: &str) -> Result<PathBuf, String> {
     let ext = ancien.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
     let mut nom = nom.trim();
-    // « Roman.docx » tapé en entier : l'extension n'est pas doublée.
+    // Extension saisie avec le nom : non doublée.
     if !ext.is_empty() {
         let fin = nom.len().saturating_sub(ext.len() + 1);
         if nom.is_char_boundary(fin) && nom[fin..].eq_ignore_ascii_case(&format!(".{ext}")) {
@@ -33,7 +31,7 @@ pub fn nouveau_chemin(ancien: &Path, nom: &str) -> Result<PathBuf, String> {
     Ok(ancien.with_file_name(complet))
 }
 
-/// Renomme le fichier, sans jamais en remplacer un autre.
+/// Renomme le fichier, sans en remplacer un autre.
 fn renommer(ancien: &Path, nom: &str) -> Result<PathBuf, String> {
     let nouveau = nouveau_chemin(ancien, nom)?;
     if nouveau == ancien {
@@ -42,7 +40,7 @@ fn renommer(ancien: &Path, nom: &str) -> Result<PathBuf, String> {
     if !ancien.is_file() {
         return Err(format!("Fichier introuvable : {}", ancien.display()));
     }
-    // « roman » → « Roman » : sur Mac et Windows, c'est le même fichier.
+    // « roman » → « Roman » : même fichier sur Mac et Windows.
     let meme = || matches!((ancien.canonicalize(), nouveau.canonicalize()), (Ok(a), Ok(b)) if a == b);
     if nouveau.symlink_metadata().is_ok() && !meme() {
         return Err(format!(
@@ -54,8 +52,8 @@ fn renommer(ancien: &Path, nom: &str) -> Result<PathBuf, String> {
     Ok(nouveau)
 }
 
-/// Renomme le document ouvert et renvoie son nouveau chemin. `folder` : le
-/// dossier des sauvegardes de sécurité, s'il a été choisi.
+/// Renomme le document ouvert et renvoie son nouveau chemin. `folder` : dossier
+/// des sauvegardes de sécurité, s'il a été choisi.
 #[tauri::command(async)]
 pub fn renommer_document(
     app: AppHandle,
@@ -64,7 +62,8 @@ pub fn renommer_document(
     folder: Option<String>,
 ) -> Result<String, String> {
     let _verrou = un_a_la_fois();
-    // Notés avant : ils dépendent du chemin réel de l'ancien fichier.
+    // Lus avant le renommage : ils dépendent du chemin réel de l'ancien
+    // fichier.
     let cle = versions::cle(&path);
     let copies = sauvegardes::dossier_du_document(&app, folder.clone(), &path);
     let nouveau = renommer(Path::new(&path), &name)?.to_string_lossy().into_owned();
@@ -72,7 +71,7 @@ pub fn renommer_document(
         return Ok(nouveau);
     }
     empreinte::deplacer(&path, &nouveau);
-    // Le fichier a son nouveau nom : la suite ne doit plus rien empêcher.
+    // Le fichier est renommé : les erreurs suivantes ne sont pas bloquantes.
     if let Err(e) = versions::deplacer(&app, &cle, &nouveau) {
         eprintln!("Versions non déplacées : {e}");
     }
@@ -83,7 +82,8 @@ pub fn renommer_document(
     Ok(nouveau)
 }
 
-/// Fichier > Montrer dans le Finder (l'Explorateur, le gestionnaire de fichiers).
+/// Fichier > Montrer dans le Finder (ou l'Explorateur, le gestionnaire de
+/// fichiers).
 #[tauri::command(async)]
 pub fn montrer_fichier(app: AppHandle, path: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;

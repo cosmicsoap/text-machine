@@ -1,11 +1,10 @@
-// Test des documents ouverts en même temps (les onglets du haut) : chacun
-// garde son texte, son historique d'annulation et son fichier ; un même
-// fichier n'est jamais ouvert deux fois ; rien ne se perd en changeant
-// d'onglet, en fermant ou en relançant.
+// Test des documents ouverts en parallèle : contenu, historique et fichier
+// propres à chacun, pas de double ouverture, pas de perte au changement
+// d'onglet, à la fermeture ou au redémarrage.
 //
-// Tauri est remplacé par un faux « disque » en mémoire (window.__disk).
+// Tauri est simulé par un disque en mémoire (window.__disk).
 //
-// Lancer : npm run test:documents (dans le dossier app).
+// npm run test:documents (dossier app)
 
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -20,7 +19,7 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "ok    " : "ÉCHEC "} ${name}${ok ? "" : ` ${detail}`}`);
 };
 
-/** Le faux Tauri (exécuté dans la page, avant l'application). */
+/** Simulation de Tauri, exécutée dans la page avant l'application. */
 function fakeTauri() {
   const listeners = {};
   const callbacks = {};
@@ -30,7 +29,7 @@ function fakeTauri() {
     files: { "/d/A.docx": doc("Texte A"), "/d/B.docx": doc("Texte B"), "/d/C.docx": doc("Texte C"), "/e/A.docx": doc("Autre A") },
     drafts: {},
     session: { recent: [], lastFile: "/d/A.docx", defaultStyles: null },
-    // Même fichier, écrit autrement.
+    // Même fichier, avec un chemin écrit autrement.
     aliases: { "/D/a.docx": "/d/A.docx" },
     changed: [],
     opened: [],
@@ -79,7 +78,7 @@ function fakeTauri() {
         case "take_opened_files": return disk.opened.splice(0);
         case "open_guide": return doc("Le guide");
         case "close_now": disk.closed = args; return null;
-        // Les autres fenêtres : le test regarde ce qui leur est envoyé.
+        // Autres fenêtres : le test vérifie ce qui leur est envoyé.
         case "autres_fenetres": return disk.elsewhere ? 1 : 0;
         case "ouvert_ailleurs": return (disk.elsewhere ?? []).includes(args.path);
         case "ouvrir_a_cote":
@@ -138,7 +137,7 @@ async function switching() {
   await s.capture("onglets");
   await show("A.docx");
   await type(" modifié");
-  await show("B.docx"); // tout de suite, sans attendre l'enregistrement automatique
+  await show("B.docx"); // avant l'enregistrement automatique
   let d = await disk();
   check("changer d'onglet enregistre le document quitté", content(d.files["/d/A.docx"]).includes("Texte A modifié"));
   check("changer d'onglet : le bon texte s'affiche", (await text()) === "Texte B");
@@ -156,7 +155,7 @@ async function switching() {
   await page.keyboard.type("Z");
   check("Ctrl+Tab : on peut écrire tout de suite", (await text()).includes("Z"));
 
-  // Une écriture lente : on change d'onglet et on tape pendant ce temps.
+  // Écriture lente : changement d'onglet et frappe pendant l'enregistrement.
   await s.set({ delay: 300 });
   await show("A.docx");
   await wait(500);
@@ -205,7 +204,7 @@ async function untitled() {
   check("aucune question en changeant d'onglet", d.asked.length === 0);
   check("chacun son brouillon", Object.values(d.drafts).map(content).filter((c) => /Premier|Second/.test(c)).length === 2);
 
-  // Relancer : tout revient.
+  // Redémarrage : session restaurée.
   await page.evaluate(() => window.__keep());
   await page.reload();
   await wait(1000);
@@ -217,7 +216,7 @@ async function untitled() {
   await page.keyboard.press("Control+Tab");
   await wait();
 
-  // Fermer un document sans titre : on demande.
+  // Fermeture d'un document sans titre : confirmation demandée.
   await s.set({ answer: "Annuler" });
   await page.keyboard.press("Control+w");
   await wait();
@@ -265,7 +264,7 @@ async function closing() {
   check("fermer le guide : retour au document", (await names()).join() === "C.docx" && (await text()) === "Texte C");
   check("le guide n'est jamais enregistré", Object.values((await disk()).files).every((f) => !content(f).includes("guide")));
 
-  // Glisser un onglet.
+  // Déplacement d'un onglet.
   await s.openFiles("/d/A.docx");
   await page.dragAndDrop('.doc-tab:has-text("A.docx")', '.doc-tab:has-text("C.docx")', { targetPosition: { x: 10, y: 15 } });
   await wait();
@@ -278,7 +277,7 @@ async function trouble() {
   const s = await start();
   const { page, disk, names, show, type, wait, text } = s;
   await s.openFiles("/d/B.docx");
-  // Le disque de B ne répond plus.
+  // Échec d'écriture du fichier B.
   await s.set({ readOnly: ["/d/B.docx"] });
   await type(" précieux");
   await show("A.docx");
@@ -295,7 +294,8 @@ async function trouble() {
   await wait(1900);
   check("le disque revient : le texte est enregistré", content((await disk()).files["/d/B.docx"]).includes("précieux"));
 
-  // Modifié ailleurs pendant qu'on regarde un autre onglet.
+  // Fichier modifié par un autre programme pendant qu'un autre onglet est
+  // affiché.
   await show("A.docx");
   await s.set({ changed: ["/d/B.docx"] });
   await show("B.docx");
@@ -304,7 +304,7 @@ async function trouble() {
   await s.set({ changed: [] });
   await relaunch(s);
 
-  // Un fichier disparu depuis la dernière fois.
+  // Fichier disparu depuis la session précédente.
   check("relancer après ces ennuis", (await names()).length === 2, (await names()).join());
   await show("B.docx");
   await page.evaluate(() => { delete window.__disk.files["/d/A.docx"]; window.__keep(); });
@@ -337,7 +337,7 @@ async function sideBySide() {
   await wait();
   check("Enregistrer sous un fichier de l'autre fenêtre : refusé", (await disk()).asked.some((m) => m.includes("déjà ouvert")));
 
-  // Le document affiché, avec ce qu'on vient de taper.
+  // Document affiché, avec des modifications récentes.
   await type(" encore");
   await page.click('.doc-tab.active', { button: "right" });
   await wait(100);
@@ -346,7 +346,7 @@ async function sideBySide() {
   d = await disk();
   check("déplacer le document affiché : enregistré avant", d.beside.doc.path === "/d/C.docx" && content(d.files["/d/C.docx"]).includes("encore") && (await active()) === "A.docx");
 
-  // Un brouillon arrive de l'autre fenêtre.
+  // Brouillon reçu de l'autre fenêtre.
   await page.evaluate(() => {
     window.__disk.drafts.zz = { tabs: [{ id: "a", title: "Un", document: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Venu d'à côté" }] }] } }], page: {} };
     window.__emit("adopt-document", { draft: "zz" });

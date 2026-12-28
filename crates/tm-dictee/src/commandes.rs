@@ -1,26 +1,25 @@
-//! Commandes vocales : des mots dits pendant la dictée qui deviennent de la
-//! mise en page ou de la ponctuation (« à la ligne », « virgule »…).
+//! Commandes vocales : mots dictés convertis en ponctuation ou en mise en page
+//! (« à la ligne », « virgule »…).
 //!
-//! Le modèle écrit ces mots comme du texte ordinaire, souvent avec sa propre
-//! ponctuation autour (« Bonjour. À la ligne. Comment vas-tu ? »). On les
-//! repère après coup et on les remplace, en rangeant cette ponctuation :
-//! - avant un signe dit à voix haute, le point ou la virgule ajoutés par le
-//!   modèle disparaissent (« Bonjour. Virgule. » → « Bonjour, ») ;
-//! - après une virgule, un deux-points ou des guillemets dits à voix haute,
-//!   la majuscule ajoutée par le modèle est retirée ;
-//! - après un point, un retour à la ligne… le mot suivant prend une majuscule.
+//! Le modèle les transcrit comme du texte, entouré de sa propre ponctuation
+//! (« Bonjour. À la ligne. Comment vas-tu ? »). Elles sont remplacées après la
+//! transcription :
+//! - la ponctuation du modèle avant un signe dicté est retirée (« Bonjour.
+//!   Virgule. » → « Bonjour, ») ;
+//! - la majuscule est retirée après une virgule, un deux-points ou des
+//!   guillemets dictés ;
+//! - la majuscule est ajoutée après un point, un retour à la ligne…
 //!
-//! Les espaces suivent l'usage français : espace insécable avant ; : ! ? »
-//! et après «.
+//! Espace insécable avant ; : ! ? » et après «.
 //!
-//! On ne reconnaît pas « point » tout seul (trop courant : « point de vue ») :
-//! on dit « point final », ou « point à la ligne ».
+//! « point » seul n'est pas reconnu, car trop courant (« point de vue ») :
+//! utiliser « point final » ou « point à la ligne ».
 
 /// Espace insécable.
 const INSECABLE: &str = "\u{a0}";
 
-/// Ce que donne chaque commande : un ou deux signes. « \n » est un nouveau
-/// paragraphe.
+/// Résultat de chaque commande : un ou deux signes. «
+///  » : nouveau paragraphe.
 const COMMANDES: &[(&str, &[&str])] = &[
     ("point à la ligne", &[".", "\n"]),
     ("retour à la ligne", &["\n"]),
@@ -48,7 +47,7 @@ const COMMANDES: &[(&str, &[&str])] = &[
     ("fermer la parenthèse", &[")"]),
 ];
 
-/// La liste affichée dans les réglages : (ce qu'on dit, ce que ça fait).
+/// Liste affichée dans les réglages : (commande, effet).
 pub fn liste() -> Vec<(String, String)> {
     COMMANDES
         .iter()
@@ -70,13 +69,13 @@ enum Piece {
     Signe(&'static str),
 }
 
-/// Ponctuation que le modèle colle aux mots.
+/// Ponctuation accolée aux mots par le modèle.
 fn est_ponctuation(c: char) -> bool {
     matches!(c, '.' | ',' | ';' | ':' | '!' | '?' | '…' | '«' | '»' | '"' | '“' | '”' | '(' | ')')
 }
 
-/// Forme d'un mot pour la comparaison : sans ponctuation autour, en
-/// minuscules, sans accents, apostrophe droite.
+/// Normalise un mot pour la comparaison : sans ponctuation, minuscules, sans
+/// accents, apostrophe droite.
 fn forme(mot: &str) -> String {
     mot.trim_matches(est_ponctuation)
         .to_lowercase()
@@ -101,8 +100,8 @@ pub fn appliquer(texte: &str) -> String {
     let formes: Vec<String> = mots.iter().map(|m| forme(m)).collect();
 
     let mut pieces: Vec<Piece> = Vec::new();
-    // Que faire de la majuscule du mot suivant : Some(true) en mettre une,
-    // Some(false) retirer celle du modèle.
+    // Casse du mot suivant : Some(true) ajoute une majuscule, Some(false)
+    // retire celle du modèle.
     let mut majuscule: Option<bool> = None;
     let mut i = 0;
     while i < mots.len() {
@@ -115,7 +114,7 @@ pub fn appliquer(texte: &str) -> String {
         if let Some((c, signes)) = trouve {
             // (pas avant » ou ) : « Viens. » garde son point)
             let ponctuation = !matches!(signes.first(), Some(&"\n") | Some(&"»") | Some(&")"));
-            // La ponctuation du modèle juste avant un signe dit à voix haute.
+            // Retire la ponctuation du modèle avant un signe dicté.
             if ponctuation {
                 if let Some(Piece::Mot(m)) = pieces.last_mut() {
                     let net = m.trim_end_matches(['.', ',', ';', ':', '!', '?', '…']).to_string();
@@ -155,7 +154,7 @@ fn avec_majuscule(mot: &str, oui: bool) -> String {
     let mut lettres = mot.chars();
     let Some(premiere) = lettres.next() else { return String::new() };
     let reste: String = lettres.collect();
-    // « ONU », « TV » : les sigles restent tels quels.
+    // Les sigles (« ONU », « TV ») sont inchangés.
     if !oui && reste.chars().any(char::is_uppercase) {
         return mot.to_string();
     }
@@ -163,7 +162,7 @@ fn avec_majuscule(mot: &str, oui: bool) -> String {
     p + &reste
 }
 
-/// Espace avant et après chaque signe.
+/// Espaces avant et après chaque signe.
 fn espaces(signe: &str) -> (&'static str, &'static str) {
     match signe {
         "," | "." | "…" | ")" => ("", " "),
@@ -176,7 +175,7 @@ fn espaces(signe: &str) -> (&'static str, &'static str) {
 
 fn assembler(pieces: &[Piece]) -> String {
     let mut texte = String::new();
-    // Ce que la pièce précédente demande après elle (None : début).
+    // Espace requise après l'élément précédent (None : début).
     let mut apres: Option<&str> = None;
     for piece in pieces {
         match piece {
@@ -188,8 +187,8 @@ fn assembler(pieces: &[Piece]) -> String {
             Piece::Signe(s) => {
                 let (avant, ensuite) = espaces(s);
                 let sep = match apres {
-                    // En début de texte, seule l'espace insécable compte
-                    // (elle colle le signe au texte déjà écrit).
+                    // En début de texte, seule l'espace insécable est
+                    // conservée : elle lie le signe au texte existant.
                     None => if avant == INSECABLE { avant } else { "" },
                     Some("") => "",
                     Some(a) if a == INSECABLE && avant == " " => a,

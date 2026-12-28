@@ -1,15 +1,12 @@
-// Mode sombre : thème clair, sombre, ou celui du système (par défaut).
-// Le choix est gardé par la fenêtre (localStorage « tm.theme »).
+// Thème : clair, sombre ou celui du système (par défaut). Stocké dans
+// localStorage (« tm.theme »).
 //
-// Tout passe par l'attribut data-theme de <html> ("light" ou "dark") : les
-// couleurs de l'interface sont des variables CSS (--ink, --desk…) que
-// styles.css redéfinit en mode sombre. La page du document, elle, est
-// assombrie par un filtre qui inverse les couleurs (le noir devient blanc,
-// le surligneur jaune reste jaune) ; les images sont ré-inversées pour
-// garder leurs vraies couleurs. Les fichiers, l'impression et le PDF ne
-// changent jamais : ils restent en noir sur blanc.
+// L'attribut data-theme de <html> ("light" ou "dark") sélectionne les variables
+// CSS de l'interface (styles.css). La page du document est assombrie par un
+// filtre d'inversion ; les images sont réinversées. Fichiers, impression et PDF
+// ne sont pas concernés.
 //
-// La classe « page-light » sur <html> garde la page blanche en mode sombre.
+// La classe « page-light » sur <html> conserve une page blanche en mode sombre.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -39,7 +36,7 @@ function write(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
   } catch {
-    /* pas grave */
+    /* non bloquant */
   }
 }
 
@@ -59,7 +56,7 @@ function apply() {
 export function setTheme(next: ThemeChoice) {
   choice = next;
   write(KEY, next);
-  // La barre de titre de la fenêtre suit aussi (null = celle du système).
+  // Thème de la barre de titre (null : celui du système).
   void getCurrentWindow()
     .setTheme(next === "system" ? null : next)
     .catch(() => {})
@@ -73,11 +70,11 @@ export function setKeepPageLight(on: boolean) {
   apply();
 }
 
-/** À appeler une fois au démarrage, avant d'afficher quoi que ce soit. */
+/** À appeler au démarrage, avant tout affichage. */
 export function initTheme() {
   apply();
   media.addEventListener("change", apply);
-  // Le thème a été changé dans une autre fenêtre.
+  // Thème modifié dans une autre fenêtre.
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY && e.key !== PAGE_KEY) return;
     choice = (read(KEY, "system") as ThemeChoice) || "system";

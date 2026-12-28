@@ -1,5 +1,5 @@
-//! Exporte un fichier de test en PDF (et écrit sa source Typst à côté) :
-//! `cargo run -p tm-export-pdf --example demo -- entree.json sortie.pdf`.
+//! Exporte un fichier de test en PDF et écrit sa source Typst à côté : `cargo
+//! run -p tm-export-pdf --example demo -- entree.json sortie.pdf`.
 use tm_model::{PageSetup, StyleSheet, Tab};
 
 #[derive(serde::Deserialize)]

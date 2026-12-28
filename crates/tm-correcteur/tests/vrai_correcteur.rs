@@ -1,7 +1,6 @@
-//! Essai complet : télécharge la vraie extension Grammalecte, l'installe et
-//! assemble le programme du correcteur (écrit dans `correcteur.js`, que la
-//! CI fait ensuite tourner avec Node sur une phrase pleine de fautes).
-//! Lancé par .github/workflows/correcteur.yml, pas avec les tests habituels.
+//! Test complet : télécharge l'extension Grammalecte, l'installe et écrit
+//! `correcteur.js`, exécuté ensuite avec Node. Lancé par
+//! .github/workflows/correcteur.yml, hors des tests habituels.
 
 use std::sync::atomic::AtomicBool;
 

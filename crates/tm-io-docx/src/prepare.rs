@@ -1,18 +1,17 @@
-//! Ce que `docx-rs` ne lit pas dans `word/document.xml`, lu (ou corrigé)
-//! directement dans le texte du fichier avant de le lui donner.
+//! Prétraitement de `word/document.xml`, pour les éléments ignorés par
+//! `docx-rs`.
 //!
-//! - Lignes d'en-tête de tableau (`<w:tblHeader/>`, « répéter en haut de
-//!   chaque page ») : on note, pour chaque tableau dans l'ordre du fichier,
-//!   quelles lignes en sont.
-//! - Commentaires « ponctuels » (LibreOffice, certains Word) : un repère de
-//!   commentaire sans plage de texte. `docx-rs` les oublie ; on leur donne
-//!   pour plage le morceau de texte juste avant le repère.
+//! - Lignes d'en-tête de tableau (`<w:tblHeader/>`) : relevées pour chaque
+//!   tableau, dans l'ordre du fichier.
+//! - Commentaires ponctuels (LibreOffice, certaines versions de Word), sans
+//!   plage de texte : le fragment qui précède le repère devient leur plage.
 
-/// Lignes d'en-tête de chaque tableau (dans l'ordre où les tableaux
-/// commencent dans le fichier, tableaux imbriqués compris).
+/// Lignes d'en-tête de chaque tableau, dans l'ordre du fichier, tableaux
+/// imbriqués compris.
 pub(crate) type HeaderRows = Vec<Vec<bool>>;
 
-/// Un élément `<w:nom>` ou `<w:nom …>` commence à `at` (et pas `<w:nomAutre`).
+/// Vrai si un élément `<w:nom>` ou `<w:nom …>` commence à `at` (et non
+/// `<w:nomAutre`).
 fn tag_at(xml: &str, at: usize, name: &str) -> bool {
     let rest = &xml[at..];
     rest.starts_with(name)
@@ -51,8 +50,8 @@ pub(crate) fn header_rows(xml: &str) -> HeaderRows {
     tables
 }
 
-/// Donne une plage aux commentaires qui n'en ont pas : du début du morceau
-/// de texte (`<w:r>`) qui précède le repère, jusqu'au repère.
+/// Ajoute une plage aux commentaires qui n'en ont pas : du début du `<w:r>`
+/// précédant le repère jusqu'au repère.
 pub(crate) fn anchor_point_comments(xml: &str) -> Option<String> {
     let mut out = xml.to_string();
     let mut search = 0;
@@ -66,7 +65,7 @@ pub(crate) fn anchor_point_comments(xml: &str) -> Option<String> {
         if out.contains(&format!("<w:commentRangeStart w:id=\"{id}\"")) {
             continue;
         }
-        // Le morceau qui porte le repère, et celui d'avant (même paragraphe).
+        // Fragment portant le repère, et fragment précédent (même paragraphe).
         let Some(ref_run) = last_run_start(&out[..at]) else {
             continue;
         };
@@ -128,7 +127,7 @@ mod tests {
         let xml = r#"<w:p><w:r><w:t>Avant</w:t></w:r><w:r><w:t xml:space="preserve"> Fin</w:t></w:r><w:r><w:commentReference w:id="0"/></w:r><w:r><w:t>après</w:t></w:r></w:p>"#;
         let out = anchor_point_comments(xml).unwrap();
         assert!(out.contains(r#"</w:r><w:commentRangeStart w:id="0"/><w:r><w:t xml:space="preserve"> Fin</w:t></w:r><w:commentRangeEnd w:id="0"/><w:r><w:commentReference"#), "{out}");
-        // Une plage déjà là : rien ne change.
+        // Plage déjà présente : aucun changement.
         assert!(anchor_point_comments(&out).is_none());
     }
 }

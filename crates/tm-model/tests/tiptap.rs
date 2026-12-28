@@ -1,5 +1,4 @@
-//! Vérifie que le modèle lit un document réellement produit par l'éditeur
-//! TipTap de l'application (capturé depuis `editor.getJSON()`).
+//! Lecture d'un document produit par l'éditeur (`editor.getJSON()`).
 
 use tm_model::Document;
 
@@ -9,15 +8,15 @@ fn lit_un_document_capture_dans_l_editeur() {
     let doc = Document::from_json(json).expect("JSON TipTap lisible");
     assert_eq!(doc.content.len(), 4);
     assert_eq!(doc.word_count(), 4 + 4 + 2 + 2 + 4);
-    // L'écriture redonne exactement le même JSON que TipTap.
+    // L'écriture restitue le même JSON.
     let back: serde_json::Value = serde_json::from_str(&doc.to_json().unwrap()).unwrap();
     let original: serde_json::Value = serde_json::from_str(json).unwrap();
     assert_eq!(back, original);
 }
 
-/// Retire ce que le modèle ne garde volontairement pas : les valeurs `null`
-/// (valeur par défaut), les objets `attrs` devenus vides et les attributs
-/// techniques des liens (cible, `rel`…), recalculés par l'éditeur.
+/// Retire ce que le modèle ne conserve pas : valeurs `null`, objets `attrs`
+/// vides et attributs techniques des liens (cible, `rel`…), recalculés par
+/// l'éditeur.
 fn normalise(value: &mut serde_json::Value) {
     use serde_json::Value;
     match value {
@@ -34,7 +33,7 @@ fn normalise(value: &mut serde_json::Value) {
             map.retain(|k, v| !(k == "attrs" && v.as_object().is_some_and(|o| o.is_empty())));
         }
         Value::Array(items) => items.iter_mut().for_each(normalise),
-        // 320 et 320.0 sont le même nombre.
+        // 320 et 320.0 sont équivalents.
         Value::Number(n) => *value = serde_json::json!(n.as_f64()),
         _ => {}
     }
@@ -55,7 +54,7 @@ fn garde_toute_la_mise_en_forme() {
 fn garde_tableaux_et_images() {
     let json = include_str!("fixtures/tiptap-table-image.json");
     let doc = Document::from_json(json).expect("JSON TipTap lisible");
-    // « Tableau : Nom Âge Ada » : le « : » isolé n'est pas un mot.
+    // « Tableau : Nom Âge Ada » : le « : » isolé n'est pas compté.
     assert_eq!(doc.word_count(), 4);
     let mut back: serde_json::Value = serde_json::from_str(&doc.to_json().unwrap()).unwrap();
     let mut original: serde_json::Value = serde_json::from_str(json).unwrap();

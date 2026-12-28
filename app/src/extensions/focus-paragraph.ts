@@ -1,5 +1,4 @@
-// Mode sans distraction : le paragraphe en cours reste net, les autres
-// s'estompent (comme le « mode focus » d'iA Writer).
+// Mode sans distraction : estompe tous les paragraphes sauf celui du curseur.
 
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -24,7 +23,7 @@ export const FocusParagraph = Extension.create<FocusParagraphOptions>({
             if (!isOn()) return DecorationSet.empty;
             const { $from } = state.selection;
             if ($from.depth < 1) return DecorationSet.empty;
-            // Le bloc de texte en cours (dans une liste ou un tableau aussi).
+            // Bloc de texte courant, y compris dans une liste ou un tableau.
             let depth = $from.depth;
             while (depth > 1 && !$from.node(depth).isTextblock) depth--;
             const start = $from.before(depth);

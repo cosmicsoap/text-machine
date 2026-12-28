@@ -1,15 +1,12 @@
-// Mode suggestion, comme dans Google Docs : quand il est actif, rien n'est
-// vraiment effacé ni écrit directement. Le texte tapé est marqué « ajouté »
-// (vert, souligné) et le texte effacé reste visible, barré en rouge. Chaque
-// suggestion s'accepte ou se refuse (bulle près du texte, ou Outils).
+// Mode suggestion : le texte tapé reçoit la marque « insertion » (vert,
+// souligné), le texte effacé reste avec la marque « deletion » (rouge, barré).
+// Chaque suggestion peut être acceptée ou refusée.
 //
-// Fonctionnement : après chaque modification, un plugin regarde ce qui a été
-// remplacé. Le texte retiré est remis à sa place avec la marque « deletion »,
-// le texte ajouté reçoit la marque « insertion ». Effacer son propre ajout
-// l'efface pour de bon.
+// Un plugin analyse chaque transaction : il réinsère le texte retiré et marque
+// le texte ajouté. L'effacement d'un ajout non accepté est définitif.
 //
-// Limite : seules les modifications du texte sont suivies (pas la mise en
-// forme, ni les paragraphes coupés ou fusionnés).
+// Limite : la mise en forme et les coupures ou fusions de paragraphes ne sont
+// pas suivies.
 
 import { Extension, Mark, mergeAttributes } from "@tiptap/core";
 import type { Mark as PMMark, MarkType, Node as PMNode, Slice } from "@tiptap/pm/model";
@@ -39,7 +36,7 @@ const changeAttributes = () => ({
     parseHTML: (el: HTMLElement) => el.getAttribute("data-date") ?? "",
     renderHTML: (attrs: Record<string, string>) => ({ "data-date": attrs.date }),
   },
-  // Niveau de révision (1 à 5, comme Scrivener) : une couleur par niveau.
+  // Niveau de révision (1 à 5), associé à une couleur.
   level: {
     default: null,
     parseHTML: (el: HTMLElement) => Number(el.getAttribute("data-level")) || null,
@@ -65,7 +62,7 @@ export const Deletion = Mark.create({
   renderHTML: ({ HTMLAttributes }) => ["del", mergeAttributes(HTMLAttributes, { class: "suggest-del" }), 0],
 });
 
-/** Une suggestion : un morceau de texte ajouté ou retiré. */
+/** Suggestion : fragment de texte ajouté ou retiré. */
 export interface Change {
   kind: "insertion" | "deletion";
   from: number;
@@ -78,7 +75,7 @@ export interface Change {
 const changeMark = (marks: readonly PMMark[]) =>
   marks.find((m) => m.type.name === "insertion" || m.type.name === "deletion");
 
-/** Toutes les suggestions du document (morceaux voisins du même auteur réunis). */
+/** Suggestions du document ; les fragments voisins du même auteur sont réunis. */
 export function listChanges(doc: PMNode): Change[] {
   const out: Change[] = [];
   doc.descendants((node, pos) => {
@@ -98,7 +95,7 @@ export function listChanges(doc: PMNode): Change[] {
   return out;
 }
 
-/** La suggestion sous le curseur (ou juste avant lui). */
+/** Suggestion sous le curseur, ou juste avant. */
 export function changeAt(state: EditorState): Change | null {
   const { from, to } = state.selection;
   return (
@@ -107,7 +104,7 @@ export function changeAt(state: EditorState): Change | null {
   );
 }
 
-/** Ne pas suivre cette transaction (accepter / refuser, chargement…). */
+/** Transaction exclue du suivi (accepter, refuser, chargement…). */
 export const SKIP_META = "suggestions-skip";
 
 export interface SuggestionOptions {
@@ -149,10 +146,10 @@ function resolve(tr: Transaction, from: number, to: number, accept: boolean) {
   return tr.setMeta(SKIP_META, true);
 }
 
-/** Toutes les suggestions, ou seulement celles d'un niveau de révision. */
+/** Toutes les suggestions, ou celles d'un seul niveau de révision. */
 function resolveLevel(tr: Transaction, accept: boolean, level?: number) {
   if (!level) return resolve(tr, 0, tr.doc.content.size, accept);
-  // De la fin vers le début : les positions restent justes.
+  // De la fin vers le début, pour ne pas décaler les positions.
   for (const c of listChanges(tr.doc).filter((c) => c.level === level).reverse()) resolve(tr, c.from, c.to, accept);
   return tr;
 }
@@ -226,8 +223,8 @@ export const Suggestions = Extension.create<SuggestionOptions>({
               if (to > from) {
                 const removed = tr.docs[i].slice(from, to);
                 if (!hasContent(removed)) return;
-                // Curseur : avant le texte barré (retour arrière, sélection
-                // effacée), après lui (touche Suppr), ou après le texte tapé.
+                // Curseur : avant le texte barré (Retour arrière, sélection
+                // effacée), après lui (Suppr), ou après le texte tapé.
                 const sel = before?.selection;
                 const cursor =
                   slice.size > 0 ? "keep" : sel && sel.empty && sel.from === from ? "end" : "start";
@@ -249,7 +246,7 @@ export const Suggestions = Extension.create<SuggestionOptions>({
             const size = tr.doc.content.size;
             tr.replace(pos, pos, d.slice);
             const end = pos + (tr.doc.content.size - size);
-            // Ce qui était un ajout (pas encore accepté) est vraiment effacé.
+            // Un ajout non accepté est réellement supprimé.
             const drop: [number, number][] = [];
             const mark: [number, number][] = [];
             tr.doc.nodesBetween(pos, end, (node, p) => {

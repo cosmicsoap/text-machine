@@ -1,9 +1,6 @@
-// Commentaires dans la marge, à la façon de Google Docs : une carte par
-// discussion, à droite de la page, à la hauteur du texte commenté. On y
-// répond, on modifie, on supprime, on résout (✓). Les discussions résolues
-// sont cachées (Affichage > Afficher les commentaires résolus pour les revoir).
-//
-// Les discussions elles-mêmes sont dans le texte (extensions/comments.ts).
+// Commentaires dans la marge : une carte par discussion, à la hauteur du texte
+// commenté. Les discussions sont stockées dans le texte
+// (extensions/comments.ts).
 
 import type { Editor } from "@tiptap/core";
 import {
@@ -51,7 +48,10 @@ function button(className: string, title: string, icon?: string, text?: string):
   return b;
 }
 
-/** Une zone de saisie avec « Annuler » et un bouton principal ; ⌘↩ valide, Échap annule. */
+/**
+ * Zone de saisie avec « Annuler » et un bouton de validation ; ⌘↩ valide, Échap
+ * annule.
+ */
 function inputBox(placeholder: string, okLabel: string, value: string, onOk: (text: string) => void, onCancel: () => void, alwaysButtons = true) {
   const box = document.createElement("div");
   box.className = "comment-input";
@@ -73,7 +73,8 @@ function inputBox(placeholder: string, okLabel: string, value: string, onOk: (te
   area.addEventListener("input", sync);
   area.addEventListener("focus", sync);
   area.addEventListener("blur", () => setTimeout(sync, 100));
-  // La carte est redessinée après validation : la zone ne doit plus avoir le focus.
+  // La carte est redessinée après validation : le focus doit avoir quitté la
+  // zone.
   const submit = () => {
     const text = area.value.trim();
     if (!text) return;
@@ -99,7 +100,7 @@ function inputBox(placeholder: string, okLabel: string, value: string, onOk: (te
 
 interface Options {
   author: () => string;
-  /** Appelé quand le nombre de discussions affichées change (place à droite de la page). */
+  /** Appelé quand le nombre de discussions affichées change. */
   onLayoutChange?: () => void;
 }
 
@@ -144,8 +145,8 @@ export class CommentsView {
     });
     editor.on("blur", () => setTimeout(() => this.schedule(), 0));
     new ResizeObserver(() => this.schedule()).observe(paper);
-    // Panneau de gauche ouvert ou fermé, fenêtre redimensionnée : la page
-    // et les commentaires doivent encore tenir.
+    // Largeur disponible modifiée (panneau, fenêtre) : recalcul de la place de
+    // la page et des commentaires.
     let deskWidth = 0;
     new ResizeObserver(() => {
       if (desk.clientWidth === deskWidth) return;
@@ -192,7 +193,7 @@ export class CommentsView {
     const { state } = this.editor;
     let { from, to } = state.selection;
     if (from === to) {
-      // Pas de sélection : le mot sous le curseur, comme Google Docs.
+      // Sans sélection : mot sous le curseur.
       const $pos = state.selection.$from;
       const text = $pos.parent.textContent;
       const offset = $pos.parentOffset;
@@ -247,7 +248,7 @@ export class CommentsView {
     this.update(id, (t) => ({ ...t, resolved }));
   }
 
-  /** Recalcule la marge au prochain affichage. */
+  /** Planifie le recalcul de la marge. */
   schedule() {
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(() => this.layout(false));
@@ -260,8 +261,8 @@ export class CommentsView {
   private layout(focusComposer: boolean) {
     const threads = this.threadsShown();
     const { pending, active } = this.state;
-    // La zone de saisie d'un nouveau commentaire : tout de suite, pour que
-    // la frappe y arrive.
+    // Zone de saisie d'un nouveau commentaire, créée sans attendre pour
+    // recevoir la frappe.
     if (pending && !this.composer) {
       this.composer = this.renderComposer();
       this.rail.append(this.composer);
@@ -277,12 +278,12 @@ export class CommentsView {
     this.desk.classList.toggle("with-comments", has);
     if (had !== has) {
       this.options.onLayoutChange?.();
-      // La page s'est déplacée : on attend sa nouvelle place.
+      // Page déplacée : recalcul à sa nouvelle position.
       this.schedule();
       return;
     }
 
-    // Cartes : créées ou mises à jour, retirées si la discussion n'existe plus.
+    // Cartes : création, mise à jour, suppression.
     const seen = new Set<string>();
     for (const t of threads) {
       seen.add(t.thread.id);
@@ -307,8 +308,8 @@ export class CommentsView {
       }
     }
 
-    // Positions : chaque carte à la hauteur de son texte, sans se chevaucher ;
-    // la carte choisie est exactement en face de son texte.
+    // Positions : à la hauteur du texte, sans chevauchement ; la carte active
+    // est alignée exactement sur le sien.
     const paperRect = this.paper.getBoundingClientRect();
     const scale = this.paper.offsetWidth ? paperRect.width / this.paper.offsetWidth : 1;
     this.fit(scale);
@@ -332,7 +333,7 @@ export class CommentsView {
     const start = f >= 0 ? f : 0;
     for (let i = start + 1; i < items.length; i++) tops[i] = Math.max(tops[i], tops[i - 1] + heights[i - 1] + GAP);
     for (let i = start - 1; i >= 0; i--) tops[i] = Math.min(tops[i], tops[i + 1] - heights[i] - GAP);
-    // Pas au-dessus de la page.
+    // Pas de carte au-dessus de la page.
     const shift = tops.length ? Math.max(0, -tops[0]) : 0;
     items.forEach((item, i) => (item.el.style.top = `${tops[i] + shift}px`));
 
@@ -344,9 +345,8 @@ export class CommentsView {
   }
 
   /**
-   * Marge des commentaires : toujours 280 px à 20 px de la page, comme dans
-   * Google Docs. Si la fenêtre est trop étroite, le bureau défile de côté
-   * plutôt que de rapetisser la page ou les commentaires.
+   * Marge des commentaires : 280 px, à 20 px de la page. Si la fenêtre est trop
+   * étroite, le bureau défile horizontalement.
    */
   private fit(scale: number) {
     const width = 280;
@@ -460,7 +460,7 @@ export class CommentsView {
       card.append(box);
     }
 
-    // Un clic sur la carte la met en avant (et son texte dans la page).
+    // Un clic sur la carte l'active, avec son texte.
     card.addEventListener("mousedown", (e) => {
       e.stopPropagation();
       if (this.active !== th.id) this.setActive(th.id);

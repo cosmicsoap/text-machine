@@ -1,11 +1,10 @@
-//! Repérer le « charabia » : quand le micro capte un bruit, un souffle ou
-//! la fin d'un mot coupé, le modèle (qui connaît 25 langues) invente parfois
-//! une petite phrase, souvent en anglais (« Well, I'm going. »). On ne
-//! l'écrit pas.
+//! Filtre les transcriptions parasites : sur un bruit ou un mot coupé, le
+//! modèle multilingue produit parfois une courte phrase, souvent en anglais
+//! (« Well, I'm going. »).
 //!
-//! Règle : une phrase courte (8 mots au plus) sans aucun petit mot français
-//! courant, mais avec des mots anglais courants, est écartée. Une phrase
-//! anglaise longue, dictée exprès, passe toujours.
+//! Est écartée une phrase de 8 mots au plus, sans mot français courant mais
+//! avec des mots anglais courants. Une phrase anglaise plus longue est
+//! conservée.
 
 const FRANCAIS: &[&str] = &[
     "le", "la", "les", "de", "des", "du", "un", "une", "et", "est", "que", "qui", "quoi", "pour", "pas", "ne",
@@ -59,7 +58,7 @@ mod tests {
         assert!(!parasite("Bonjour."));
         assert!(!parasite("Kervadec."));
         assert!(!parasite("Anter."));
-        // Une vraie phrase anglaise, longue, passe.
+        // Une phrase anglaise longue est conservée.
         assert!(!parasite("I think that this is the best way to go home tonight, my friend."));
     }
 }

@@ -1,7 +1,6 @@
-# Essai complet de la dictée vocale sur Mac, Windows et Linux : télécharge
-# le vrai module (près de 500 Mo), charge le moteur et transcrit un
-# enregistrement en français. Lancé seulement quand le code de la dictée
-# change (ou à la main, depuis l'onglet « Actions » de GitHub).
+# Test complet de la dictée sur Mac, Windows et Linux : télécharge le module
+# (près de 500 Mo), charge le moteur et transcrit un enregistrement. Lancé quand
+# le code de la dictée change, ou à la main.
 name: Dictée
 
 on:

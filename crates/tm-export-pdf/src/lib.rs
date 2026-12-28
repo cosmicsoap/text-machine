@@ -1,17 +1,11 @@
-//! Export PDF de Text Machine, sans moteur web : le document est traduit en
-//! source Typst (voir [`source`]), puis Typst, une bibliothèque Rust de mise
-//! en pages (licence Apache 2.0), compose les pages et écrit le PDF. Tout se
-//! passe dans l'application, sans Internet, de la même façon sur Mac,
-//! Windows et Linux.
+//! Export PDF sans moteur web : le document est traduit en source Typst (voir
+//! [`source`]), puis compilé en PDF par la bibliothèque Typst (Apache 2.0).
+//! Hors ligne, résultat identique sur Mac, Windows et Linux.
 //!
-//! Comment lire ce fichier :
-//! - [`Fonts`] rassemble les polices : celles de l'ordinateur, celles
-//!   importées dans Text Machine, et Libertinus Serif (fournie, licence OFL)
-//!   en secours ;
-//! - [`export`] traduit le document, le donne à Typst et renvoie le PDF ;
-//! - `World` est ce que Typst demande pour travailler : le fichier source,
-//!   les images, les polices, la date. Ici tout est en mémoire : Typst ne
-//!   lit rien d'autre sur le disque.
+//! - [`Fonts`] : polices du système, polices importées et polices fournies ;
+//! - [`export`] : traduit le document et renvoie le PDF ;
+//! - `MemoryWorld` : environnement fourni à Typst (source, images, polices,
+//!   date), entièrement en mémoire.
 
 pub mod source;
 
@@ -28,10 +22,9 @@ use typst::{Library, LibraryExt, World, WorldExt};
 use typst_kit::fonts::{FontPath, FontStore};
 use typst_layout::PagedDocument;
 
-/// Lexend (police par défaut de Text Machine) et Libertinus Serif, fournies
-/// avec l'application (licence OFL, voir `polices/OFL*.txt`) : Lexend sert
-/// quand la police demandée n'existe pas sur l'ordinateur, Libertinus pour
-/// les caractères qui manquent à Lexend.
+/// Polices fournies (licence OFL, voir `polices/OFL*.txt`) : Lexend remplace
+/// une police absente, Libertinus Serif couvre les caractères absents de
+/// Lexend.
 const BUNDLED_FONTS: &[&[u8]] = &[
     include_bytes!("../polices/Lexend-Light.ttf"),
     include_bytes!("../polices/Lexend-Regular.ttf"),
@@ -44,8 +37,8 @@ const BUNDLED_FONTS: &[&[u8]] = &[
     include_bytes!("../polices/LibertinusSerif-BoldItalic.otf"),
 ];
 
-/// Licences à montrer dans l'application (guide, onglet « Licences ») :
-/// celle de Typst (Apache 2.0) et celle de la police fournie (OFL).
+/// Licences à afficher (guide, onglet « Licences ») : Typst (Apache 2.0) et
+/// polices fournies (OFL).
 pub const LICENCES: &[(&str, &str, &str)] = &[
     (
         "Typst",
@@ -64,29 +57,27 @@ pub const LICENCES: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// Les polices connues de l'export.
+/// Polices disponibles pour l'export.
 pub struct Fonts {
-    /// Polices de l'ordinateur : seulement leur emplacement (lues au besoin).
+    /// Polices du système : emplacements seulement, lues à la demande.
     system: Vec<(FontPath, FontInfo)>,
 }
 
 impl Fonts {
-    /// Cherche les polices installées sur l'ordinateur (une fraction de
-    /// seconde ; à garder pour les exports suivants).
+    /// Cherche les polices du système. Résultat à conserver entre deux exports.
     pub fn system() -> Self {
         Self {
             system: typst_kit::fonts::system().collect(),
         }
     }
 
-    /// Sans les polices de l'ordinateur (tests).
+    /// Sans les polices du système (tests).
     pub fn bundled_only() -> Self {
         Self { system: Vec::new() }
     }
 
-    /// Toutes les polices pour un export : d'abord celles importées dans
-    /// Text Machine (`imported`, un dossier), puis celles de l'ordinateur,
-    /// puis Libertinus Serif.
+    /// Polices d'un export, par priorité : importées (dossier `imported`),
+    /// système, polices fournies.
     fn store(&self, imported: Option<&Path>) -> FontStore {
         let mut store = FontStore::new();
         if let Some(dir) = imported.filter(|d| d.is_dir()) {
@@ -111,7 +102,7 @@ impl Fonts {
     }
 }
 
-/// Ce qui peut empêcher l'export.
+/// Erreurs d'export.
 #[derive(Debug)]
 pub struct ExportError(pub String);
 
@@ -123,8 +114,8 @@ impl std::fmt::Display for ExportError {
 
 impl std::error::Error for ExportError {}
 
-/// Le PDF des onglets `tabs` (plusieurs : chacun commence sur une nouvelle
-/// page, avec son titre). `title` devient le titre du PDF.
+/// Exporte `tabs` en PDF. Avec plusieurs onglets, chacun commence sur une
+/// nouvelle page, avec son titre. `title` : titre du PDF.
 pub fn export(
     tabs: &[Tab],
     page: &PageSetup,
@@ -145,7 +136,7 @@ fn compile(src: source::TypstSource, fonts: FontStore) -> Result<Vec<u8>, Export
             .iter()
             .filter(|d| d.severity == Severity::Error)
             .map(|d| {
-                // Ligne de la source Typst en cause (pour corriger un bug).
+                // Ligne de la source Typst en cause, pour le débogage.
                 let line = world
                     .range(d.span)
                     .and_then(|r| world.main.lines().byte_to_line(r.start))
@@ -168,7 +159,7 @@ fn compile(src: source::TypstSource, fonts: FontStore) -> Result<Vec<u8>, Export
     })
 }
 
-/// Le « monde » de Typst : le fichier source et les images, en mémoire.
+/// Environnement Typst : source et images en mémoire.
 struct MemoryWorld {
     library: LazyHash<Library>,
     fonts: FontStore,

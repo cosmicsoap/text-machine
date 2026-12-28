@@ -1,23 +1,21 @@
-// Statistiques d'écriture (Outils > Statistiques d'écriture…) : mots écrits
-// par jour, temps passé, série de jours d'écriture, sur 30 jours et sur six
-// mois. Tout vient du carnet d'écriture de goals.ts (rien n'est envoyé).
+// Statistiques d'écriture (Outils > Statistiques d'écriture…), calculées à
+// partir de goals.ts : mots par jour, temps, séries, sur 30 jours et six mois.
 //
-// Un « jour d'écriture » : un jour où l'objectif du jour est atteint, ou,
-// sans objectif, un jour où on a écrit au moins un mot (effacements déduits).
-// La série en cours compte les jours d'écriture d'affilée jusqu'à
-// aujourd'hui ; si on n'a pas encore écrit aujourd'hui, elle n'est pas
-// perdue pour autant : elle compte jusqu'à hier.
+// Jour d'écriture : objectif quotidien atteint ou, sans objectif, au moins un
+// mot écrit (effacements déduits). La série en cours compte les jours
+// consécutifs jusqu'à aujourd'hui, ou jusqu'à hier si le jour courant n'est pas
+// encore validé.
 
 import { dayKey } from "./goals";
 
 import { t, tp, LOCALE } from "./i18n";
 
 export interface WritingStats {
-  /** Jours d'écriture d'affilée, jusqu'à aujourd'hui (ou hier). */
+  /** Jours d'écriture consécutifs jusqu'à aujourd'hui (ou hier). */
   streak: number;
-  /** La plus longue série. */
+  /** Plus longue série. */
   bestStreak: number;
-  /** Aujourd'hui compte déjà dans la série. */
+  /** Vrai si aujourd'hui compte déjà dans la série. */
   todayCounted: boolean;
   today: { words: number; time: number };
   week: { words: number; time: number };
@@ -25,7 +23,7 @@ export interface WritingStats {
   total: { words: number; time: number; days: number };
 }
 
-/** Le jour d'avant (AAAA-MM-JJ). */
+/** Décale une date (AAAA-MM-JJ) de `by` jours. */
 function shift(day: string, by: number): string {
   const [y, m, d] = day.split("-").map(Number);
   return dayKey(new Date(y, m - 1, d + by, 12).getTime());
@@ -119,15 +117,15 @@ export class StatsView {
       if (!el) return this.hideTip();
       this.tip.textContent = el.dataset.tip!;
       this.tip.hidden = false;
-      // Pour une colonne du graphique : la bulle se pose au-dessus de la
-      // barre elle-même (pas en haut de la colonne, qui touche le titre).
+      // Graphique : la bulle est placée au-dessus de la barre, et non en haut
+      // de la colonne.
       const bar = el.querySelector<HTMLElement>(".stats-bar");
       const box = (bar && bar.offsetHeight > 0 ? bar : el).getBoundingClientRect();
       const host = this.dialog.getBoundingClientRect();
       const tipBox = this.tip.getBoundingClientRect();
       const left = Math.min(Math.max(8, box.left + box.width / 2 - host.left - tipBox.width / 2), host.width - tipBox.width - 8);
       this.tip.style.left = `${left}px`;
-      // Pas de place au-dessus (barre très haute) : la bulle passe dessous.
+      // Place insuffisante au-dessus : la bulle passe dessous.
       const above = box.top - host.top - tipBox.height - 6;
       this.tip.style.top = `${above >= 4 ? above : box.bottom - host.top + 6}px`;
     });
@@ -164,9 +162,7 @@ export class StatsView {
 
     // 30 derniers jours : une colonne par jour.
     const last30 = Array.from({ length: 30 }, (_, i) => shift(today, i - 29));
-    // L'échelle suit le jour le plus fort (ou l'objectif) : une très grosse
-    // journée ne dépasse jamais, elle prend toute la hauteur et les autres
-    // barres rapetissent. Le chiffre en haut à gauche donne l'échelle.
+    // Échelle : maximum entre l'objectif et le jour le plus élevé.
     const top = Math.max(goal, ...last30.map((d) => words[d] ?? 0), 1);
     const max = top * 1.15;
     const bars = last30
@@ -192,7 +188,8 @@ export class StatsView {
       chart.append(line);
     }
 
-    // Six mois : une case par jour, une colonne par semaine (lundi en haut).
+    // Six mois : une case par jour, une colonne par semaine (à partir du
+    // lundi).
     const start = (() => {
       let d = shift(today, -7 * 25);
       while (new Date(`${d}T12:00:00`).getDay() !== 1) d = shift(d, -1);

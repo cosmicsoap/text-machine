@@ -1,7 +1,6 @@
-// Barre d'outils sur une seule ligne, comme dans Google Docs : quand la
-// fenêtre est trop étroite, les derniers boutons passent dans un panneau
-// ouvert par « ⋮ ». Le panneau reste dans #toolbar, si bien que les clics
-// et l'état des boutons (gras actif, etc.) fonctionnent sans changement.
+// Barre d'outils sur une seule ligne : les boutons en surplus passent dans un
+// panneau ouvert par « ⋮ ». Le panneau reste dans #toolbar, donc la gestion des
+// clics et de l'état des boutons est inchangée.
 
 import { ICONS } from "./icons";
 
@@ -9,7 +8,7 @@ import { t } from "./i18n";
 
 export function setupToolbarOverflow(toolbar: HTMLElement) {
   const spacer = toolbar.querySelector<HTMLElement>(":scope > .spacer");
-  // Les éléments qui peuvent passer dans le panneau, dans l'ordre d'origine.
+  // Éléments déplaçables, dans l'ordre d'origine.
   const items = [...toolbar.children].filter(
     (el): el is HTMLElement =>
       el instanceof HTMLElement && el !== spacer && !el.matches("select.edit-mode, input[type=file]"),
@@ -48,7 +47,8 @@ export function setupToolbarOverflow(toolbar: HTMLElement) {
     place();
   });
 
-  // Clic ailleurs (sauf dans un menu ouvert depuis le panneau) : on ferme.
+  // Un clic à l'extérieur ferme le panneau, sauf dans un menu ouvert depuis
+  // celui-ci.
   document.addEventListener("mousedown", (event) => {
     const target = event.target as HTMLElement;
     if (panel.hidden || panel.contains(target) || more.contains(target)) return;
@@ -65,14 +65,14 @@ export function setupToolbarOverflow(toolbar: HTMLElement) {
   function layout() {
     const wasOpen = !panel.hidden;
     panel.hidden = true;
-    // Tout remettre dans la barre, puis sortir les derniers éléments un à un.
+    // Remet tous les éléments dans la barre, puis retire les derniers un à un.
     for (const el of items) toolbar.insertBefore(el, more);
     more.hidden = true;
     if (!fits()) {
       more.hidden = false;
       const inBar = [...items];
       while (inBar.length > 1 && !fits()) panel.prepend(inBar.pop()!);
-      // Pas de séparateur en bout de barre.
+      // Pas de séparateur en fin de barre.
       while (inBar.length && (inBar[inBar.length - 1].classList.contains("sep") || !visible(inBar[inBar.length - 1]))) {
         panel.prepend(inBar.pop()!);
       }
@@ -90,15 +90,14 @@ export function setupToolbarOverflow(toolbar: HTMLElement) {
     frame = requestAnimationFrame(layout);
   };
   new ResizeObserver(schedule).observe(toolbar);
-  // Les outils de tableau apparaissent ou disparaissent avec le curseur.
-  // L'état des boutons est remis à chaque lettre tapée, souvent à
-  // l'identique : seul un vrai changement compte (sinon la barre était
-  // remesurée à chaque lettre, ce qui ralentissait la frappe).
+  // Les outils de tableau apparaissent selon la position du curseur. Les
+  // attributs sont réécrits à chaque frappe, souvent à l'identique : seuls les
+  // changements réels déclenchent une mesure.
   const observer = new MutationObserver((records) => {
     if (records.some((r) => r.oldValue !== (r.target as HTMLElement).getAttribute("hidden"))) schedule();
   });
   for (const el of items) observer.observe(el, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
-  // Les polices chargées changent la largeur des textes.
+  // Le chargement des polices modifie la largeur des textes.
   void document.fonts?.ready.then(schedule);
   layout();
   return { layout: schedule, close };

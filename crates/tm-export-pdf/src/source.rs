@@ -1,19 +1,14 @@
-//! Traduction d'un document Text Machine en « source Typst » : un texte
-//! que Typst sait mettre en pages (comme du HTML pour un navigateur).
+//! Traduction d'un document en source Typst.
 //!
-//! Le but est que le PDF ressemble le plus possible à l'écran : chaque
-//! réglage de l'éditeur (styles de paragraphe, marges, listes, tableaux,
-//! couleurs des suggestions…) est repris avec les mêmes valeurs que la
-//! feuille de style de l'éditeur (`app/src/styles.css` et
-//! `app/src/stylesheet.ts`).
+//! Le rendu reproduit celui de l'éditeur : les valeurs (styles, marges, listes,
+//! tableaux, couleurs) sont celles de `app/src/styles.css` et
+//! `app/src/stylesheet.ts`.
 //!
-//! Comment lire ce fichier :
-//! - [`build`] écrit le début du fichier Typst (format des pages, en-tête,
-//!   pied de page, polices), puis chaque onglet ;
-//! - `Writer::block` traduit un bloc (paragraphe, titre, liste…) et
-//!   `Writer::inlines` le texte d'un paragraphe, morceau par morceau ;
-//! - tout le texte du document est écrit entre guillemets (`#"Bonjour"`) :
-//!   Typst l'affiche tel quel, sans chercher de commandes dedans.
+//! - [`build`] : préambule (pages, en-tête, pied, polices), puis chaque
+//!   onglet ;
+//! - `Writer::block` : un bloc ; `Writer::inlines` : le texte d'un paragraphe ;
+//! - le texte du document est écrit sous forme de chaînes (`#"Bonjour"`), que
+//!   Typst n'interprète pas.
 
 use std::fmt::Write as _;
 
@@ -23,14 +18,13 @@ use tm_model::{
     Tab, MAX_TAB_LEVEL,
 };
 
-/// Le fichier Typst principal et les images qu'il utilise (chemin, contenu).
+/// Source Typst principale et images associées (chemin, contenu).
 pub struct TypstSource {
     pub main: String,
     pub files: Vec<(String, Vec<u8>)>,
 }
 
-/// Polices de secours, comme `font-family: …, Lexend` dans l'éditeur.
-/// Lexend et Libertinus Serif sont fournies avec l'application (licence OFL).
+/// Polices de repli, fournies avec l'application (licence OFL).
 pub const BUNDLED_DEFAULT: &str = "Lexend";
 pub const BUNDLED_SERIF: &str = "Libertinus Serif";
 const MONO_FONTS: &[&str] = &[
@@ -53,25 +47,24 @@ const BORDER: &str = "#9aa0a6";
 const PT_PER_PX: f64 = 0.75;
 /// Points par millimètre (72 points par pouce).
 const PT_PER_MM: f64 = 72.0 / 25.4;
-/// Un cran de retrait (bouton « Augmenter le retrait »), en centimètres.
+/// Un cran de retrait, en centimètres.
 const INDENT_STEP_CM: f64 = 1.27;
-/// Retrait des listes (`padding-left: 40px` des navigateurs), en points.
+/// Retrait des listes (`padding-left: 40px`), en points.
 const LIST_INDENT_PT: f64 = 30.0;
-/// Au-delà, un paragraphe peut être coupé entre deux pages (à l'écran, un
-/// paragraphe passe toujours en entier sur la page suivante ; mais un très
-/// long paragraphe déborderait de la page).
+/// Longueur au-delà de laquelle un paragraphe peut être coupé entre deux pages,
+/// pour éviter un débordement.
 const UNBREAKABLE_MAX_CHARS: usize = 1200;
 
-/// Écrit la source Typst de `tabs`. Avec plusieurs onglets, chacun commence
-/// sur une nouvelle page par son titre (comme « PDF, tous les onglets »).
+/// Écrit la source Typst de `tabs`. Avec plusieurs onglets, chacun commence sur
+/// une nouvelle page par son titre.
 pub fn build(tabs: &[Tab], page: &PageSetup, styles: &StyleSheet, title: &str) -> TypstSource {
     let mut w = Writer::new(styles);
     w.preamble(page, title);
     let mut flat = Vec::new();
     flatten(tabs, 0, &mut flat);
     let several = flat.len() > 1;
-    // Cibles des liens `#…` : titres d'onglet (s'ils sont imprimés) et
-    // titres, dans l'ordre du document, avec leur étiquette Typst.
+    // Cibles des liens `#…` : titres d'onglet imprimés et titres, dans l'ordre
+    // du document, avec leur étiquette Typst.
     let mut count = 0;
     for (i, (_, tab)) in flat.iter().enumerate() {
         if several {
@@ -86,7 +79,7 @@ pub fn build(tabs: &[Tab], page: &PageSetup, styles: &StyleSheet, title: &str) -
         if i > 0 {
             w.out.push_str("#pagebreak(weak: true)\n");
         }
-        // Les tables des matières listent les titres de leur onglet.
+        // Une table des matières liste les titres de son onglet.
         w.toc = collect_headings(&tab.document.content);
         w.toc_offset = w.heading_count;
         if several {
@@ -110,7 +103,7 @@ fn flatten<'a>(tabs: &'a [Tab], depth: u8, out: &mut Vec<(u8, &'a Tab)>) {
     }
 }
 
-/// Les titres d'un onglet, dans l'ordre (niveau, texte), où qu'ils soient.
+/// Titres d'un onglet, dans l'ordre (niveau, texte), à toute profondeur.
 fn collect_headings(blocks: &[Block]) -> Vec<(u8, String)> {
     fn walk(blocks: &[Block], out: &mut Vec<(u8, String)>) {
         for block in blocks {
@@ -155,15 +148,15 @@ fn plain(content: &[Inline]) -> String {
     s.trim().to_string()
 }
 
-/// Ce qui vient du bloc parent : couleur du texte (grise dans une citation),
-/// marges des paragraphes (nulles dans un tableau), profondeur des listes.
+/// Contexte hérité du bloc parent : couleur du texte, marges des paragraphes,
+/// profondeur des listes.
 #[derive(Clone)]
 struct Ctx {
-    /// Couleur héritée, pour le texte normal sans couleur.
+    /// Couleur héritée, pour le texte sans couleur propre.
     fill: String,
     in_cell: bool,
     list_depth: u8,
-    /// Dans une citation : les paragraphes prennent le style « Citation ».
+    /// Dans une citation : style « Citation » pour les paragraphes.
     quote: bool,
 }
 
@@ -186,18 +179,17 @@ struct Writer<'a> {
     out: String,
     files: Vec<(String, Vec<u8>)>,
     styles: &'a StyleSheet,
-    /// Titres de l'onglet en cours, pour sa table des matières.
+    /// Titres de l'onglet courant, pour sa table des matières.
     toc: Vec<(u8, String)>,
-    /// Numéro du premier titre de l'onglet en cours.
+    /// Numéro du premier titre de l'onglet courant.
     toc_offset: usize,
-    /// Nombre de titres déjà écrits : chacun a l'étiquette `<tm-h-N>`.
+    /// Nombre de titres écrits ; étiquettes `<tm-h-N>`.
     heading_count: usize,
-    /// Titres et onglets que visent les liens `#…` : (texte, étiquette).
+    /// Cibles des liens `#…` : (texte, étiquette).
     anchors: Vec<(String, String)>,
-    /// Hauteur du texte d'une page (sans les marges), en points : une
-    /// image plus haute est réduite pour tenir sur une page.
+    /// Hauteur du texte d'une page, en points : limite de hauteur des images.
     body_height_pt: f64,
-    /// Ce qu'il faut ajouter au compteur de pages (« + 4 »), vide d'ordinaire.
+    /// Décalage du compteur de pages (« + 4 »), vide par défaut.
     page_shift: String,
 }
 
@@ -216,8 +208,8 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Format des pages, polices par défaut, en-tête et pied de page, et
-    /// la fonction `tm-p` qui place un paragraphe.
+    /// Préambule : pages, polices par défaut, en-tête, pied de page, et
+    /// fonction `tm-p` qui place un paragraphe.
     fn preamble(&mut self, page: &PageSetup, title: &str) {
         let s = self.styles;
         let n = &s.normal;
@@ -227,9 +219,9 @@ impl<'a> Writer<'a> {
         let normal_fonts = font_list(s.font_of(n));
         let o = &mut self.out;
         let _ = writeln!(o, "#set document(title: {})", string(title));
-        // Les « bords » du texte donnent la hauteur de chaque ligne, comme
-        // `line-height` en CSS : `tm-edges(1.5)` fait des lignes de 1,5 fois
-        // la taille du texte.
+        // Les « edges » du texte définissent la hauteur de ligne, comme
+        // `line-height` en CSS : `tm-edges(1.5)` vaut 1,5 fois la taille du
+        // texte.
         o.push_str(
             "#let tm-edges(lh) = (top-edge: (lh / 2 + 0.35) * 1em, bottom-edge: -(lh / 2 - 0.35) * 1em)\n",
         );
@@ -255,7 +247,7 @@ impl<'a> Writer<'a> {
             "#set par(leading: 0pt, spacing: 0pt, linebreaks: \"simple\", justify: false)\n",
         );
         o.push_str("#set block(spacing: 0pt)\n");
-        // Les titres gardent la mise en forme de leur style (pas celle de Typst).
+        // Neutralise la mise en forme des titres de Typst.
         o.push_str("#set heading(numbering: none)\n");
         o.push_str("#show heading: set text(size: 1em, weight: \"regular\")\n");
         o.push_str("#show heading: it => it.body\n");
@@ -264,8 +256,8 @@ impl<'a> Writer<'a> {
             "#show raw: set text(font: {}, size: 1em)",
             fonts_expr(MONO_FONTS.iter().copied().chain([BUNDLED_SERIF]))
         );
-        // Notes de bas de page : trait gris sur un tiers de la largeur, texte
-        // en 9 points, numéro en bleu (comme à l'écran).
+        // Notes de bas de page : filet gris sur un tiers de la largeur, texte
+        // en 9 points, numéro en bleu.
         let _ = writeln!(
             o,
             "#set footnote.entry(separator: pad(bottom: 6pt, line(length: 33%, stroke: 0.75pt + {})), clearance: 10pt, gap: 2pt, indent: 0pt)",
@@ -290,14 +282,14 @@ impl<'a> Writer<'a> {
             "#set footnote(numbering: n => super(typographic: false, size: 0.7em, baseline: -0.4em, str(n)))"
         );
 
-        // Décalage si la première page ne porte pas le numéro 1.
+        // Décalage si la première page n'a pas le numéro 1.
         self.page_shift = match page.first_page_number {
             1 => String::new(),
             n => format!(" + {}", n as i64 - 1).replace("+ -", "- "),
         };
         let shift = &self.page_shift;
 
-        // En-tête et pied de page : centrés dans la marge, en 10 points gris.
+        // En-tête et pied de page : centrés dans la marge, 10 points, gris.
         let lines = |text: &str, number: bool| -> Option<String> {
             let mut items: Vec<String> = Vec::new();
             if !text.is_empty() {
@@ -341,8 +333,8 @@ impl<'a> Writer<'a> {
         );
     }
 
-    /// Titre d'un onglet (export de tous les onglets) : comme un titre de
-    /// niveau 1 (onglet), 2 (sous-onglet) ou 3, en gras.
+    /// Titre d'un onglet (export de tous les onglets) : titre gras de niveau 1
+    /// à 3 selon la profondeur.
     fn tab_title(&mut self, depth: u8, title: &str, label: Option<String>) {
         let level = depth + 1;
         let style = self.styles.heading(level).clone();
@@ -426,7 +418,7 @@ impl<'a> Writer<'a> {
                         Inline::Footnote { .. } => {}
                     }
                 }
-                // Police et taille du style « Code » (à chasse fixe).
+                // Police à chasse fixe et taille du style « Code ».
                 let code = &self.styles.code;
                 let fonts = fonts_expr(
                     code.font_family
@@ -458,15 +450,15 @@ impl<'a> Writer<'a> {
             Block::PageBreak => self.out.push_str("#pagebreak(weak: true)\n"),
             Block::Table { content } => self.table(content, ctx),
             Block::TableRow { .. } | Block::TableCell { .. } | Block::TableHeader { .. } => {
-                // Hors d'un tableau (ne devrait pas arriver) : le contenu seul.
+                // Hors d'un tableau (cas anormal) : contenu seul.
                 if let Some(children) = children(block) {
                     for b in children {
                         self.block(b, ctx);
                     }
                 }
             }
-            // Tableau de post-it : une grille de cases de couleur, toutes de
-            // la même taille (trois par ligne).
+            // Tableau de post-it : grille de trois colonnes, cases de taille
+            // identique.
             Block::PostitBoard { content } => {
                 let notes: Vec<String> = content
                     .iter()
@@ -488,7 +480,8 @@ impl<'a> Writer<'a> {
                 }
             }
             Block::Postit { .. } => {
-                // Hors d'un tableau (ne devrait pas arriver) : un tableau d'un seul.
+                // Post-it hors d'un tableau (cas anormal) : tableau à un
+                // élément.
                 self.block(
                     &Block::PostitBoard {
                         content: vec![block.clone()],
@@ -504,8 +497,8 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Un paragraphe ou un titre. `explicit` : le style donne sa couleur
-    /// (noir par défaut), sinon la couleur est héritée (texte normal).
+    /// Paragraphe ou titre. `explicit` : la couleur vient du style (noir par
+    /// défaut), sinon elle est héritée.
     #[allow(clippy::too_many_arguments)]
     fn paragraph(
         &mut self,
@@ -532,7 +525,7 @@ impl<'a> Writer<'a> {
             .clone()
             .or_else(|| style.text_align.clone())
             .unwrap_or_else(|| "left".into());
-        // Retraits (en cm), comme la règle CSS de stylesheet.ts.
+        // Retraits en cm, selon la même règle que stylesheet.ts.
         let mut left = match attrs.indent {
             Some(n) if n > 0 => n as f64 * INDENT_STEP_CM,
             _ => style.indent_left.unwrap_or(0.0),
@@ -541,7 +534,7 @@ impl<'a> Writer<'a> {
         let mut first = style.first_line_indent.unwrap_or(0.0);
         let mut hanging = 0.0;
         if first < 0.0 {
-            // Retrait suspendu : la première ligne déborde à gauche.
+            // Retrait suspendu : la première ligne dépasse à gauche.
             hanging = -first;
             if attrs.indent.unwrap_or(0) == 0 && style.indent_left.is_none() {
                 // padding-left = retrait : la première ligne reste à 0.
@@ -558,7 +551,7 @@ impl<'a> Writer<'a> {
             })
             .sum();
         let breakable = chars > UNBREAKABLE_MAX_CHARS;
-        // Un titre reste sur la même page que le paragraphe qui le suit.
+        // Un titre reste sur la page du paragraphe suivant.
         let sticky = heading.is_some();
         let _ = write!(
             self.out,
@@ -578,8 +571,8 @@ impl<'a> Writer<'a> {
             style.color.clone().unwrap_or_else(|| ctx.fill.clone())
         };
         let base = CharProps::from_style(self.styles, style, Some(&fill), false);
-        // Pour un titre, la mise en forme va dans le titre lui-même, sinon
-        // Typst y ajouterait la sienne (gras, plus grand).
+        // Mise en forme placée dans le titre, sinon celle de Typst s'y
+        // ajouterait.
         if let Some(level) = heading {
             let _ = write!(
                 self.out,
@@ -601,14 +594,14 @@ impl<'a> Writer<'a> {
         self.out.push_str("]\n");
     }
 
-    /// Le texte d'un paragraphe : chaque morceau avec sa mise en forme.
+    /// Texte d'un paragraphe, avec la mise en forme de chaque fragment.
     fn inlines(&mut self, content: &[Inline], transform: Option<&str>) {
         let mut word_start = true;
         let empty = content
             .iter()
             .all(|i| matches!(i, Inline::Text { text, .. } if text.is_empty()));
         if empty {
-            // Un paragraphe vide garde la hauteur d'une ligne, comme à l'écran.
+            // Un paragraphe vide conserve la hauteur d'une ligne.
             self.out.push_str("#\"\\u{200B}\"");
             return;
         }
@@ -642,8 +635,8 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Où mène un lien, en Typst : une adresse, ou l'étiquette du titre visé
-    /// par un lien `#…` (aucun lien si ce titre n'existe pas).
+    /// Cible Typst d'un lien : adresse, ou étiquette du titre visé par `#…`
+    /// (`None` si ce titre n'existe pas).
     fn link_target(&self, href: &str) -> Option<String> {
         if !href.starts_with('#') {
             return Some(string(href));
@@ -672,7 +665,7 @@ impl<'a> Writer<'a> {
         for (i, item) in items.iter().enumerate() {
             let marker = match start {
                 Some(s) => format!("#\"{}.\"#h(0.3em)", s as usize + i),
-                // Les puces des navigateurs sont un peu plus loin du texte.
+                // Position des puces, comme dans les navigateurs.
                 None => match ctx.list_depth {
                     0 => "#\"•\"#h(0.6em)".into(),
                     1 => "#\"◦\"#h(0.6em)".into(),
@@ -680,7 +673,7 @@ impl<'a> Writer<'a> {
                 },
             };
             // Espace sous l'élément : celui de son dernier paragraphe (en CSS,
-            // la marge du paragraphe « sort » de l'élément de liste).
+            // la marge du paragraphe sort de l'élément de liste).
             let below = match children(item).and_then(|c| c.last()) {
                 Some(Block::Paragraph { .. }) if !ctx.in_cell => self.styles.normal.space_after,
                 _ => 0.0,
@@ -701,8 +694,7 @@ impl<'a> Writer<'a> {
         self.out.push_str("]\n");
     }
 
-    /// Liste de cases à cocher : une case, puis le texte (barré et gris
-    /// une fois coché).
+    /// Liste de tâches : case, puis texte (barré et gris si cochée).
     fn task_list(&mut self, items: &[Block], ctx: &Ctx) {
         let spacing = if ctx.list_depth == 0 && !ctx.in_cell {
             "1em"
@@ -776,7 +768,8 @@ impl<'a> Writer<'a> {
             }
         };
         let Some(first) = rows.first() else { return };
-        // Largeur des colonnes : celle réglée à la souris, sinon le reste.
+        // Largeur des colonnes : valeur définie par l'utilisateur, sinon espace
+        // restant.
         let mut widths: Vec<Option<u32>> = Vec::new();
         for (_, attrs, _) in cells_of(first) {
             for i in 0..attrs.colspan.max(1) as usize {
@@ -810,8 +803,8 @@ impl<'a> Writer<'a> {
             list_depth: 0,
             ..ctx.clone()
         };
-        // Première ligne faite de cases d'en-tête : `table.header`, que Typst
-        // répète en haut de chaque page où le tableau continue.
+        // Première ligne composée de cellules d'en-tête : `table.header`,
+        // répété par Typst en haut de chaque page.
         let first_cells = cells_of(first);
         let header_row = !first_cells.is_empty() && first_cells.iter().all(|(h, _, _)| *h);
         for (i, row) in rows.iter().enumerate() {
@@ -843,7 +836,7 @@ impl<'a> Writer<'a> {
         self.out.push_str(")]\n");
     }
 
-    /// Image : dans le texte, en base64 (`data:image/png;base64,…`).
+    /// Image incluse dans le document (`data:image/png;base64,…`).
     fn image(&mut self, src: &str, width: Option<f64>) {
         let Some((mime, data)) = tm_model::images::decode_data_url(src) else {
             return;
@@ -857,12 +850,12 @@ impl<'a> Writer<'a> {
         };
         let path = format!("images/{}.{ext}", self.files.len() + 1);
         self.files.push((path.clone(), data));
-        // Largeur en pixels (comme à l'écran), jamais plus large que la page.
+        // Largeur en pixels, limitée à celle de la page.
         let natural = match width {
             Some(px) if px > 0.0 => format!("{}pt", num(px * PT_PER_PX)),
             _ => format!("measure(image({})).width * {PT_PER_PX}", string(&path)),
         };
-        // Plus haute qu'une page : réduite pour y tenir (sans la déformer).
+        // Plus haute qu'une page : réduite proportionnellement.
         let max_h = if self.body_height_pt.is_finite() {
             format!("{}pt", num(self.body_height_pt * 0.98))
         } else {
@@ -875,8 +868,8 @@ impl<'a> Writer<'a> {
         );
     }
 
-    /// Table des matières : les titres « Titre 1 » à « Titre 3 » de
-    /// l'onglet, avec leur numéro de page et un lien vers eux.
+    /// Table des matières : titres « Titre 1 » à « Titre 3 » de l'onglet, avec
+    /// numéro de page et lien.
     fn table_of_contents(&mut self) {
         let _ = writeln!(
             self.out,
@@ -917,8 +910,7 @@ impl<'a> Writer<'a> {
     }
 }
 
-/// Mise en forme de caractères : celle d'un style, puis celle des marques
-/// d'un morceau de texte (gras, lien, couleur…).
+/// Mise en forme de caractères : style, puis marques du fragment.
 #[derive(Default, Clone)]
 struct CharProps {
     fonts: Option<String>,
@@ -940,7 +932,7 @@ struct CharProps {
 }
 
 impl CharProps {
-    /// `fill` : la couleur à donner au texte (None : héritée).
+    /// `fill` : couleur du texte (None : héritée).
     fn from_style(
         sheet: &StyleSheet,
         s: &ParagraphStyle,
@@ -948,7 +940,7 @@ impl CharProps {
         character: bool,
     ) -> Self {
         let mut p = CharProps::default();
-        // Un style de caractère sans police garde celle du paragraphe.
+        // Un style de caractère sans police conserve celle du paragraphe.
         if !(character && s.font_family.is_none()) {
             p.fonts = Some(font_list(sheet.font_of(s)));
         }
@@ -979,7 +971,7 @@ impl CharProps {
         p
     }
 
-    /// Le style de caractère `other` par-dessus celui-ci.
+    /// Applique le style de caractère `other` par-dessus celui-ci.
     fn merge(&mut self, other: CharProps) {
         macro_rules! take {
             ($($f:ident),*) => { $( if other.$f.is_some() { self.$f = other.$f; } )* };
@@ -991,8 +983,8 @@ impl CharProps {
         self.smallcaps |= other.smallcaps;
     }
 
-    /// Dans l'ordre où l'éditeur imbrique les marques : la plus intérieure
-    /// l'emporte (une suggestion garde sa couleur dans un lien coloré).
+    /// Marques dans leur ordre d'imbrication : la plus intérieure l'emporte
+    /// (une suggestion garde sa couleur dans un lien).
     fn from_marks(sheet: &StyleSheet, marks: &[Mark]) -> Self {
         let mut p = CharProps::default();
         let mut font_weight: Option<u16> = None;
@@ -1092,8 +1084,8 @@ impl CharProps {
         }
         p.fill = style_fill.or(link_fill);
         if let Some(cs) = char_style {
-            // Graisse et style du style de caractère : seulement s'ils
-            // changent quelque chose.
+            // Graisse et italique du style de caractère, seulement s'ils
+            // diffèrent.
             let mut cs = cs;
             if cs.weight == Some(400) && p.weight.is_some() {
                 cs.weight = None;
@@ -1142,15 +1134,15 @@ impl CharProps {
         args.join(", ")
     }
 
-    /// Fonctions qui entourent le texte (soulignement, surlignage…) : nom
-    /// et arguments.
+    /// Fonctions englobant le texte (soulignement, surlignage…) : nom et
+    /// arguments.
     fn wrappers(&self) -> Vec<(&'static str, String)> {
         let mut w = Vec::new();
         if let Some(target) = &self.link {
             w.push(("link", target.clone()));
         }
         if let Some(bg) = self.chip.as_deref().and_then(css_color) {
-            // Étiquette : fond arrondi, comme à l'écran.
+            // Étiquette : fond arrondi.
             w.push((
                 "box",
                 format!("fill: {bg}, inset: (x: 0.3em), outset: (y: 0.2em), radius: 0.25em"),
@@ -1190,7 +1182,7 @@ impl CharProps {
         w
     }
 
-    /// `inner` (déjà en Typst) avec cette mise en forme.
+    /// Applique cette mise en forme à `inner` (source Typst).
     fn wrap(&self, inner: &str) -> String {
         let args = self.text_args();
         let mut out = if args.is_empty() {
@@ -1205,8 +1197,8 @@ impl CharProps {
     }
 }
 
-/// Un style de paragraphe créé par l'utilisateur : sans police, il prend
-/// celle du texte normal (comme `fontOf` dans stylesheet.ts).
+/// Style de paragraphe créé par l'utilisateur ; sans police, celle du texte
+/// normal (comme `fontOf` dans stylesheet.ts).
 fn resolved_custom(sheet: &StyleSheet, style: &ParagraphStyle) -> ParagraphStyle {
     let mut s = style.clone();
     if s.font_family.is_none() {
@@ -1215,8 +1207,8 @@ fn resolved_custom(sheet: &StyleSheet, style: &ParagraphStyle) -> ParagraphStyle
     s
 }
 
-/// Couleurs d'une suggestion : vert (ajout) ou rouge (suppression) au
-/// niveau 1, puis une couleur par niveau de révision (styles.css).
+/// Couleurs d'une suggestion : vert (ajout) ou rouge (suppression) au niveau 1,
+/// puis une couleur par niveau (styles.css).
 fn revision_colors(level: Option<u8>, insertion: bool) -> (String, String) {
     let rev = match level {
         Some(2) => Some("#1a56c4"),
@@ -1233,7 +1225,7 @@ fn revision_colors(level: Option<u8>, insertion: bool) -> (String, String) {
     }
 }
 
-/// Majuscules, minuscules ou « Première Lettre » (text-transform).
+/// Casse du texte (équivalent de text-transform).
 fn apply_transform(text: &str, transform: Option<&str>, word_start: &mut bool) -> String {
     let out: String = match transform {
         Some("uppercase") => text.to_uppercase(),
@@ -1259,7 +1251,7 @@ fn apply_transform(text: &str, transform: Option<&str>, word_start: &mut bool) -
     out
 }
 
-/// `"Lexend", Times` → `Lexend` (la première police d'une liste CSS).
+/// Première police d'une liste CSS : `"Lexend", Times` → `Lexend`.
 fn first_css_family(css: &str) -> &str {
     css.split(',')
         .next()
@@ -1268,7 +1260,7 @@ fn first_css_family(css: &str) -> &str {
         .trim_matches(['"', '\''])
 }
 
-/// La police demandée, puis Lexend (fournie), puis Libertinus (fournie).
+/// Police demandée, puis Lexend et Libertinus Serif (fournies).
 fn font_list(family: Option<&str>) -> String {
     let mut list: Vec<&str> = Vec::new();
     if let Some(f) = family.map(str::trim).filter(|f| !f.is_empty()) {
@@ -1345,7 +1337,7 @@ fn color(css: &str) -> String {
     css_color(css).unwrap_or_else(|| "black".into())
 }
 
-/// Texte entre guillemets, pour Typst.
+/// Chaîne Typst entre guillemets.
 fn string(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
@@ -1362,7 +1354,7 @@ fn string(s: &str) -> String {
     out
 }
 
-/// Comme [`string`], en gardant les retours à la ligne (code).
+/// Comme [`string`], avec conservation des retours à la ligne (code).
 fn string_keep_lines(s: &str) -> String {
     let lines: Vec<String> = s
         .split('\n')
@@ -1374,7 +1366,7 @@ fn string_keep_lines(s: &str) -> String {
     format!("\"{}\"", lines.join("\\n"))
 }
 
-/// Une ligne d'en-tête : vide, elle garde sa hauteur.
+/// Une ligne d'en-tête vide conserve sa hauteur.
 fn text_or_space(line: &str) -> String {
     if line.trim().is_empty() {
         "#\"\\u{200B}\"".into()
@@ -1383,7 +1375,7 @@ fn text_or_space(line: &str) -> String {
     }
 }
 
-/// Nombre court pour Typst (`12`, `1.5`, `0.35`).
+/// Formate un nombre pour Typst (`12`, `1.5`, `0.35`).
 fn num(v: f64) -> String {
     if !v.is_finite() {
         return "0".into();

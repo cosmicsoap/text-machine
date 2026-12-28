@@ -1,11 +1,8 @@
-// Test du mode page : aucune ligne de texte ne doit se trouver à cheval sur
-// deux pages (ni dans la marge du bas, ni dans l'espace gris entre deux
-// feuilles), même après avoir fait défiler loin dans le document et tapé du
-// texte (le bug de décembre 2026 sous Windows). Pendant la frappe, les pages
-// sont refaites en deux temps (l'écran tout de suite, le reste à la pause) :
-// le résultat doit être le même qu'un calcul complet.
+// Test du mode page : aucune ligne à cheval sur deux pages, même après
+// défilement et frappe (régression de décembre 2026 sous Windows). Le recalcul
+// partiel pendant la frappe doit donner le même résultat qu'un calcul complet.
 //
-// Lancer : npm run test:pages (dans le dossier app).
+// npm run test:pages (dossier app)
 
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -17,8 +14,8 @@ await server.listen();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 let failures = 0;
 
-// Lignes de texte qui sortent de la zone d'écriture de leur feuille
-// (exécuté dans la page).
+// Lignes de texte hors de la zone d'écriture de leur feuille (exécuté dans la
+// page).
 function checkPage() {
   const margin = (25.4 * 96) / 25.4; // marges par défaut : 25,4 mm
   const sheets = [...document.querySelectorAll("#sheets .sheet")].map((s) => s.getBoundingClientRect());
@@ -52,8 +49,8 @@ try {
   for (const ratio of [0, 0.3, 0.6, 0.95]) {
     await desk.evaluate((d, y) => (d.scrollTop = y), Math.round(total * ratio));
     await page.waitForTimeout(200);
-    // Taper puis effacer une lettre, au milieu de l'écran : les pages sont
-    // recalculées alors qu'on a défilé.
+    // Frappe puis effacement d'une lettre après défilement, pour déclencher un
+    // recalcul.
     await page.mouse.click(620, 450);
     await page.keyboard.type("x");
     await page.keyboard.press("Backspace");
@@ -71,10 +68,8 @@ try {
     }
   }
 
-  // Pendant la frappe, seules les pages autour du texte modifié et celles à
-  // l'écran sont refaites tout de suite ; le reste attend une pause. Juste
-  // après la frappe, ce qui est à l'écran doit déjà être juste, et après la
-  // pause, les pages doivent être exactement celles d'un calcul complet.
+  // Juste après la frappe, les pages visibles doivent être exactes ; après la
+  // pause, toutes doivent correspondre à un calcul complet.
   const spacers = () =>
     page.evaluate(() => {
       const root = document.querySelector(".ProseMirror");
@@ -104,8 +99,8 @@ try {
       }
       return bad;
     });
-  // Après une pause dans la frappe : mêmes coupures qu'un calcul complet
-  // (lancé ici comme après un changement de zoom), et rien à cheval.
+  // Après la pause : mêmes coupures qu'un calcul complet (déclenché comme par
+  // un changement de zoom), et aucune ligne à cheval.
   async function compareWithFull(when) {
     await page.waitForTimeout(1200);
     const deferred = await spacers();
@@ -113,9 +108,8 @@ try {
     await page.evaluate(() => document.querySelector("#zoom").dispatchEvent(new Event("change")));
     await page.waitForTimeout(800);
     const full = await spacers();
-    // Même endroit, même sorte, et même hauteur à moins d'un pixel près
-    // (les mesures du texte varient de quelques dixièmes de pixel selon sa
-    // position exacte à l'écran).
+    // Même position, même type, même hauteur à moins d'un pixel près (les
+    // mesures varient de quelques dixièmes selon la position à l'écran).
     const differs = (a, b) => {
       const [pa, ta, ha] = a.split(":");
       const [pb, tb, hb] = b.split(":");
@@ -137,7 +131,7 @@ try {
   await desk.evaluate((d, y) => (d.scrollTop = y), Math.round(total * 0.3));
   await page.waitForTimeout(300);
   await page.mouse.click(620, 400);
-  // Une lettre : seules quelques pages sont remesurées, pas tout le document.
+  // Une lettre : seules quelques pages sont mesurées.
   const letter = await page.evaluate(async () => {
     let n = 0;
     const original = Element.prototype.getBoundingClientRect;
@@ -158,7 +152,7 @@ try {
     console.log(`OK : une lettre tapée ne remesure que ${letter} éléments (sur ${blockCount} blocs).`);
   }
   await compareWithFull("après une lettre");
-  // Un long passage (plusieurs lignes) : tout le bas du document bouge.
+  // Passage de plusieurs lignes : toute la suite du document est décalée.
   await page.keyboard.type(" Une phrase ajoutée pour pousser les lignes suivantes. ".repeat(4), { delay: 0 });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const now = await visible();
@@ -170,8 +164,7 @@ try {
   }
   await compareWithFull("après un long passage");
 
-  // Déplacer seulement le curseur ne doit pas remesurer tout le document
-  // (c'est ce qui rendait les flèches lentes sur un long texte).
+  // Un déplacement du curseur ne déclenche pas de mesure complète.
   await page.mouse.click(620, 450);
   await page.waitForTimeout(500);
   const measures = await page.evaluate(async () => {
@@ -197,8 +190,8 @@ try {
     console.log(`OK : déplacer le curseur ne recalcule pas les pages (${measures} mesures).`);
   }
 
-  // Un long document (plus de 100 pages) : les feuilles et le texte ne
-  // doivent pas se décaler peu à peu (arrondis répétés de page en page).
+  // Document de plus de 100 pages : pas de décalage cumulé entre les feuilles
+  // et le texte.
   const long = await browser.newPage({ viewport: { width: 1100, height: 830 } });
   await long.addInitScript("window.__TM_JOURS = 200");
   await long.addInitScript({ path: `${here}tauri-mock.js` });

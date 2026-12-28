@@ -1,9 +1,9 @@
 //! Lecture des fichiers Word (`.docx`).
 //!
-//! `docx-rs` lit le fichier ; on parcourt ensuite sa représentation JSON
-//! (plus stable que ses structures internes) pour reconstruire le modèle.
-//! Ce qui n'a pas d'équivalent dans Text Machine (zones de texte, notes,
-//! commentaires…) est ignoré, mais leur texte est gardé quand c'est possible.
+//! Le fichier est lu par `docx-rs`, puis le modèle est reconstruit à partir de
+//! sa représentation JSON, plus stable que ses structures internes. Les
+//! éléments sans équivalent (zones de texte…) sont ignorés, leur texte étant
+//! conservé si possible.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -22,19 +22,19 @@ use crate::DocxError;
 const TWIPS_PER_MM: f64 = 1440.0 / 25.4;
 const EMU_PER_PX: f64 = 9525.0;
 
-/// Ce qu'on lit dans un fichier Word.
+/// Résultat de la lecture : document, mise en page, styles.
 pub type Imported = (Document, PageSetup, StyleSheet);
 
-/// Lit un fichier `.docx` : le document (avec ses titres d'onglet), sa mise
-/// en page et ses styles de paragraphe.
+/// Lit un fichier `.docx` : document (avec ses titres d'onglet), mise en page
+/// et styles de paragraphe.
 pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
-    // Un fichier abîmé peut faire tourner `docx-rs` sans fin : on vérifie
-    // d'abord que chaque partie XML du fichier se lit.
+    // Validation préalable du XML : `docx-rs` peut boucler sans fin sur un
+    // fichier abîmé.
     verifier(bytes)?;
     let (mut bytes, notes) =
         crate::notes::extract_notes(bytes).unwrap_or_else(|_| (bytes.to_vec(), HashMap::new()));
-    // Lignes d'en-tête des tableaux et commentaires sans plage : lus dans le
-    // texte du fichier (voir prepare.rs).
+    // Lignes d'en-tête et commentaires sans plage, lus directement dans le XML
+    // (voir prepare.rs).
     let mut header_rows = Vec::new();
     if let Ok(mut parts) = crate::notes::read_parts(&bytes) {
         if let Some((_, xml)) = parts.iter_mut().find(|(n, _)| n == "word/document.xml") {
@@ -46,8 +46,8 @@ pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
             }
         }
     }
-    // `docx-rs` s'arrête net (panique) sur certains fichiers abîmés : on
-    // rattrape l'arrêt et on le rend comme une erreur ordinaire.
+    // `docx-rs` panique sur certains fichiers abîmés : la panique est convertie
+    // en erreur.
     let docx = std::panic::catch_unwind(|| docx_rs::read_docx(&bytes))
         .map_err(|_| DocxError::Abime("contenu inattendu".into()))?
         .map_err(|e| DocxError::Docx(e.to_string()))?;
@@ -63,14 +63,14 @@ pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
     reader.blocks(&json["document"]["children"], &mut out);
     let content = tm_model::postits::group_postits(group_lists(out));
     let mut styles = read_styles(&json["styles"], &reader.headings, &reader.theme);
-    // Styles de paragraphe du fichier (ni titres, ni texte normal…) utilisés
-    // dans le texte : ils deviennent des styles personnalisés.
+    // Styles de paragraphe utilisés, hors titres et texte normal : importés
+    // comme styles personnalisés.
     for style in json["styles"]["styles"].as_array().into_iter().flatten() {
         let id = style["styleId"].as_str().unwrap_or_default();
         if !reader.used_styles.borrow().contains(id) {
             continue;
         }
-        // Il part du texte normal du fichier (sur lequel il est presque toujours basé).
+        // Basé sur le texte normal du fichier, parent habituel de ces styles.
         let mut st = styles.normal.clone();
         apply_word_style(&reader.theme, &mut st, &style["runProperty"], &style["paragraphProperty"]);
         styles.custom.push(CustomStyle {
@@ -83,9 +83,9 @@ pub fn import(bytes: &[u8]) -> Result<Imported, DocxError> {
     Ok((Document::new(content), page, styles))
 }
 
-/// Polices du thème Word : Word écrit souvent « police du thème » au lieu
-/// d'un nom (`asciiTheme="minorHAnsi"`), le vrai nom étant dans le thème
-/// (Calibri, Aptos…). Sans ça, le texte prenait la police par défaut.
+/// Polices du thème Word. Un style peut désigner une police du thème
+/// (`asciiTheme="minorHAnsi"`) au lieu d'un nom ; le nom réel (Calibri, Aptos…)
+/// est alors dans le thème.
 #[derive(Default)]
 struct ThemeFonts {
     /// Police des titres (« major »).
@@ -110,7 +110,7 @@ impl ThemeFonts {
         }
     }
 
-    /// La police d'un `w:rFonts` lu par docx-rs : son nom, ou celle du thème.
+    /// Police d'un `w:rFonts` lu par docx-rs : son nom, ou celle du thème.
     fn font(&self, fonts: &Value) -> Option<String> {
         let named = fonts["ascii"].as_str().or(fonts["hiAnsi"].as_str());
         if let Some(name) = named.map(str::trim).filter(|f| !f.is_empty()) {
@@ -129,11 +129,10 @@ impl ThemeFonts {
     }
 }
 
-/// Les styles « Normal », « Title » et « heading 1 à 3 » du fichier,
-/// convertis en feuille de styles. Ce que le fichier ne précise pas garde
-/// la valeur par défaut de Text Machine, sauf la police du texte normal :
-/// sans police dans le fichier, elle reste vide, et l'éditeur met celle des
-/// styles par défaut choisis par l'utilisateur.
+/// Convertit les styles « Normal », « Title » et « heading 1 à 3 » en feuille
+/// de styles. Une valeur absente prend celle par défaut, sauf la police du
+/// texte normal, laissée vide pour que l'éditeur applique celle de
+/// l'utilisateur.
 fn read_styles(styles: &Value, headings: &HashMap<String, u8>, theme: &ThemeFonts) -> StyleSheet {
     let mut sheet = StyleSheet::default();
     sheet.normal.font_family = None;
@@ -172,7 +171,7 @@ fn read_styles(styles: &Value, headings: &HashMap<String, u8>, theme: &ThemeFont
         } else if id == "TMCode" {
             apply_word_style(theme, &mut sheet.code, run, para);
         } else if let Some(&level) = headings.get(id) {
-            // Plusieurs styles peuvent donner le même niveau : le premier gagne.
+            // Si plusieurs styles donnent le même niveau, le premier l'emporte.
             if !std::mem::replace(&mut seen[level as usize], true) {
                 apply_word_style(theme, sheet.heading_mut(level), run, para);
             }
@@ -181,7 +180,7 @@ fn read_styles(styles: &Value, headings: &HashMap<String, u8>, theme: &ThemeFont
     sheet
 }
 
-/// « Lexend Light » → (« Lexend », 300) : Word nomme ainsi les graisses.
+/// Sépare la famille et la graisse : « Lexend Light » → (« Lexend », 300).
 pub(crate) fn split_weight(font: &str) -> (String, Option<u16>) {
     for (weight, suffix) in crate::WEIGHT_NAMES {
         if let Some(family) = font.strip_suffix(suffix).and_then(|f| f.strip_suffix(' ')) {
@@ -195,8 +194,7 @@ pub(crate) fn split_weight(font: &str) -> (String, Option<u16>) {
 
 fn apply_word_style(theme: &ThemeFonts, style: &mut ParagraphStyle, run: &Value, para: &Value) {
     if let Some(font) = theme.font(&run["fonts"]) {
-        // La graisse est dans le nom (« Lexend Light »). Une autre police
-        // sans graisse dans son nom : graisse normale.
+        // Graisse indiquée dans le nom de la police ; sinon, graisse normale.
         let (family, weight) = split_weight(&font);
         if weight.is_some() || style.font_family.as_deref() != Some(family.as_str()) {
             style.font_weight = weight;
@@ -275,7 +273,7 @@ fn apply_word_style(theme: &ThemeFonts, style: &mut ParagraphStyle, run: &Value,
     }
 }
 
-/// Identifiant Text Machine d'un style venu d'un autre logiciel.
+/// Identifiant interne d'un style issu d'un autre logiciel.
 fn foreign_style_id(word_id: &str) -> String {
     let clean: String = word_id
         .chars()
@@ -284,16 +282,16 @@ fn foreign_style_id(word_id: &str) -> String {
     format!("w-{clean}")
 }
 
-/// Ce que devient un style de paragraphe d'un autre logiciel (Word,
-/// LibreOffice, Google Docs) d'après son nom.
+/// Correspondance d'un style de paragraphe d'un autre logiciel (Word,
+/// LibreOffice, Google Docs), d'après son nom.
 enum ForeignStyle {
-    /// Texte normal (pas de style à part).
+    /// Texte normal, sans style particulier.
     Normal,
-    /// Citation : un bloc de citation.
+    /// Bloc de citation.
     Quote,
-    /// Un style déjà dans Text Machine (« sous-titre », « legende »).
+    /// Style fourni par Text Machine (« sous-titre », « legende »).
     Builtin(&'static str),
-    /// Un style à lui : style personnalisé.
+    /// Style personnalisé.
     Custom,
 }
 
@@ -318,9 +316,8 @@ fn foreign_style(name: &str) -> ForeignStyle {
     }
 }
 
-/// Lit un fichier `.docx` sur le disque.
-/// Le fichier est-il un vrai .docx, aux parties XML bien formées ?
-/// (`docx-rs` peut boucler sans fin sur un XML coupé en plein milieu.)
+/// Vérifie que le fichier est un .docx dont les parties XML sont bien formées :
+/// `docx-rs` peut boucler sans fin sur un XML tronqué.
 pub(crate) fn verifier(bytes: &[u8]) -> Result<(), DocxError> {
     let parts = crate::notes::read_parts(bytes)
         .map_err(|_| DocxError::Abime("ce n'est pas un fichier Word lisible".into()))?;
@@ -331,7 +328,7 @@ pub(crate) fn verifier(bytes: &[u8]) -> Result<(), DocxError> {
         if !(name.ends_with(".xml") || name.ends_with(".rels")) {
             continue;
         }
-        // UTF-16 (rare, avec sa marque au début) : on laisse `docx-rs` décider.
+        // UTF-16 avec BOM (rare) : laissé à `docx-rs`.
         if data.starts_with(&[0xFF, 0xFE]) || data.starts_with(&[0xFE, 0xFF]) {
             continue;
         }
@@ -364,25 +361,25 @@ struct Reader {
     /// Texte des notes de bas de page, par identifiant Word.
     notes: HashMap<String, String>,
     note_count: Cell<usize>,
-    /// Discussions du fichier (commentaire et réponses), par numéro Word
-    /// du premier commentaire ; une réponse renvoie à son commentaire.
+    /// Discussions, par identifiant Word du premier commentaire ; une réponse
+    /// renvoie à son parent.
     comments: HashMap<u64, CommentAttrs>,
     reply_of: HashMap<u64, u64>,
-    /// Discussions dont la plage est ouverte à l'endroit lu.
+    /// Discussions dont la plage est ouverte à la position courante.
     open_comments: RefCell<Vec<CommentAttrs>>,
-    /// Lignes d'en-tête de chaque tableau (voir prepare.rs), et numéro du
-    /// prochain tableau lu.
+    /// Lignes d'en-tête de chaque tableau (voir prepare.rs), et rang du
+    /// prochain tableau.
     header_rows: crate::prepare::HeaderRows,
     tables_read: Cell<usize>,
     /// Largeur du texte entre les marges, en pixels.
     content_width_px: f64,
     /// Style Word → nom, pour les paragraphes.
     style_names: HashMap<String, String>,
-    /// Styles d'autres logiciels utilisés : ils deviennent des styles personnalisés.
+    /// Styles d'autres logiciels utilisés, importés comme styles personnalisés.
     used_styles: RefCell<std::collections::BTreeSet<String>>,
 }
 
-/// Un bloc lu, avant de regrouper les éléments de liste.
+/// Bloc lu, avant regroupement des éléments de liste.
 enum Item {
     Block(Block),
     ListPara {
@@ -438,7 +435,8 @@ impl Reader {
                 .flatten()
                 .map(|l| l["format"].as_str().unwrap_or("bullet").to_string())
                 .collect();
-            // En cas de doublon, la dernière définition gagne (comme Word).
+            // En cas de doublon, la dernière définition l'emporte (comme dans
+            // Word).
             abstracts.insert(a["id"].as_u64().unwrap_or(0), formats);
         }
         let mut numberings = HashMap::new();
@@ -487,8 +485,8 @@ impl Reader {
         .with_comments(json)
     }
 
-    /// Lit les commentaires Word : chaque commentaire sans parent ouvre une
-    /// discussion, les autres en sont les réponses (dans l'ordre du fichier).
+    /// Lit les commentaires : un commentaire sans parent ouvre une discussion,
+    /// les autres en sont les réponses, dans l'ordre du fichier.
     fn with_comments(mut self, json: &Value) -> Self {
         let mut done: HashMap<String, bool> = HashMap::new();
         for ex in json["commentsExtended"]["children"]
@@ -567,8 +565,8 @@ impl Reader {
         self
     }
 
-    /// Du texte d'un morceau, avec les appels de note (repères posés par
-    /// [`crate::notes::extract_notes`]).
+    /// Ajoute le texte d'un fragment, en convertissant les repères de note
+    /// posés par [`crate::notes::extract_notes`].
     fn text(&self, inlines: &mut Vec<Inline>, text: &str, marks: &[Mark]) {
         use crate::notes::{REF_END, REF_START};
         let mut rest = text;
@@ -603,7 +601,7 @@ impl Reader {
                 Some("structuredDataTag") if is_toc(data) => push_toc(out),
                 Some("paragraph") => self.paragraph(data, out),
                 Some("table") => out.push(Item::Block(self.table(data))),
-                // Blocs « conteneurs » (contrôles de contenu…) : on lit l'intérieur.
+                // Conteneurs (contrôles de contenu…) : lecture du contenu.
                 _ => {
                     if data["children"].is_array() {
                         self.blocks(&data["children"], out);
@@ -642,7 +640,7 @@ impl Reader {
                 style.indent = Some(steps.min(8) as u8);
             }
         }
-        // Titre d'onglet : seulement son texte.
+        // Titre d'onglet : texte seul.
         if let Some(&level) = prop["style"].as_str().and_then(|s| self.tab_styles.get(s)) {
             let (mut inlines, mut pieces) = (Vec::new(), Vec::new());
             for child in data["children"].as_array().into_iter().flatten() {
@@ -660,7 +658,7 @@ impl Reader {
             }));
             return;
         }
-        // Post-it : son texte et sa couleur (celle du surlignage).
+        // Post-it : texte et couleur (celle du surlignage).
         if prop["style"].as_str() == Some(crate::POSTIT_STYLE) {
             let (mut inlines, mut pieces) = (Vec::new(), Vec::new());
             for child in data["children"].as_array().into_iter().flatten() {
@@ -702,8 +700,8 @@ impl Reader {
                 .and_then(|s| s.strip_prefix(crate::CUSTOM_PARA_PREFIX))
                 .filter(|s| !s.is_empty())
                 .map(str::to_string);
-            // Style d'un autre logiciel : citation, sous-titre, légende, ou
-            // style personnalisé.
+            // Style d'un autre logiciel : citation, style fourni ou style
+            // personnalisé.
             let word_style = prop["style"].as_str().filter(|s| {
                 !s.starts_with(crate::CUSTOM_PARA_PREFIX) && *s != crate::QUOTE_STYLE && *s != crate::CODE_STYLE
             });
@@ -720,8 +718,8 @@ impl Reader {
                 }
             }
         }
-        // Une citation : trait à gauche (ou style de citation), sans
-        // numérotation ni titre.
+        // Citation : trait à gauche ou style de citation, sans numérotation ni
+        // titre.
         let quote = numbering.is_none()
             && heading.is_none()
             && (quote_style
@@ -737,7 +735,7 @@ impl Reader {
             };
         }
 
-        // Le texte, découpé aux images et aux sauts de page (qui sont des blocs).
+        // Texte découpé aux images et aux sauts de page, qui sont des blocs.
         let mut pieces: Vec<Piece> = Vec::new();
         let mut inlines = Vec::new();
         for child in data["children"].as_array().into_iter().flatten() {
@@ -768,7 +766,7 @@ impl Reader {
                         continue;
                     }
                     let mut content = content;
-                    // Une case à cocher exportée par Text Machine : « ☐ » ou « ☑ ».
+                    // Case à cocher exportée par Text Machine : « ☐ » ou « ☑ ».
                     let task = if first_text && heading.is_none() {
                         take_checkbox(&mut content)
                     } else {
@@ -830,8 +828,7 @@ impl Reader {
                         data["anchor"]
                             .as_str()
                             .or(data["link"].as_str())
-                            // Signets cachés de Word (« _Toc… » de la table
-                            // des matières) : pas des liens pour nous.
+                            // Signets internes de Word (« _Toc… »), ignorés.
                             .filter(|a| !a.starts_with('_'))
                             .map(|a| format!("#{a}"))
                     });
@@ -866,7 +863,7 @@ impl Reader {
                         .retain(|c| c.id != thread.id);
                 }
             }
-            // Suivi des modifications : des suggestions dans Text Machine.
+            // Suivi des modifications : importé en suggestions.
             Some(kind @ ("insert" | "delete")) => {
                 let attrs = ChangeAttrs::from_word_author(
                     data["author"].as_str().unwrap_or_default(),
@@ -963,7 +960,7 @@ impl Reader {
         if on("strike") || on("dstrike") {
             marks.push(Mark::Strike);
         }
-        // Texte masqué de Word : une note de travail.
+        // Texte masqué : importé en note de travail.
         if on("vanish") {
             marks.push(Mark::Annotation);
         }
@@ -1043,13 +1040,13 @@ impl Reader {
         let index = self.tables_read.get();
         self.tables_read.set(index + 1);
         let rows_json: Vec<&Value> = data["rows"].as_array().into_iter().flatten().collect();
-        // Lignes « répéter en haut de chaque page » (si le compte des lignes
-        // correspond bien à ce tableau).
+        // Lignes à répéter en haut de page, si le nombre de lignes correspond
+        // au tableau.
         let header_rows = self
             .header_rows
             .get(index)
             .filter(|h| h.len() == rows_json.len());
-        // Largeur des colonnes de la grille (en vingtièmes de point).
+        // Largeur des colonnes de la grille, en vingtièmes de point.
         let grid: Vec<f64> = data["grid"]
             .as_array()
             .into_iter()
@@ -1065,7 +1062,8 @@ impl Reader {
             1.0
         };
 
-        // Position de chaque case dans la grille, pour les fusions verticales.
+        // Position de chaque cellule dans la grille, pour les fusions
+        // verticales.
         struct Pos {
             col: usize,
             merge: Option<String>,
@@ -1102,8 +1100,8 @@ impl Reader {
             let marked_header = header_rows.is_some_and(|h| h[r]);
             for (c, cell) in row["data"]["cells"].as_array().into_iter().flatten().enumerate() {
                 let d = &cell["data"];
-                // Cellules fusionnées verticalement : seule la première est
-                // gardée, elle s'étend sur les lignes suivantes.
+                // Cellules fusionnées verticalement : la première est étendue
+                // sur les lignes suivantes, les autres sont ignorées.
                 if d["property"]["verticalMerge"].as_str() == Some("continue") {
                     continue;
                 }
@@ -1182,7 +1180,7 @@ impl Reader {
 }
 
 /// Texte d'un en-tête ou d'un pied de page lu par docx-rs (`[rid, contenu]`),
-/// une ligne par paragraphe, sans le paragraphe du numéro de page.
+/// une ligne par paragraphe, sans le numéro de page.
 fn header_text(part: &Value) -> String {
     fn texts(v: &Value, out: &mut String) {
         match v {
@@ -1237,7 +1235,8 @@ fn is_toc_style(style: Option<&str>) -> bool {
     })
 }
 
-/// Un contrôle de contenu qui contient un sommaire (champ TOC ou lignes de sommaire).
+/// Détecte un contrôle de contenu contenant un sommaire (champ TOC ou lignes de
+/// sommaire).
 fn is_toc(data: &Value) -> bool {
     let json = data.to_string();
     json.contains("\"TOC ")
@@ -1249,14 +1248,14 @@ fn is_toc(data: &Value) -> bool {
             .any(|c| is_toc_style(c["data"]["property"]["style"].as_str()))
 }
 
-/// Un seul bloc pour toutes les lignes d'un sommaire.
+/// Ajoute un seul bloc pour toutes les lignes d'un sommaire.
 fn push_toc(out: &mut Vec<Item>) {
     if !matches!(out.last(), Some(Item::Block(Block::TableOfContents))) {
         out.push(Item::Block(Block::TableOfContents));
     }
 }
 
-/// Le texte d'un paragraphe de commentaire (sauts de ligne compris).
+/// Texte d'un paragraphe de commentaire, sauts de ligne compris.
 fn plain_text_of(value: &Value) -> String {
     fn walk(v: &Value, out: &mut String) {
         match v {
@@ -1309,7 +1308,7 @@ fn push_text(inlines: &mut Vec<Inline>, text: &str, marks: &[Mark]) {
     });
 }
 
-/// Retire « ☐ » / « ☑ » du début du paragraphe ; renvoie l'état de la case.
+/// Retire « ☐ » ou « ☑ » en début de paragraphe et renvoie l'état de la case.
 fn take_checkbox(content: &mut Vec<Inline>) -> Option<bool> {
     let Some(Inline::Text { text, .. }) = content.first_mut() else {
         return None;
@@ -1331,7 +1330,7 @@ fn take_checkbox(content: &mut Vec<Inline>) -> Option<bool> {
     Some(checked)
 }
 
-/// Le retrait d'une case à cocher vient de la liste, pas du paragraphe.
+/// Retire le retrait d'une case à cocher, qui vient de la liste.
 fn strip_indent(block: Block) -> Block {
     match block {
         Block::Paragraph { mut attrs, content } => {
@@ -1342,7 +1341,7 @@ fn strip_indent(block: Block) -> Block {
     }
 }
 
-/// Le gris des citations vient de la citation, pas du texte : on l'enlève.
+/// Retire la couleur du texte d'une citation, qui vient du bloc.
 fn unquote_color(block: Block) -> Block {
     match block {
         Block::Paragraph { attrs, content } => Block::Paragraph {
@@ -1393,8 +1392,8 @@ fn unbold(block: Block) -> Block {
     }
 }
 
-/// Regroupe les paragraphes numérotés consécutifs en listes (imbriquées
-/// selon leur niveau), et les cases à cocher consécutives en une liste.
+/// Regroupe les paragraphes numérotés consécutifs en listes imbriquées, et les
+/// cases à cocher consécutives en une liste.
 fn group_lists(items: Vec<Item>) -> Vec<Block> {
     let mut out = Vec::new();
     let mut iter = items.into_iter().peekable();
@@ -1428,7 +1427,7 @@ fn group_lists(items: Vec<Item>) -> Vec<Block> {
                 let top = level;
                 let mut run = vec![(level, ordered, para)];
                 // Une sous-liste peut avoir sa propre numérotation : elle reste
-                // dans la liste tant qu'elle est plus indentée.
+                // dans la liste tant que son niveau est supérieur.
                 while let Some(Item::ListPara {
                     num: n, level: l, ..
                 }) = iter.peek()
@@ -1471,7 +1470,7 @@ fn build_list(run: &mut Vec<(usize, bool, Block)>, pos: &mut usize, level: usize
             break;
         }
         if l > level {
-            // Sous-liste : elle va dans l'élément précédent.
+            // Sous-liste : ajoutée à l'élément précédent.
             let sub = build_list(run, pos, l);
             match items.last_mut() {
                 Some(Block::ListItem { content }) => content.push(sub),
@@ -1509,9 +1508,7 @@ fn build_list(run: &mut Vec<(usize, bool, Block)>, pos: &mut usize, level: usize
     }
 }
 
-/// `C0392B` → `#c0392b` ; `auto` → rien.
-/// Lien sur fond coloré (écrit ainsi par Text Machine) : une étiquette.
-/// Le fond devient la couleur de l'étiquette au lieu d'un surlignage.
+/// Convertit un lien sur fond coloré en étiquette : le fond devient sa couleur.
 fn chip_from_shading(inlines: &mut [Inline]) {
     let fill = |marks: &[Mark]| {
         marks.iter().find_map(|m| match m {
@@ -1582,8 +1579,8 @@ fn format_number(v: f64) -> String {
 mod tests {
     use std::io::Write;
 
-    /// Un petit fichier Word comme ceux de Word : la police n'est pas nommée,
-    /// elle renvoie au thème (Aptos pour le texte, Aptos Display pour les titres).
+    /// Fichier Word dont les styles renvoient aux polices du thème (Aptos pour
+    /// le texte, Aptos Display pour les titres).
     fn word_with_theme(normal_font: &str) -> Vec<u8> {
         let files = [
             (
@@ -1632,7 +1629,7 @@ mod tests {
             styles.heading1.font_family.as_deref(),
             Some("Aptos Display")
         );
-        // Le texte ne reçoit pas de police en plus : il suit le style.
+        // Aucune police directe sur le texte : il suit le style.
         assert!(!doc.to_json().unwrap().contains("fontFamily"));
     }
 

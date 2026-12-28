@@ -1,26 +1,18 @@
-//! Export EPUB de Text Machine : un livre numérique, à lire sur liseuse
-//! (Kobo, Kindle via « Envoyer vers Kindle », Apple Livres…).
+//! Export EPUB.
 //!
-//! Un fichier EPUB est un .zip qui contient de petites pages web (XHTML),
-//! une feuille de style, les images, et deux fichiers qui décrivent le
-//! livre : `content.opf` (titre, auteur, liste des fichiers, ordre de
-//! lecture) et la table des matières (`nav.xhtml`, plus `toc.ncx` pour les
-//! anciennes liseuses).
+//! Un EPUB est un zip contenant des pages XHTML, une feuille de style, les
+//! images, `content.opf` (métadonnées, liste des fichiers, ordre de lecture) et
+//! la table des matières (`nav.xhtml`, plus `toc.ncx` pour les anciennes
+//! liseuses).
 //!
-//! Comment le livre est découpé :
-//! - chaque onglet du document commence un nouveau fichier (un chapitre),
-//!   avec son titre en tête (sauf s'il n'y a qu'un onglet) ;
-//! - un « Titre » ou un « Titre 1 » commence aussi un nouveau fichier, de
-//!   même qu'un saut de page ;
-//! - la table des matières de la liseuse liste les onglets et les titres
-//!   (jusqu'à « Titre 2 »).
+//! Découpage :
+//! - un fichier par onglet, avec son titre s'il y a plusieurs onglets ;
+//! - nouveau fichier à chaque « Titre », « Titre 1 » ou saut de page ;
+//! - table des matières : onglets et titres, jusqu'à « Titre 2 ».
 //!
-//! Ce qui change par rapport à l'écran : les suggestions sont montrées
-//! acceptées (texte ajouté gardé, texte supprimé retiré), les commentaires
-//! disparaissent, les notes de bas de page deviennent des notes « pop-up »
-//! (sur les liseuses qui savent le faire), les liens vers d'autres fichiers
-//! de l'ordinateur deviennent du texte simple. Les polices ne sont pas
-//! imposées : la liseuse garde celle choisie par le lecteur.
+//! Différences avec l'éditeur : suggestions acceptées, commentaires retirés,
+//! notes de bas de page en notes « pop-up », liens vers des fichiers locaux
+//! convertis en texte, polices laissées au choix de la liseuse.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -30,10 +22,10 @@ use tm_model::{links, postits, Block, Inline, Mark, StyleSheet, Tab};
 use zip::write::SimpleFileOptions;
 use zip::CompressionMethod;
 
-/// Ce qu'on sait du livre (demandé avant l'export).
+/// Métadonnées du livre.
 pub struct Livre<'a> {
     pub titre: &'a str,
-    /// Auteur ; vide : pas d'auteur.
+    /// Auteur (vide : aucun).
     pub auteur: &'a str,
     /// Code de langue, par exemple `fr`.
     pub langue: &'a str,
@@ -43,11 +35,11 @@ pub struct Livre<'a> {
     pub date: &'a str,
 }
 
-/// Langage de bloc de code des propriétés d'un fichier Markdown (« front
-/// matter ») : elles ne vont pas dans le livre.
+/// Langage des blocs de code contenant le front matter d'un fichier Markdown,
+/// exclus du livre.
 const FRONT_MATTER: &str = "front-matter";
 
-/// Le livre, prêt à écrire dans un fichier .epub.
+/// Contenu du fichier .epub.
 pub fn export(tabs: &[Tab], styles: &StyleSheet, livre: &Livre) -> Result<Vec<u8>, String> {
     let sections = sections(tabs);
     let cibles = cibles(&sections);
@@ -77,7 +69,7 @@ pub fn export(tabs: &[Tab], styles: &StyleSheet, livre: &Livre) -> Result<Vec<u8
     let stocke = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
     let comprime = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
     let erreur = |e: zip::result::ZipError| format!("EPUB : {e}");
-    // Le type du fichier, en premier et non compressé (exigé par la norme).
+    // `mimetype` en premier et non compressé (imposé par la norme).
     zip.start_file("mimetype", stocke).map_err(erreur)?;
     zip.write_all(b"application/epub+zip")
         .map_err(|e| e.to_string())?;
@@ -105,8 +97,7 @@ pub fn export(tabs: &[Tab], styles: &StyleSheet, livre: &Livre) -> Result<Vec<u8
 
 // --- Découpage en fichiers ------------------------------------------------
 
-/// Un fichier du livre : le titre d'onglet qui l'ouvre (niveau, texte),
-/// puis ses blocs.
+/// Fichier du livre : titre d'onglet éventuel (niveau, texte), puis blocs.
 struct Section<'a> {
     onglet: Option<(u8, &'a str)>,
     blocs: Vec<&'a Block>,
@@ -140,7 +131,8 @@ fn sections(tabs: &[Tab]) -> Vec<Section<'_>> {
                 if coupe
                     && (courante.onglet.is_some() || courante.blocs.iter().any(|b| a_du_contenu(b)))
                 {
-                    // Sauf juste après le titre d'onglet : le titre reste avec lui.
+                    // Sauf juste après le titre d'onglet, qui reste avec ce
+                    // titre.
                     let juste_apres_onglet = courante.onglet.is_some()
                         && !courante.blocs.iter().any(|b| a_du_contenu(b));
                     if !juste_apres_onglet {
@@ -156,7 +148,7 @@ fn sections(tabs: &[Tab]) -> Vec<Section<'_>> {
         }
     }
     parcourir(tabs, 1, plusieurs, &mut out);
-    // Les fichiers vides (deux sauts de page de suite…) ne servent à rien.
+    // Retire les fichiers vides (sauts de page consécutifs…).
     out.retain(|s| s.onglet.is_some() || s.blocs.iter().any(|b| a_du_contenu(b)));
     if out.is_empty() {
         out.push(Section {
@@ -167,7 +159,7 @@ fn sections(tabs: &[Tab]) -> Vec<Section<'_>> {
     out
 }
 
-/// Le bloc montre-t-il quelque chose ? (Un paragraphe vide, non.)
+/// Indique si le bloc a un contenu visible.
 fn a_du_contenu(bloc: &Block) -> bool {
     match bloc {
         Block::Paragraph { content, .. } => !content.is_empty(),
@@ -181,8 +173,8 @@ fn nom_de_page(n: usize) -> String {
     format!("texte-{:03}.xhtml", n + 1)
 }
 
-/// Le titre d'un fichier (pour la barre de la liseuse) : l'onglet, sinon le
-/// premier titre, sinon le titre du livre.
+/// Titre d'un fichier : l'onglet, sinon le premier titre, sinon le titre du
+/// livre.
 fn section_titre(section: &Section, livre: &Livre) -> String {
     if let Some((_, titre)) = section.onglet {
         return titre.to_string();
@@ -200,19 +192,19 @@ fn section_titre(section: &Section, livre: &Livre) -> String {
 
 // --- Titres, ancres et liens -------------------------------------------------
 
-/// Un endroit où l'on peut arriver : un titre d'onglet ou de paragraphe.
+/// Cible de lien : titre d'onglet ou de paragraphe.
 struct Cible {
     section: usize,
     id: String,
     titre: String,
     /// Niveau dans la table des matières (1 = premier niveau).
     niveau: u8,
-    /// Faut-il le montrer dans la table des matières ?
+    /// Présence dans la table des matières.
     sommaire: bool,
 }
 
-/// Tous les titres du livre, dans l'ordre (les identifiants `t1`, `t2`… sont
-/// donnés dans le même ordre au moment d'écrire les pages).
+/// Titres du livre, dans l'ordre où leurs identifiants (`t1`, `t2`…) sont
+/// attribués à l'écriture des pages.
 fn cibles(sections: &[Section]) -> Vec<Cible> {
     let mut out = Vec::new();
     let mut niveau_onglet = 0;
@@ -262,8 +254,8 @@ fn visiter_titres<'a>(bloc: &'a Block, f: &mut impl FnMut(u8, &'a [Inline])) {
     }
 }
 
-/// L'adresse d'un lien dans le livre, ou `None` s'il n'y mène nulle part
-/// (fichier de l'ordinateur, titre introuvable) : il devient du texte simple.
+/// Adresse d'un lien dans le livre, ou `None` si sa cible en est absente
+/// (fichier local, titre introuvable) : il devient du texte.
 fn adresse(href: &str, cibles: &[Cible], section: usize) -> Option<String> {
     let bas = href.to_ascii_lowercase();
     if bas.starts_with("http://") || bas.starts_with("https://") || bas.starts_with("mailto:") {
@@ -297,8 +289,8 @@ struct Images {
 }
 
 impl Images {
-    /// L'image d'une adresse `data:` mise dans le livre ; `None` pour une
-    /// image venue d'Internet ou illisible (un livre doit tout contenir).
+    /// Ajoute une image `data:` au livre ; `None` pour une image distante ou
+    /// illisible (un EPUB doit être autonome).
     fn ajouter(&mut self, src: &str) -> Option<String> {
         if let Some(&n) = self.deja.get(src) {
             return Some(self.liste[n].nom.clone());
@@ -329,10 +321,10 @@ struct Page<'a> {
     cibles: &'a [Cible],
     section: usize,
     images: &'a mut Images,
-    /// Notes déjà numérotées dans tout le livre.
+    /// Nombre de notes déjà numérotées dans le livre.
     notes: &'a mut usize,
     corps: String,
-    /// Les notes de bas de page de ce fichier.
+    /// Notes de bas de page du fichier.
     bas: String,
     titres_vus: usize,
 }
@@ -352,7 +344,7 @@ impl Page<'_> {
         }
     }
 
-    /// L'identifiant du prochain titre (même ordre que [`cibles`]).
+    /// Identifiant du prochain titre (même ordre que [`cibles`]).
     fn prochain_id(&mut self) -> String {
         let premier = self
             .cibles
@@ -388,7 +380,7 @@ impl Page<'_> {
                 }
                 self.corps.push('>');
                 if content.is_empty() {
-                    // Un paragraphe vide garde sa place (une ligne blanche).
+                    // Un paragraphe vide est conservé comme une ligne blanche.
                     self.corps.push_str("<br />");
                 } else {
                     self.lignes(content);
@@ -470,7 +462,8 @@ impl Page<'_> {
                 let largeur = attrs
                     .width
                     .filter(|w| *w > 0.0)
-                    // Largeur à l'écran (en pixels, page d'environ 600 px) → part de la page.
+                    // Largeur en pixels (page d'environ 600 px) → pourcentage
+                    // de la page.
                     .map(|w| {
                         format!(
                             " style=\"width: {}%;\"",
@@ -513,7 +506,7 @@ impl Page<'_> {
         self.corps.push('\n');
     }
 
-    /// Le texte d'un paragraphe, avec sa mise en forme.
+    /// Texte d'un paragraphe, avec sa mise en forme.
     fn lignes(&mut self, content: &[Inline]) {
         for inline in content {
             match inline {
@@ -545,7 +538,7 @@ impl Page<'_> {
     }
 
     fn texte(&mut self, text: &str, marks: &[Mark]) {
-        // Suggestion de suppression : le livre montre le texte final.
+        // Suggestion de suppression : exclue du texte final.
         if marks.iter().any(|m| matches!(m, Mark::Deletion { .. })) {
             return;
         }
@@ -620,7 +613,7 @@ impl Page<'_> {
     }
 }
 
-// --- Petits outils ----------------------------------------------------------
+// --- Utilitaires ------------------------------------------------------------
 
 fn echapper(texte: &str) -> String {
     let mut out = String::with_capacity(texte.len());
@@ -663,7 +656,8 @@ fn alignement(valeur: Option<&str>) -> Option<&'static str> {
     }
 }
 
-/// Une couleur `#rrggbb` (ou `#rgb`), seulement : rien d'autre ne va dans le CSS.
+/// Valide une couleur `#rrggbb` ou `#rgb` ; toute autre valeur est exclue du
+/// CSS.
 fn couleur(valeur: Option<&str>) -> Option<String> {
     let v = valeur?.trim();
     let hex = v.strip_prefix('#')?;
@@ -671,7 +665,7 @@ fn couleur(valeur: Option<&str>) -> Option<String> {
         .then(|| v.to_lowercase())
 }
 
-/// Nom de classe CSS d'un style créé par l'utilisateur.
+/// Classe CSS d'un style créé par l'utilisateur.
 fn classe_de_style(id: &str) -> String {
     let propre: String = id
         .chars()
@@ -686,7 +680,7 @@ fn classe_de_style(id: &str) -> String {
     format!("style-{propre}")
 }
 
-/// L'identifiant d'un nouveau livre (`urn:uuid:…`), différent à chaque export.
+/// Identifiant de livre (`urn:uuid:…`), différent à chaque export.
 pub fn identifiant(graine: &str) -> String {
     use std::collections::hash_map::DefaultHasher;
     use std::hash::{Hash, Hasher};
@@ -710,7 +704,7 @@ pub fn identifiant(graine: &str) -> String {
     )
 }
 
-/// La date et l'heure (UTC) au format des livres numériques.
+/// Date et heure UTC, au format EPUB.
 pub fn maintenant() -> String {
     let secondes = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -722,7 +716,7 @@ pub fn maintenant() -> String {
 fn date_iso(secondes: u64) -> String {
     let jours = (secondes / 86_400) as i64;
     let reste = secondes % 86_400;
-    // Jour → date (algorithme de Howard Hinnant).
+    // Jours → date (algorithme de Howard Hinnant).
     let z = jours + 719_468;
     let ere = z.div_euclid(146_097);
     let doe = z - ere * 146_097;
@@ -740,7 +734,7 @@ fn date_iso(secondes: u64) -> String {
     )
 }
 
-// --- Les fichiers qui décrivent le livre ------------------------------------
+// --- Fichiers de description du livre ---------------------------------------
 
 const CONTAINER: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -766,7 +760,7 @@ fn xhtml(livre: &Livre, titre: &str, corps: &str, notes: &str) -> String {
     )
 }
 
-/// Une ligne de la table des matières.
+/// Entrée de la table des matières.
 struct Entree {
     niveau: u8,
     titre: String,
@@ -783,7 +777,7 @@ fn table_des_matieres(cibles: &[Cible], livre: &Livre) -> Vec<Entree> {
             href: format!("{}#{}", nom_de_page(c.section), c.id),
         })
         .collect();
-    // Pas un seul titre : une entrée vers le début du livre.
+    // Aucun titre : une seule entrée, vers le début du livre.
     if entrees.is_empty() {
         entrees.push(Entree {
             niveau: 1,
@@ -791,9 +785,9 @@ fn table_des_matieres(cibles: &[Cible], livre: &Livre) -> Vec<Entree> {
             href: nom_de_page(0),
         });
     }
-    // Profondeur dans la table : le nombre de titres « au-dessus » encore
-    // ouverts, plus un. Ainsi on ne saute jamais un niveau (un « Titre 1 »
-    // sans « Titre » au-dessus reste au premier niveau).
+    // Profondeur : nombre de titres parents encore ouverts, plus un. Aucun
+    // niveau n'est sauté (un « Titre 1 » sans « Titre » parent reste au premier
+    // niveau).
     let mut ouverts: Vec<u8> = Vec::new();
     for e in &mut entrees {
         while ouverts.last().is_some_and(|&n| n >= e.niveau) {
@@ -920,9 +914,9 @@ fn opf(livre: &Livre, pages: usize, images: &Images) -> String {
     )
 }
 
-/// La feuille de style : discrète, pour laisser la liseuse choisir la police
-/// et la taille. On garde des styles ce qui compte pour le lecteur : gras,
-/// italique, couleur, alignement, retraits, espacements.
+/// Feuille de style minimale, qui laisse la police et la taille à la liseuse.
+/// Reprend le gras, l'italique, la couleur, l'alignement, les retraits et les
+/// espacements.
 fn feuille_de_style(styles: &StyleSheet) -> String {
     let mut css = String::from(
         "body { margin: 0 4%; line-height: 1.5; }\n\
@@ -983,7 +977,7 @@ fn feuille_de_style(styles: &StyleSheet) -> String {
                 let _ = write!(r, "margin-left: {:.2}em;", cm / 0.42);
             }
             if !titre {
-                // Espacements, en multiples de la taille du texte normal.
+                // Espacements, relatifs à la taille du texte normal.
                 let _ = write!(
                     r,
                     "margin-top: {:.2}em; margin-bottom: {:.2}em;",
@@ -1002,7 +996,7 @@ fn feuille_de_style(styles: &StyleSheet) -> String {
         let r = regle(styles.heading(niveau), normal, true);
         let _ = writeln!(css, "h{niveau} {{ {r} }}");
     }
-    // Citation et code : les styles du même nom.
+    // Citation et code : styles du même nom.
     let r = regle(&styles.quote, normal, false);
     let _ = writeln!(css, "blockquote p {{ {r} }}");
     let r = regle(&styles.code, normal, false);

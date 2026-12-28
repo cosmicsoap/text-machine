@@ -1,8 +1,6 @@
-// Plein écran, et mode sans distraction (comme le mode composition de
-// Scrivener ou iA Writer) : plus de menus, de barre d'outils ni de
-// panneaux, le texte seul au centre, en plein écran. Une petite barre
-// apparaît quand la souris s'approche du haut de l'écran : paragraphe en
-// cours mis en valeur, défilement « machine à écrire », fond, sortie.
+// Plein écran et mode sans distraction : texte seul, sans menus ni panneaux.
+// Une barre apparaît au survol du haut de l'écran (paragraphe courant,
+// défilement « machine à écrire », fond, sortie).
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { shortcutLabel } from "./platform";
@@ -23,7 +21,7 @@ const pref = {
     try {
       localStorage.setItem(`tm.focus.${key}`, value);
     } catch {
-      /* pas grave */
+      /* non bloquant */
     }
   },
 };
@@ -66,13 +64,13 @@ const THEMES: [FocusTheme, string][] = [
 ];
 
 interface FocusOptions {
-  /** La mise en page doit changer (sans pagination pendant le mode). */
+  /** Appelé quand la mise en page doit changer (pas de pagination dans ce mode). */
   onChange: (on: boolean) => void;
-  /** Le paragraphe en cours a changé d'apparence : redessiner. */
+  /** Appelé quand l'apparence du paragraphe courant change. */
   redraw: () => void;
   /** Nombre de mots affiché dans la barre. */
   words: () => string;
-  /** Position du curseur à l'écran (pour le défilement machine à écrire). */
+  /** Ordonnée du curseur à l'écran, pour le défilement machine à écrire. */
   caretTop: () => number | null;
   scroller: HTMLElement;
 }
@@ -126,7 +124,7 @@ export class FocusMode {
     this.options.redraw();
   }
 
-  /** Après chaque frappe ou déplacement du curseur. */
+  /** Appelé après chaque frappe ou déplacement du curseur. */
   update() {
     if (!this.on) return;
     this.bar.querySelector(".focus-words")!.textContent = this.options.words();

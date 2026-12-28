@@ -1,10 +1,8 @@
-//! Versions enregistrées d'un document (Fichier > Versions), pour comparer
-//! l'original et le texte en cours côte à côte.
+//! Versions enregistrées d'un document (Fichier > Versions).
 //!
-//! Elles sont rangées dans le dossier de l'application, un fichier JSON par
-//! document (repéré par son chemin) : le fichier Word ou Markdown lui-même
-//! n'est pas modifié. Le document sans titre a ses versions sous la clé
-//! « brouillon », reprises quand il est enregistré.
+//! Stockées dans le dossier de l'application, un fichier JSON par document,
+//! identifié par son chemin. Les versions d'un document sans titre sont sous la
+//! clé « brouillon » et reprises à l'enregistrement.
 
 use std::path::{Path, PathBuf};
 
@@ -12,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
-/// Au-delà, les plus anciennes sont oubliées.
+/// Au-delà, les plus anciennes sont supprimées.
 const MAX_VERSIONS: usize = 100;
 const DRAFT_KEY: &str = "brouillon";
 
@@ -21,13 +19,13 @@ const DRAFT_KEY: &str = "brouillon";
 pub struct Version {
     pub id: String,
     pub name: String,
-    /// Date ISO 8601 (donnée par l'éditeur).
+    /// Date ISO 8601 (fournie par l'éditeur).
     pub date: String,
-    /// Les onglets, au format de l'éditeur.
+    /// Onglets, au format de l'éditeur.
     pub tabs: Value,
 }
 
-/// Ce que montre la liste des versions (sans le contenu).
+/// Entrée de la liste des versions, sans le contenu.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VersionInfo {
@@ -44,7 +42,7 @@ struct Store {
     versions: Vec<Version>,
 }
 
-/// FNV-1a : un nom de fichier stable pour un chemin.
+/// FNV-1a : nom de fichier stable pour un chemin.
 pub(crate) fn hash(text: &str) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
     for b in text.as_bytes() {
@@ -148,8 +146,7 @@ pub fn remove(dir: &Path, path: Option<&str>, id: &str) -> Result<(), String> {
     save(dir, &k, &store)
 }
 
-/// Nouveau document : les versions du brouillon précédent sont oubliées
-/// (sinon le nouveau texte serait comparé à un tout autre document).
+/// Nouveau document : supprime les versions du brouillon précédent.
 pub fn clear(dir: &Path, path: Option<&str>) -> Result<(), String> {
     save(dir, &key(path), &Store::default())
 }
@@ -172,20 +169,20 @@ pub fn copy(dir: &Path, from: Option<&str>, to: &str) -> Result<(), String> {
     }
     target.path = kt.clone();
     save(dir, &kt, &target)?;
-    // Le brouillon devient ce fichier : ses versions n'ont plus lieu d'être.
+    // Le brouillon devient ce fichier : ses versions sont supprimées.
     if kf == DRAFT_KEY {
         save(dir, &kf, &Store::default())?;
     }
     Ok(())
 }
 
-/// Où sont rangées les versions d'un document (à demander avant de le renommer).
+/// Emplacement des versions d'un document (à lire avant de le renommer).
 pub fn cle(path: &str) -> String {
     key(Some(path))
 }
 
-/// Le document a changé de nom : ses versions le suivent. Celles qui
-/// restaient d'un ancien fichier du même nom sont gardées, en premier.
+/// Déplace les versions d'un document renommé. Celles d'un ancien fichier du
+/// même nom sont conservées, en premier.
 fn rename(dir: &Path, ancienne: &str, nouveau: &str) -> Result<(), String> {
     let nouvelle = key(Some(nouveau));
     let source = load(dir, ancienne);
@@ -287,7 +284,7 @@ mod tests {
         assert_eq!(names, ["Relu", "Original"]);
         assert_eq!(read(&tmp, None, &v1.id).unwrap(), tabs);
 
-        // Le brouillon est enregistré : ses versions passent au fichier.
+        // Brouillon enregistré : ses versions passent au fichier.
         let file = tmp.join("lettre.docx").to_string_lossy().into_owned();
         copy(&tmp, None, &file).unwrap();
         assert!(list(&tmp, None).is_empty());
@@ -295,7 +292,8 @@ mod tests {
         remove(&tmp, Some(&file), &v1.id).unwrap();
         assert_eq!(list(&tmp, Some(&file)).len(), 1);
 
-        // Nouveau document : les versions de l'ancien brouillon sont oubliées.
+        // Nouveau document : les versions de l'ancien brouillon sont
+        // supprimées.
         add(
             &tmp,
             None,

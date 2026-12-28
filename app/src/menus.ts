@@ -1,6 +1,5 @@
-// Barre de menus (Fichier, Édition, Affichage…) et menus déroulants, à la
-// façon de Google Docs. Les menus sont recréés à chaque ouverture : les
-// coches et les listes (fichiers récents…) sont toujours à jour.
+// Barre de menus et menus déroulants. Les menus sont reconstruits à chaque
+// ouverture, pour refléter l'état courant.
 
 import { shortcutLabel } from "./platform";
 
@@ -8,17 +7,17 @@ export interface MenuItem {
   label?: string;
   shortcut?: string;
   action?: () => unknown;
-  /** Coche devant le libellé. */
+  /** Affiche une coche devant le libellé. */
   checked?: boolean;
   disabled?: boolean;
   submenu?: MenuItem[];
   separator?: true;
-  /** Contenu à part à la place d'une ligne (grille d'un tableau). */
+  /** Contenu personnalisé à la place du libellé (grille d'un tableau). */
   content?: (close: () => void) => HTMLElement;
-  /** Précision en gris sous le libellé (dossier d'un fichier), et bulle d'aide. */
+  /** Texte secondaire sous le libellé (dossier d'un fichier), et bulle d'aide. */
   detail?: string;
   title?: string;
-  /** Mise en forme du libellé (aperçu d'un style). */
+  /** Style CSS du libellé (aperçu d'un style). */
   labelStyle?: string;
 }
 
@@ -77,7 +76,7 @@ function render(items: MenuItem[]): HTMLElement {
       const sub = render(item.submenu);
       sub.classList.add("submenu");
       wrap.append(row, sub);
-      // La sous-liste s'ouvre vers la gauche si elle sortirait de la fenêtre.
+      // Ouvre le sous-menu à gauche s'il dépasse de la fenêtre.
       wrap.addEventListener("mouseenter", () => {
         sub.classList.remove("left");
         const r = sub.getBoundingClientRect();
@@ -92,12 +91,12 @@ function render(items: MenuItem[]): HTMLElement {
       menu.append(row);
     }
   }
-  // Les clics dans un menu ne retirent pas le curseur du texte.
+  // Un clic dans un menu ne retire pas le focus du texte.
   menu.addEventListener("mousedown", (e) => e.preventDefault());
   return menu;
 }
 
-/** Ouvre un menu sous (ou à côté de) un élément. */
+/** Ouvre un menu sous un élément, ou à côté. */
 export function popup(
   anchor: HTMLElement,
   items: MenuItem[],
@@ -114,7 +113,7 @@ export function popup(
   left = Math.max(4, Math.min(left, window.innerWidth - width - 4));
   el.style.left = `${left}px`;
   el.style.top = `${r.bottom + 2}px`;
-  // Trop bas pour tenir sous l'élément : le menu remonte.
+  // Place insuffisante sous l'élément : le menu est remonté.
   const overflow = r.bottom + 2 + el.offsetHeight - (window.innerHeight - 4);
   if (overflow > 0) el.style.top = `${Math.max(4, r.bottom + 2 - overflow)}px`;
   openMenu = { el, root: options.root, onClose: options.onClose };
@@ -125,7 +124,7 @@ export function isMenuOpen() {
   return !!openMenu;
 }
 
-/** Barre de menus : un clic ouvre, le survol passe d'un menu à l'autre. */
+/** Barre de menus : un clic ouvre, le survol change de menu. */
 export function setupMenubar(bar: HTMLElement, menus: { label: string; items: () => MenuItem[] }[]) {
   for (const menu of menus) {
     const button = document.createElement("button");

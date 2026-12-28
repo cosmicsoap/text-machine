@@ -1,15 +1,14 @@
-// Dossier « wiki » : un dossier de pages Markdown (une page = un fichier .md),
-// comme un wiki ou un coffre Obsidian.
+// Dossier « wiki » : pages Markdown d'un dossier, un fichier .md par page.
 //
-// - Fichier > Ouvrir un dossier (wiki)… : la liste des pages s'affiche dans le
-//   panneau de gauche, au-dessus des onglets ; un clic ouvre la page.
-// - ⌘P (Ctrl+P) : « Aller à une page », recherche par titre ou par nom de
-//   fichier, sans tenir compte des accents ni des majuscules.
+// - Fichier > Ouvrir un dossier (wiki)… : liste des pages dans le panneau de
+//   gauche.
+// - ⌘P (Ctrl+P) : aller à une page, par titre ou nom de fichier.
 // - « + » : nouvelle page, dans le dossier de la page ouverte.
-// - ⇧⌘F : chercher un texte dans toutes les pages (sans accents ni majuscules).
+// - ⇧⌘F : recherche dans toutes les pages.
 //
-// La liste vient du cœur Rust (`list_wiki_pages`, src-tauri/src/wiki.rs).
-// Le dossier choisi est retenu pour la prochaine fois.
+// Les recherches ignorent les accents et la casse. La liste est fournie par
+// `list_wiki_pages` (src-tauri/src/wiki.rs). Le dossier est mémorisé d'un
+// lancement à l'autre.
 
 import { invoke } from "@tauri-apps/api/core";
 
@@ -17,23 +16,23 @@ import { t, LOCALE, tMessage } from "./i18n";
 
 export interface WikiPage {
   path: string;
-  /** Chemin depuis le dossier du wiki, avec des « / ». */
+  /** Chemin depuis le dossier du wiki, séparé par des « / ». */
   relative: string;
   title: string;
 }
 
-/** Une ligne trouvée par la recherche dans le dossier (voir wiki.rs). */
+/** Résultat de la recherche dans le dossier (voir wiki.rs). */
 export interface SearchHit {
   path: string;
   relative: string;
   title: string;
   line: number;
   snippet: string;
-  /** Le passage trouvé, tel qu'il est écrit. */
+  /** Passage trouvé, tel qu'il est écrit. */
   matched: string;
 }
 
-/** Minuscules, sans accents : « Élise » et « elise » se trouvent pareil. */
+/** Normalise un texte pour la recherche : minuscules, sans accents. */
 export function fold(text: string): string {
   return text
     .toLowerCase()
@@ -44,8 +43,8 @@ export function fold(text: string): string {
 }
 
 /**
- * Les pages qui contiennent tous les mots cherchés (dans le titre ou le
- * chemin), les titres qui commencent par la recherche d'abord.
+ * Pages dont le titre ou le chemin contient tous les mots cherchés ; les titres
+ * commençant par la recherche sont placés en premier.
  */
 export function searchPages(pages: WikiPage[], query: string): WikiPage[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
@@ -68,19 +67,19 @@ const parentOf = (path: string) => path.slice(0, Math.max(path.lastIndexOf("/"),
 const nameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 export interface WikiOptions {
-  /** Ouvre une page (en enregistrant d'abord le document en cours). */
-  /** `newTab` : dans un nouvel onglet, au lieu de remplacer la page affichée. */
+  /** Ouvre une page, après enregistrement du document courant. */
+  /** `newTab` : ouvre dans un nouvel onglet, sans remplacer la page affichée. */
   openPage: (path: string, newTab?: boolean) => Promise<void>;
   /** Chemin du document affiché. */
   currentPath: () => string | null;
   /** Demande un texte (titre de la nouvelle page). */
   askText: (title: string, label: string, value: string, ok: string) => Promise<string | null>;
-  /** Après la recherche dans le dossier : montre ce texte dans la page ouverte. */
+  /** Affiche un passage dans la page ouverte, après une recherche. */
   reveal: (text: string) => void;
-  /** Préférences gardées sur l'ordinateur. */
+  /** Préférences locales. */
   getPref: (key: string) => string;
   setPref: (key: string, value: string) => void;
-  /** Le panneau de gauche est-il affiché ? (on l'affiche à l'ouverture du dossier) */
+  /** Affiche le panneau de gauche à l'ouverture du dossier. */
   showPanel: () => void;
 }
 
@@ -148,11 +147,11 @@ export class Wiki {
         (this.searchList.querySelector(".hit") as HTMLElement | null)?.click();
       }
     });
-    // Revenir dans l'application : des pages ont pu être ajoutées ailleurs.
+    // Des pages ont pu être ajoutées en dehors de l'application.
     window.addEventListener("focus", () => this.scheduleRefresh());
   }
 
-  /** Reprend le dossier de la dernière fois. */
+  /** Rouvre le dossier de la session précédente. */
   async restore() {
     const folder = this.options.getPref("wikiFolder");
     if (folder) await this.open(folder, false);
@@ -173,7 +172,7 @@ export class Wiki {
     this.render();
   }
 
-  /** Le document affiché fait-il partie du wiki ? */
+  /** Indique si le document appartient au wiki. */
   contains(path: string | null): boolean {
     if (!path || !this.folder) return false;
     return path.startsWith(this.folder + sep(this.folder)) || path.startsWith(`${this.folder}/`);
@@ -191,7 +190,7 @@ export class Wiki {
     this.render();
   }
 
-  /** La liste du panneau : les pages, rangées par sous-dossier. */
+  /** Liste des pages du panneau, groupées par sous-dossier. */
   render() {
     this.section.hidden = !this.folder;
     if (!this.folder) return;
@@ -206,7 +205,7 @@ export class Wiki {
       const parts = page.relative.split("/");
       const dir = parts.slice(0, -1).join("/");
       if (!filtering && dir !== lastDir) {
-        // Titre de sous-dossier, une seule fois par dossier.
+        // Titre de sous-dossier, affiché une fois.
         const li = document.createElement("li");
         li.className = "wiki-dir";
         li.textContent = dir;
@@ -220,7 +219,7 @@ export class Wiki {
       li.style.paddingLeft = filtering ? "8px" : `${8 + (parts.length - 1) * 12}px`;
       li.textContent = page.title;
       li.title = page.relative;
-      // ⌘ + clic (ou clic du milieu) : dans un nouvel onglet.
+      // ⌘ + clic ou clic du milieu : nouvel onglet.
       li.addEventListener("click", (e) => void this.options.openPage(page.path, e.metaKey || e.ctrlKey));
       li.addEventListener("mousedown", (e) => e.button === 1 && e.preventDefault());
       li.addEventListener("auxclick", (e) => e.button === 1 && void this.options.openPage(page.path, true));
@@ -236,7 +235,7 @@ export class Wiki {
     this.list.querySelector(".active")?.scrollIntoView({ block: "nearest" });
   }
 
-  /** ⌘P : chercher une page et l'ouvrir. */
+  /** ⌘P : recherche et ouvre une page. */
   quickOpen() {
     if (!this.folder) return;
     this.quickInput.value = "";
@@ -274,7 +273,7 @@ export class Wiki {
     this.quickList.querySelector(".selected")?.scrollIntoView({ block: "nearest" });
   }
 
-  /** ⇧⌘F : chercher un texte dans toutes les pages du dossier. */
+  /** ⇧⌘F : recherche un texte dans toutes les pages. */
   searchFolder(initial = "") {
     if (!this.folder) return;
     if (initial) this.searchInput.value = initial;
@@ -309,7 +308,7 @@ export class Wiki {
       const li = document.createElement("li");
       li.className = "hit";
       li.title = t("Ligne {0}", hit.line);
-      // Le passage trouvé en gras (le reste en texte simple, sans HTML).
+      // Passage trouvé en gras ; nœuds texte uniquement, sans HTML.
       const i = hit.snippet.indexOf(hit.matched);
       const strong = document.createElement("strong");
       strong.textContent = hit.matched;
@@ -336,7 +335,7 @@ export class Wiki {
     this.searchList.replaceChildren(...items);
   }
 
-  /** Nouvelle page : dans le dossier de la page ouverte, sinon à la racine. */
+  /** Nouvelle page dans le dossier de la page ouverte, sinon à la racine. */
   async newPage() {
     if (!this.folder) return;
     const current = this.options.currentPath();

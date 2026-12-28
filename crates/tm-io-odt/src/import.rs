@@ -1,10 +1,9 @@
 //! Lecture des fichiers LibreOffice (`.odt`).
 //!
-//! On lit `styles.xml` (styles nommés, mise en page) et `content.xml` (le
-//! texte et ses styles « automatiques ») avec roxmltree, puis on parcourt
-//! le texte pour reconstruire le modèle de Text Machine. Un style automatique
-//! (« P3 », « T7 ») hérite d'un style nommé (« Heading 1 »…) : on remonte la
-//! chaîne des parents pour trouver chaque propriété.
+//! `styles.xml` (styles nommés, mise en page) et `content.xml` (texte, styles
+//! automatiques) sont lus avec roxmltree. Un style automatique (« P3 », « T7 »)
+//! hérite d'un style nommé (« Heading 1 »…) : chaque propriété est cherchée
+//! dans la chaîne des parents.
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -31,7 +30,7 @@ const DC: &str = "http://purl.org/dc/elements/1.1/";
 const SVG: &str = "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0";
 const LOEXT: &str = "urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0";
 
-/// Ce qu'on lit dans un fichier LibreOffice.
+/// Résultat de la lecture : document, mise en page, styles.
 pub type Imported = (Document, PageSetup, StyleSheet);
 
 /// Lit un fichier `.odt` sur le disque.
@@ -43,8 +42,8 @@ fn odt_err(e: impl std::fmt::Display) -> OdtError {
     OdtError::Odt(e.to_string())
 }
 
-/// Lit un fichier `.odt` : le document (avec ses titres d'onglet), sa mise
-/// en page et ses styles.
+/// Lit un fichier `.odt` : document (avec ses titres d'onglet), mise en page et
+/// styles.
 pub fn import(bytes: &[u8]) -> Result<Imported, OdtError> {
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(odt_err)?;
     let mut part = |name: &str| -> Option<Vec<u8>> {
@@ -60,7 +59,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, OdtError> {
     let content_xml = Xml::parse(&content).map_err(odt_err)?;
     let styles_xml = if styles.is_empty() { None } else { Xml::parse(&styles).ok() };
 
-    // Images : les fichiers cités par le texte.
+    // Images citées par le texte.
     let mut pictures = HashMap::new();
     for n in content_xml.descendants().filter(|n| n.has_tag_name((DRAW, "image"))) {
         if let Some(href) = n.attribute((XLINK, "href")) {
@@ -90,7 +89,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, OdtError> {
     Ok((Document::new(content), page, sheet))
 }
 
-/// Un style lu : famille, parent, nom affiché, propriétés.
+/// Style lu : famille, parent, nom affiché, propriétés.
 #[derive(Default, Clone)]
 struct StyleDef {
     family: String,
@@ -102,17 +101,17 @@ struct StyleDef {
     list_style: Option<String>,
 }
 
-/// Un niveau de liste : numérotée ou à puces.
+/// Par niveau de liste : vrai si elle est numérotée.
 type ListDef = Vec<bool>;
 
 #[derive(Default, Clone)]
 struct Ctx {
-    /// Style de liste en cours (hérité par les listes imbriquées).
+    /// Style de liste courant, hérité par les listes imbriquées.
     list_style: Option<String>,
     list_level: usize,
 }
 
-/// Un bloc lu, avant de regrouper citations, code et cases à cocher.
+/// Bloc lu, avant regroupement des citations, du code et des cases à cocher.
 enum Item {
     Block(Block),
     Quote(Block),
@@ -132,16 +131,16 @@ struct Reader {
     pictures: HashMap<String, Vec<u8>>,
     changes: HashMap<String, Change>,
     notes: usize,
-    /// Commentaires ouverts (par nom), et leur contenu.
+    /// Commentaires dont la plage est ouverte.
     open_comments: Vec<CommentAttrs>,
     comment_count: usize,
-    /// Insertion en cours (suggestion).
+    /// Insertion ouverte (suggestion).
     open_insertion: Option<ChangeAttrs>,
     /// Polices déclarées : nom dans le fichier → famille.
     fonts: HashMap<String, String>,
     /// Largeur du texte sur la page, en cm.
     content_cm: f64,
-    /// Styles d'autres logiciels utilisés (nom du style).
+    /// Styles d'autres logiciels utilisés (noms).
     used_custom: std::collections::BTreeSet<String>,
 }
 
@@ -149,7 +148,7 @@ fn attr_map(node: Option<Node>) -> HashMap<String, String> {
     let mut out = HashMap::new();
     if let Some(n) = node {
         for a in n.attributes() {
-            // « fo:font-weight » : préfixe habituel + nom local.
+            // Préfixe usuel et nom local (« fo:font-weight »).
             let prefix = match a.namespace() {
                 Some(FO) => "fo:",
                 Some(STYLE) => "style:",
@@ -237,12 +236,12 @@ impl Reader {
         r
     }
 
-    /// La famille d'une police déclarée (« Arial1 » → « Arial »).
+    /// Famille d'une police déclarée (« Arial1 » → « Arial »).
     fn font(&self, name: &str) -> String {
         self.fonts.get(name).cloned().unwrap_or_else(|| name.to_string())
     }
 
-    /// Une propriété d'un style, cherchée dans ses parents si besoin.
+    /// Propriété d'un style, cherchée aussi dans ses parents.
     fn prop(&self, style: Option<&str>, para: bool, key: &str) -> Option<String> {
         let mut name = style.map(str::to_string);
         let mut guard = 0;
@@ -262,8 +261,8 @@ impl Reader {
         (if para { &def.para } else { &def.text }).get(key).cloned()
     }
 
-    /// Une propriété d'un style nommé, sans remonter jusqu'au texte normal
-    /// (« Standard ») : ce qui vient de lui est déjà dans le style de base.
+    /// Propriété d'un style nommé, sans remonter jusqu'à « Standard », dont les
+    /// valeurs sont déjà dans le style de base.
     fn style_prop(&self, name: &str, para: bool, key: &str) -> Option<String> {
         if name == "Standard" || name == "\u{0}default" {
             return self.prop(Some(name), para, key);
@@ -281,7 +280,7 @@ impl Reader {
         None
     }
 
-    /// Le premier style nommé (non automatique) de la chaîne, et son nom affiché.
+    /// Premier style nommé de la chaîne, et son nom affiché.
     fn named(&self, style: Option<&str>) -> Option<(String, String)> {
         let mut name = style.map(str::to_string);
         let mut guard = 0;
@@ -312,7 +311,7 @@ impl Reader {
         None
     }
 
-    /// Les suggestions déclarées en tête du texte.
+    /// Lit les suggestions déclarées en tête du texte.
     fn read_changes(&mut self, body: Node) {
         for region in body.descendants().filter(|n| n.has_tag_name((TEXT, "changed-region"))) {
             let id = region
@@ -381,7 +380,7 @@ impl Reader {
             .map(str::to_string)
             .or_else(|| ctx.list_style.clone())
             .or_else(|| {
-                // Style de liste venu du style du premier paragraphe.
+                // Style de liste défini par le style du premier paragraphe.
                 node.descendants()
                     .find(|d| d.has_tag_name((TEXT, "p")))
                     .and_then(|p| self.list_style_of(p.attribute((TEXT, "style-name"))))
@@ -416,7 +415,7 @@ impl Reader {
                     content: vec![],
                 });
             }
-            // Dans une liste : pas de retrait en plus.
+            // Dans une liste : pas de retrait supplémentaire.
             for b in &mut content {
                 if let Block::Paragraph { attrs, .. } = b {
                     attrs.indent = None;
@@ -460,7 +459,7 @@ impl Reader {
             }));
             return;
         }
-        // Post-it : le texte et la couleur du fond.
+        // Post-it : texte et couleur du fond.
         if display == crate::POSTIT_STYLE {
             let color = self
                 .prop(style, true, "fo:background-color")
@@ -478,13 +477,13 @@ impl Reader {
             out.push(Item::Block(Block::HorizontalRule));
             return;
         }
-        // Code : une ligne par paragraphe, regroupées ensuite.
+        // Code : un paragraphe par ligne, regroupés ensuite.
         if matches!(display, "Preformatted Text" | "Source Text") {
             out.push(Item::Code(plain(node)));
             return;
         }
 
-        // Titre : `text:h`, ou style de titre.
+        // Titre : `text:h` ou style de titre.
         let heading_level = if display == "Title" || internal == "Title" {
             Some(1)
         } else if let Some(level) = outline.filter(|l| *l > 0) {
@@ -497,7 +496,8 @@ impl Reader {
         };
 
         let mut attrs = BlockStyle::default();
-        // Ce que le style automatique change (alignement, interligne, retrait).
+        // Propriétés modifiées par le style automatique (alignement,
+        // interligne, retrait).
         let auto = style.and_then(|s| self.styles.get(s)).filter(|d| d.automatic).cloned();
         if let Some(def) = &auto {
             if let Some(a) = def.para.get("fo:text-align") {
@@ -520,7 +520,7 @@ impl Reader {
                 }
             }
         }
-        // Style de paragraphe : citation, style à soi…
+        // Style de paragraphe : citation, style fourni ou personnalisé.
         let mut quote = false;
         if heading_level.is_none() {
             if let Some(id) = internal.strip_prefix(crate::CUSTOM_PREFIX) {
@@ -542,7 +542,7 @@ impl Reader {
             attrs.indent = None;
         }
 
-        // Mise en forme posée sur tout le paragraphe (style automatique).
+        // Mise en forme de tout le paragraphe (style automatique).
         let base = auto.map(|d| self.text_marks(&d.text)).unwrap_or_default();
         let mut pieces = Vec::new();
         let mut inlines = Vec::new();
@@ -567,7 +567,7 @@ impl Reader {
                             content,
                         },
                         None => {
-                            // Case à cocher : « ☐ » ou « ☑ » en tête.
+                            // Case à cocher : « ☐ » ou « ☑ » en début de texte.
                             if first {
                                 if let Some(checked) = take_checkbox(&mut content) {
                                     let para = Block::Paragraph {
@@ -595,7 +595,7 @@ impl Reader {
         }
     }
 
-    /// Les marques d'un style de texte (gras, couleur…).
+    /// Marques correspondant à un style de texte (gras, couleur…).
     fn text_marks(&self, props: &HashMap<String, String>) -> Vec<Mark> {
         let mut marks = Vec::new();
         let get = |k: &str| props.get(k).map(String::as_str);
@@ -632,7 +632,7 @@ impl Reader {
             ts.color = Some(c.to_lowercase());
         }
         if ts.font_family.as_deref() == Some(tm_model::CODE_FONT) && ts.font_size.is_none() && ts.color.is_none() {
-            // Police du code seule : du code dans le texte.
+            // Police du code seule : code en ligne.
             marks.push(Mark::Code);
         } else if ts != TextStyleAttrs::default() {
             marks.push(Mark::TextStyle { attrs: ts });
@@ -664,7 +664,8 @@ impl Reader {
         if def.automatic || named.as_deref() != Some(name) {
             marks.extend(self.text_marks(&def.text));
         } else if named.as_deref().is_some_and(|n| !n.starts_with(crate::CHAR_PREFIX) && n != "Internet_20_link") {
-            // Autre style de caractère nommé : ses propriétés directement.
+            // Autre style de caractère nommé : ses propriétés sont appliquées
+            // directement.
             marks.extend(self.text_marks(&def.text));
         }
         marks
@@ -728,7 +729,8 @@ impl Reader {
                     if c.attribute((OFFICE, "name")).is_some() {
                         self.open_comments.push(comment);
                     } else {
-                        // Commentaire sans plage : posé sur le morceau d'avant.
+                        // Commentaire sans plage : rattaché au fragment
+                        // précédent.
                         if let Some(Inline::Text { marks, .. }) = out.iter_mut().rev().find(|i| matches!(i, Inline::Text { .. })) {
                             marks.push(Mark::Comment { attrs: comment });
                         }
@@ -759,7 +761,7 @@ impl Reader {
                         pieces.push(Piece::Text(std::mem::take(out)));
                         pieces.push(Piece::Block(img));
                     } else {
-                        // Zone de texte : son texte.
+                        // Zone de texte : texte seul.
                         for tb in c.children().filter(|t| t.has_tag_name((DRAW, "text-box"))) {
                             for p in tb.children().filter(|p| p.is_element()) {
                                 self.inlines(p, marks, out, pieces);
@@ -769,7 +771,7 @@ impl Reader {
                 }
                 (Some(TEXT), "bookmark" | "bookmark-start" | "bookmark-end" | "soft-page-break" | "reference-mark" | "reference-mark-start" | "reference-mark-end") => {}
                 (Some(TEXT), "sequence" | "page-number" | "page-count" | "date" | "time" | "chapter" | "title" | "subject" | "author-name" | "bookmark-ref" | "reference-ref" | "sequence-ref" | "note-ref" | "user-defined" | "variable-get" | "text-input" | "placeholder" | "ruby" | "meta" | "meta-field" | "hidden-text") => {
-                    // Champs : leur texte affiché.
+                    // Champs : texte affiché.
                     self.inlines(c, marks, out, pieces);
                 }
                 _ => {}
@@ -806,7 +808,7 @@ impl Reader {
         let mut replies = Vec::new();
         for p in node.children().filter(|c| c.has_tag_name((TEXT, "p"))) {
             let text = plain(p);
-            // Réponse écrite par Text Machine : « — Auteur (date) : texte ».
+            // Réponse au format de Text Machine : « — Auteur (date) : texte ».
             if let Some(rest) = text.strip_prefix(crate::REPLY_MARK) {
                 if let Some((who, said)) = rest.split_once(" : ") {
                     let (who, when) = match who.rsplit_once(" (") {
@@ -890,8 +892,8 @@ impl Reader {
                 .attribute((TABLE, "style-name"))
                 .and_then(|s| self.styles.get(s))
                 .and_then(|d| {
-                    // Largeur exacte, ou relative (« 16385* ») : remise à
-                    // l'échelle de la page plus bas.
+                    // Largeur exacte ou relative (« 16385* »), cette dernière
+                    // étant convertie ensuite.
                     match d.para.get("style:column-width").and_then(|v| length_cm(v)) {
                         Some(cm) => Some((cm, false)),
                         None => d
@@ -905,7 +907,7 @@ impl Reader {
                 widths.push(w);
             }
         };
-        // Les lignes : dans le tableau, dans « en-tête », ou dans des groupes.
+        // Lignes du tableau, y compris dans l'en-tête et les groupes.
         let mut rows: Vec<(Node, bool)> = Vec::new();
         fn collect<'a, 'i>(n: Node<'a, 'i>, header: bool, rows: &mut Vec<(Node<'a, 'i>, bool)>, cols: &mut dyn FnMut(Node<'a, 'i>)) {
             for c in n.children().filter(|c| c.is_element()) {
@@ -929,8 +931,8 @@ impl Reader {
         let uneven = known.len() == widths.len()
             && !known.is_empty()
             && known.iter().any(|w| (w - known[0]).abs() > total * 0.003);
-        // Largeurs relatives : réparties sur la largeur du texte. Exactes :
-        // jamais plus larges que la page.
+        // Largeurs relatives : réparties sur la largeur du texte. Largeurs
+        // exactes : limitées à celle de la page.
         let page = self.content_cm;
         let scale = if relative || total > page { page / total } else { 1.0 };
         let widths: Vec<Option<f64>> = widths.iter().map(|w| w.map(|(w, _)| w)).collect();
@@ -1006,10 +1008,10 @@ impl Reader {
         Block::Table { content: out_rows }
     }
 
-    /// Numéro de la première page : LibreOffice le range dans le style du
+    /// Numéro de la première page, stocké par LibreOffice dans le style du
     /// premier paragraphe.
     fn first_page_number(&self, body: Node) -> Option<u32> {
-        // Le texte supprimé en suggestion est rangé avant le document.
+        // Le texte supprimé des suggestions précède le document : ignoré ici.
         let first = body
             .children()
             .filter(|n| !n.has_tag_name((TEXT, "tracked-changes")))
@@ -1045,8 +1047,8 @@ impl Reader {
                 left: mm(props.attribute((FO, "margin-left"))).unwrap_or(d.left),
                 right: mm(props.attribute((FO, "margin-right"))).unwrap_or(d.right),
             };
-            // L'en-tête et le pied de page prennent de la place dans les
-            // marges : on la rend au texte.
+            // L'en-tête et le pied de page sont pris sur les marges : leur
+            // hauteur est réintégrée.
             let hf = |tag: &str| {
                 layout
                     .and_then(|l| l.children().find(|c| c.has_tag_name((STYLE, tag))))
@@ -1073,7 +1075,8 @@ impl Reader {
             for p in part.children().filter(|c| c.is_element()) {
                 if p.descendants().any(|d| d.has_tag_name((TEXT, "page-number"))) {
                     numbers = true;
-                    // Ligne du numéro seul : pas recopiée.
+                    // La ligne contenant seulement le numéro de page est
+                    // ignorée.
                     let without: String = p
                         .descendants()
                         .filter(|d| d.is_text() && !d.ancestors().any(|a| a.has_tag_name((TEXT, "page-number"))))
@@ -1103,7 +1106,7 @@ impl Reader {
         page
     }
 
-    /// Un style nommé du fichier en style de Text Machine.
+    /// Convertit un style nommé en style de paragraphe.
     fn paragraph_style(&self, name: &str, base: &ParagraphStyle) -> ParagraphStyle {
         let mut st = base.clone();
         let p = |k: &str| self.style_prop(name, true, k);
@@ -1181,7 +1184,7 @@ impl Reader {
 
     fn style_sheet(&self) -> StyleSheet {
         let mut sheet = StyleSheet::default();
-        // Le texte normal : le style « Standard » (ou les réglages par défaut).
+        // Texte normal : style « Standard » ou réglages par défaut.
         let mut normal = sheet.normal.clone();
         normal.font_family = None;
         let normal_name = if self.styles.contains_key("Standard") { "Standard" } else { "\u{0}default" };
@@ -1195,10 +1198,10 @@ impl Reader {
         let normal_family = sheet.normal.font_family.clone();
         let apply = |slot: &mut ParagraphStyle, display: &str| {
             if let Some(name) = by_display(display) {
-                // On ne garde que ce que le style change vraiment par rapport
-                // au style de Text Machine.
+                // Ne conserve que les différences avec le style par défaut.
                 *slot = self.paragraph_style(&name, slot);
-                // La police du texte normal : pas recopiée dans chaque style.
+                // La police du texte normal n'est pas répétée dans chaque
+                // style.
                 if slot.font_family == normal_family {
                     slot.font_family = None;
                 }
@@ -1216,7 +1219,7 @@ impl Reader {
         }
         apply(&mut sheet.code, "Preformatted Text");
 
-        // Styles personnalisés de Text Machine, puis ceux d'autres logiciels.
+        // Styles personnalisés de Text Machine, puis d'autres logiciels.
         let mut names: Vec<&String> = self.styles.keys().collect();
         names.sort();
         for name in names {
@@ -1225,7 +1228,7 @@ impl Reader {
                 continue;
             }
             let display = def.display.clone().unwrap_or_else(|| unescape_name(name));
-            // Styles propres à l'export (titres d'onglet, post-it) : pas des styles à soi.
+            // Styles internes à l'export (titres d'onglet, post-it) : ignorés.
             if display.starts_with(crate::TAB_STYLE) || display == crate::POSTIT_STYLE {
                 continue;
             }
@@ -1236,7 +1239,8 @@ impl Reader {
             } else if self.used_custom.contains(name) {
                 (foreign_id(&display), StyleKind::Paragraph)
             } else if (name == "Subtitle" || name == "Caption") && def.family == "paragraph" {
-                // Sous-titre et Légende : ceux de Text Machine, réglés par le fichier.
+                // Sous-titre et Légende : styles fournis, avec les réglages du
+                // fichier.
                 (if name == "Subtitle" { "sous-titre" } else { "legende" }.to_string(), StyleKind::Paragraph)
             } else {
                 continue;
@@ -1259,13 +1263,13 @@ impl Reader {
     }
 }
 
-/// Un morceau de paragraphe : du texte, ou une image (qui devient un bloc).
+/// Partie d'un paragraphe : texte ou image (convertie en bloc).
 enum Piece {
     Text(Vec<Inline>),
     Block(Block),
 }
 
-/// Regroupe citations, lignes de code et cases à cocher qui se suivent.
+/// Regroupe les citations, lignes de code et cases à cocher consécutives.
 fn group(items: Vec<Item>) -> Vec<Block> {
     let mut out = Vec::new();
     let mut iter = items.into_iter().peekable();
@@ -1288,7 +1292,7 @@ fn group(items: Vec<Item>) -> Vec<Block> {
                         lines.push(l);
                     }
                 }
-                // L'éditeur garde le code en texte, avec des retours à la ligne.
+                // Le code est stocké en texte, avec des retours à la ligne.
                 let text = lines.join("\n");
                 out.push(Block::CodeBlock {
                     attrs: Default::default(),
@@ -1316,7 +1320,7 @@ fn task_item(checked: bool, para: Block) -> Block {
     }
 }
 
-/// « ☐ » ou « ☑ » en tête du texte : une case à cocher.
+/// Retire « ☐ » ou « ☑ » en début de texte et renvoie l'état de la case.
 fn take_checkbox(content: &mut Vec<Inline>) -> Option<bool> {
     let Some(Inline::Text { text, .. }) = content.first_mut() else { return None };
     let checked = if let Some(rest) = text.strip_prefix("☑ ").or_else(|| text.strip_prefix("☒ ")) {
@@ -1333,7 +1337,7 @@ fn take_checkbox(content: &mut Vec<Inline>) -> Option<bool> {
     Some(checked)
 }
 
-/// Le gras d'une cellule d'en-tête vient de son style : retiré du texte.
+/// Retire le gras du texte d'une cellule d'en-tête, qui vient de son style.
 fn unbold(block: Block) -> Block {
     match block {
         Block::Paragraph { attrs, content } => Block::Paragraph {
@@ -1353,7 +1357,7 @@ fn unbold(block: Block) -> Block {
     }
 }
 
-/// Ajoute des marques sans doublon (la plus intérieure gagne).
+/// Ajoute des marques sans doublon (la plus intérieure l'emporte).
 fn merge_marks(into: &mut Vec<Mark>, more: Vec<Mark>) {
     for m in more {
         match &m {
@@ -1383,7 +1387,8 @@ fn merge_marks(into: &mut Vec<Mark>, more: Vec<Mark>) {
     }
 }
 
-/// Ajoute du texte, collé au morceau d'avant s'il a les mêmes marques.
+/// Ajoute du texte, fusionné avec le fragment précédent si les marques sont
+/// identiques.
 fn push_text(out: &mut Vec<Inline>, text: &str, marks: &[Mark]) {
     if text.is_empty() {
         return;
@@ -1400,8 +1405,8 @@ fn push_text(out: &mut Vec<Inline>, text: &str, marks: &[Mark]) {
     });
 }
 
-/// Dans le texte OpenDocument, les espaces et retours à la ligne du fichier
-/// comptent comme une seule espace (les vraies espaces sont `<text:s/>`).
+/// Réduit les suites d'espaces et de retours à la ligne à une espace, selon la
+/// règle OpenDocument (espaces explicites : `<text:s/>`).
 fn collapse(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut space = false;
@@ -1419,7 +1424,7 @@ fn collapse(text: &str) -> String {
     out
 }
 
-/// Le texte d'un élément (espaces, tabulations et retours compris).
+/// Texte d'un élément (espaces, tabulations et retours compris).
 fn plain(node: Node) -> String {
     let mut out = String::new();
     fn walk(n: Node, out: &mut String) {
@@ -1467,7 +1472,8 @@ fn unescape_name(name: &str) -> String {
     out
 }
 
-/// Une longueur (« 2cm », « 20mm », « 1in », « 12pt ») en centimètres.
+/// Convertit une longueur (« 2cm », « 20mm », « 1in », « 12pt ») en
+/// centimètres.
 pub(crate) fn length_cm(v: &str) -> Option<f64> {
     let v = v.trim();
     let (n, unit) = v.split_at(v.find(|c: char| c.is_ascii_alphabetic() || c == '%').unwrap_or(v.len()));
@@ -1484,7 +1490,7 @@ pub(crate) fn length_cm(v: &str) -> Option<f64> {
     })
 }
 
-/// Une longueur en points.
+/// Convertit une longueur en points.
 fn length_pt(v: &str) -> Option<f64> {
     if v.trim().ends_with('%') {
         return None;
@@ -1509,7 +1515,7 @@ fn split_weight(font: &str) -> (String, Option<u16>) {
     (font.to_string(), None)
 }
 
-/// Identifiant Text Machine d'un style venu d'un autre logiciel.
+/// Identifiant interne d'un style issu d'un autre logiciel.
 fn foreign_id(display: &str) -> String {
     let clean: String = display
         .chars()
@@ -1525,7 +1531,8 @@ enum Foreign {
     Custom,
 }
 
-/// Ce que devient un style de paragraphe d'un autre logiciel, d'après son nom.
+/// Correspondance d'un style de paragraphe d'un autre logiciel, d'après son
+/// nom.
 fn foreign_style(display: &str) -> Foreign {
     let name = display.trim().to_lowercase();
     match name.as_str() {

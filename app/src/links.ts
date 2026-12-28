@@ -1,18 +1,15 @@
-// Liens : où ils mènent et ce que fait un clic.
+// Liens : résolution, ouverture et bulle.
 //
-// Trois sortes de liens :
-// - une adresse web (« https://… », « mailto:… ») : s'ouvre dans le navigateur ;
-// - un onglet ou un titre du document (« #chapitre-2 ») : on y va ;
-// - un autre document (« notes.md », « ../Annexes/plan.docx », avec
-//   éventuellement « #titre » derrière) : écrit par rapport au dossier du
-//   document, pour que le lien marche encore si l'on déplace tout le
-//   dossier. Text Machine l'ouvre s'il sait le lire, sinon l'application
-//   habituelle de l'ordinateur s'en charge.
+// - Adresse web (« https://… », « mailto:… ») : ouverte dans le navigateur.
+// - Onglet ou titre du document (« #chapitre-2 ») : déplacement dans le
+//   document.
+// - Autre document (« notes.md », « ../Annexes/plan.docx », suivi
+//   éventuellement de « #titre ») : chemin relatif au dossier du document.
+//   Ouvert dans Text Machine si le format est pris en charge, sinon avec
+//   l'application par défaut.
 //
-// Un clic place le curseur dans le lien : une bulle montre alors où il mène,
-// avec « Modifier » et « Retirer ». ⌘ + clic (Ctrl + clic sous Windows et
-// Linux) ouvre le lien directement. Après un saut, le bouton « Retour » de
-// l'en-tête ramène à l'endroit d'où l'on vient.
+// Un clic affiche une bulle (cible, « Modifier », « Retirer ») ; ⌘ + clic (Ctrl
+// + clic) ouvre le lien. « Retour » ramène à la position précédente.
 
 import { getMarkRange, type Editor, type JSONContent } from "@tiptap/core";
 import type { Node as PmNode } from "@tiptap/pm/model";
@@ -25,10 +22,10 @@ import type { TabNode, TabTree } from "./tabs";
 
 import { t, tMessage } from "./i18n";
 
-/** Formats que Text Machine ouvre lui-même. */
+/** Formats ouverts par Text Machine. */
 const OWN_FORMATS = /\.(docx|odt|md|markdown|txt|tmd)$/i;
 
-// --- Reconnaître un lien --------------------------------------------------------
+// --- Analyse d'un lien ----------------------------------------------------------
 
 export type LinkKind = "web" | "anchor" | "file";
 
@@ -40,9 +37,9 @@ export function linkKind(href: string): LinkKind {
 }
 
 /**
- * Ce qu'on a tapé dans la fenêtre « Lien », en adresse complète :
- * « exemple.fr » → « https://exemple.fr », « moi@exemple.fr » → mailto,
- * un nom de fichier (« notes.md », « ../plan.docx ») reste tel quel.
+ * Complète la saisie de la fenêtre « Lien » :
+ * « exemple.fr » → « https://exemple.fr », « moi@exemple.fr » → mailto. Un nom
+ * de fichier (« notes.md », « ../plan.docx ») est inchangé.
  */
 export function normalizeTyped(text: string): string {
   const t = text.trim();
@@ -53,8 +50,8 @@ export function normalizeTyped(text: string): string {
   return `https://${t}`;
 }
 
-// --- Liens vers un titre ou un onglet ------------------------------------------------
-// Même calcul que crates/tm-model/src/links.rs : les deux doivent rester d'accord.
+// --- Liens vers un titre ou un onglet -------------------------------------------
+// Calcul identique à crates/tm-model/src/links.rs : à modifier ensemble.
 
 /** Lettres et chiffres seulement, en minuscules, sans accents. */
 export function anchorKey(text: string): string {
@@ -75,7 +72,7 @@ export function anchorKey(text: string): string {
   return ascii || folded.replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-/** « #… » à partir du texte d'un titre : « L'arrivée à Paris » → « #larrivée-à-paris ». */
+/** Ancre d'un titre : « L'arrivée à Paris » → « #larrivée-à-paris ». */
 export function anchorHref(title: string): string {
   const slug = title
     .trim()
@@ -93,7 +90,7 @@ function decode(text: string): string {
   }
 }
 
-/** Le lien `#…` mène-t-il à ce titre ? (signets Word « tm_… » compris) */
+/** Indique si le lien `#…` désigne ce titre (signets Word « tm_… » compris). */
 export function anchorMatches(href: string, title: string): boolean {
   if (!href.startsWith("#")) return false;
   const anchor = decode(href.slice(1));
@@ -107,7 +104,7 @@ export function anchorMatches(href: string, title: string): boolean {
   return !!key && key === target;
 }
 
-/** Une cible possible : un onglet, ou le n-ième titre d'un onglet. */
+/** Cible possible : un onglet, ou le n-ième titre d'un onglet. */
 export interface LinkTarget {
   kind: "tab" | "heading";
   title: string;
@@ -151,7 +148,7 @@ function headingPos(doc: PmNode, index: number): number | null {
   return found;
 }
 
-// --- Chemins de fichiers ----------------------------------------------------------------
+// --- Chemins de fichiers --------------------------------------------------------
 
 const isAbsolute = (p: string) => /^([a-z]:[\\/]|[\\/])/i.test(p);
 const dirOf = (path: string) => path.replace(/[\\/][^\\/]*$/, "");
@@ -169,7 +166,7 @@ function normalizePath(path: string, sep: string): string {
   return out.join(sep);
 }
 
-/** Le fichier visé et le titre éventuel (« notes.md#scène-2 »). */
+/** Sépare le fichier et le titre éventuel (« notes.md#scène-2 »). */
 function splitFileHref(href: string): { path: string; anchor: string } {
   let path = href;
   if (/^file:/i.test(path)) path = decode(path.replace(/^file:\/\/(localhost)?/i, "")).replace(/^\/([a-z]:)/i, "$1");
@@ -178,7 +175,10 @@ function splitFileHref(href: string): { path: string; anchor: string } {
   return { path: decode(path.slice(0, hash)), anchor: path.slice(hash) };
 }
 
-/** Chemin complet d'un lien vers un fichier, ou null (document sans nom). */
+/**
+ * Chemin complet d'un lien vers un fichier ; null si le document n'a pas de
+ * nom.
+ */
 export function resolveFile(href: string, from: string | null): string | null {
   const { path } = splitFileHref(href);
   if (!path) return null;
@@ -188,7 +188,7 @@ export function resolveFile(href: string, from: string | null): string | null {
   return normalizePath(`${dirOf(from)}/${path}`, sep);
 }
 
-/** Chemin de `target` vu depuis le dossier de `from` (« ../Annexes/plan.docx »). */
+/** Chemin de `target` relatif au dossier de `from` (« ../Annexes/plan.docx »). */
 export function relativePath(target: string, from: string | null): string {
   if (!from) return target;
   const a = dirOf(from).split(/[\\/]/);
@@ -201,25 +201,28 @@ export function relativePath(target: string, from: string | null): string {
   return [...Array(a.length - i).fill(".."), ...b.slice(i)].join("/");
 }
 
-// --- La bulle, l'ouverture, le retour ----------------------------------------------------
+// --- Bulle, ouverture, retour ---------------------------------------------------
 
 export interface LinkDeps {
   editor: Editor;
   tabs: TabTree;
   currentPath: () => string | null;
-  /** Ouvre un document dans Text Machine (en proposant d'enregistrer l'actuel). */
+  /** Ouvre un document dans Text Machine. */
   openDocument: (path: string) => Promise<boolean>;
-  /** Repère du document affiché, même sans nom. */
+  /** Identifiant du document affiché, même sans nom. */
   currentDoc: () => string;
-  /** Réaffiche un document quitté (faux : il n'est plus ouvert et n'a pas de fichier). */
+  /**
+   * Réaffiche un document quitté. Faux s'il n'est plus ouvert et n'a pas de
+   * fichier.
+   */
   returnTo: (doc: string, path: string | null) => Promise<boolean>;
   /** Ouvre la fenêtre « Lien » sur le lien sous le curseur. */
   editLink: () => void;
-  /** Vrai pendant un export (l'éditeur montre un document temporaire). */
+  /** Vrai pendant un export (l'éditeur affiche un document temporaire). */
   isBusy: () => boolean;
   /**
-   * Lien vers une page Markdown qui n'existe pas encore : propose de la
-   * créer (avec ce titre) et rend vrai si elle a été créée.
+   * Propose de créer la page Markdown visée par un lien cassé. Vrai si elle a
+   * été créée.
    */
   createPage?: (path: string, title: string) => Promise<boolean>;
 }
@@ -236,9 +239,9 @@ export class Links {
   private backButton = document.getElementById("link-back") as HTMLButtonElement;
   private forwardButton = document.getElementById("link-forward") as HTMLButtonElement;
   private history: Place[] = [];
-  /** Les endroits quittés par « Retour », pour « Suivant ». */
+  /** Positions quittées par « Retour », pour « Suivant ». */
   private future: Place[] = [];
-  /** Fichiers déjà vérifiés : existent-ils ? */
+  /** Cache d'existence des fichiers. */
   private exists = new Map<string, boolean>();
   private checking = new Set<string>();
   private targetsCache: { at: number; list: LinkTarget[] } | null = null;
@@ -259,7 +262,7 @@ export class Links {
     });
     this.backButton.addEventListener("click", () => this.back());
     this.forwardButton.addEventListener("click", () => this.forward());
-    // ⌘[ / ⌘] sur Mac, Alt+← / Alt+→ ailleurs : comme dans un navigateur.
+    // Retour et Suivant : ⌘[ / ⌘] sur Mac, Alt+← / Alt+→ ailleurs.
     window.addEventListener("keydown", (e) => {
       const mac = isMac && e.metaKey && !e.altKey && !e.shiftKey;
       const other = !isMac && e.altKey && !e.ctrlKey && !e.shiftKey;
@@ -274,7 +277,7 @@ export class Links {
       }
     });
 
-    // ⌘ + clic (Ctrl + clic) : ouvre le lien sans passer par la bulle.
+    // ⌘ + clic (Ctrl + clic) : ouvre le lien directement.
     editor.view.dom.addEventListener(
       "mousedown",
       (e) => {
@@ -287,17 +290,17 @@ export class Links {
       },
       true,
     );
-    // Un clic simple ne suit jamais le lien (on reste dans l'éditeur).
+    // Un clic simple ne suit jamais le lien.
     editor.view.dom.addEventListener("click", (e) => {
       if ((e.target as HTMLElement).closest?.("a[href]")) e.preventDefault();
     });
-    // Main en forme de doigt sur les liens quand ⌘ (Ctrl) est enfoncé.
+    // Curseur « pointer » sur les liens quand ⌘ (Ctrl) est enfoncé.
     const modifier = (e: KeyboardEvent | MouseEvent) =>
       document.body.classList.toggle("link-modifier", isMac ? e.metaKey : e.ctrlKey);
     window.addEventListener("keydown", modifier);
     window.addEventListener("keyup", modifier);
     window.addEventListener("blur", () => document.body.classList.remove("link-modifier"));
-    // Des fichiers ont pu être déplacés pendant qu'on était ailleurs.
+    // Les fichiers ont pu être déplacés entre-temps : nouvelle vérification.
     window.addEventListener("focus", () => {
       this.exists.clear();
       this.recheck();
@@ -334,7 +337,7 @@ export class Links {
     return this.targets().find((t) => t.title && anchorMatches(href, t.title)) ?? null;
   }
 
-  /** Pour le repérage des liens cassés (extensions/link.ts). */
+  /** Utilisé par extensions/link.ts pour signaler les liens cassés. */
   isBroken = (href: string): boolean => {
     const kind = linkKind(href);
     if (kind === "web") return false;
@@ -349,7 +352,7 @@ export class Links {
   private check(path: string) {
     if (this.checking.has(path)) return;
     this.checking.add(path);
-    // Les vérifications d'un même passage partent ensemble.
+    // Regroupe les vérifications d'un même passage en un seul appel.
     queueMicrotask(async () => {
       const paths = [...this.checking];
       this.checking.clear();
@@ -358,12 +361,15 @@ export class Links {
         paths.forEach((p, i) => this.exists.set(p, found[i]));
         if (found.some((f) => !f)) refreshLinkCheck(this.deps.editor.view);
       } catch {
-        /* sans réponse : on ne signale rien */
+        /* sans réponse : aucun signalement */
       }
     });
   }
 
-  /** Après un changement de document, d'onglet ou de titre ailleurs. */
+  /**
+   * Relance la vérification après un changement de document, d'onglet ou de
+   * titre.
+   */
   recheck() {
     this.targetsCache = null;
     refreshLinkCheck(this.deps.editor.view);
@@ -379,7 +385,7 @@ export class Links {
   private remember(place: Place) {
     this.history.push(place);
     if (this.history.length > 50) this.history.shift();
-    // Un nouveau saut : les « Suivant » d'avant n'ont plus de sens.
+    // Un nouveau déplacement vide l'historique « Suivant ».
     this.future = [];
     this.renderBack();
   }
@@ -419,8 +425,8 @@ export class Links {
     this.exists.set(path, found);
     if (!found) {
       refreshLinkCheck(this.deps.editor.view);
-      // Une page Markdown pas encore écrite (comme dans un wiki) : on propose
-      // de la créer, avec le texte du lien comme titre.
+      // Page Markdown inexistante : propose de la créer, avec le texte du lien
+      // comme titre.
       const created =
         /\.(md|markdown)$/i.test(path) && this.deps.createPage
           ? await this.deps.createPage(path, this.linkAtCursor()?.href === href ? this.linkText() : "")
@@ -447,7 +453,7 @@ export class Links {
     }
   }
 
-  /** Revient là où l'on était avant le dernier lien suivi. */
+  /** Revient à la position précédant le dernier lien suivi. */
   async back() {
     const place = this.history.pop();
     if (place) this.future.push(this.here());
@@ -455,7 +461,7 @@ export class Links {
     if (place) await this.goTo(place);
   }
 
-  /** Refait le saut défait par « Retour ». */
+  /** Refait le déplacement annulé par « Retour ». */
   async forward() {
     const place = this.future.pop();
     if (place) this.history.push(this.here());
@@ -463,7 +469,7 @@ export class Links {
     if (place) await this.goTo(place);
   }
 
-  /** Le texte du lien sous le curseur. */
+  /** Texte du lien sous le curseur. */
   private linkText(): string {
     const link = this.linkAtCursor();
     return link ? this.deps.editor.state.doc.textBetween(link.from, link.to, " ").trim() : "";
@@ -477,13 +483,13 @@ export class Links {
     editor.chain().focus().setTextSelection(Math.max(1, pos)).scrollIntoView().run();
   }
 
-  /** Le document a changé de nom : « Retour » le retrouve quand même. */
+  /** Met à jour l'historique après le renommage d'un document. */
   renamed(from: string, to: string) {
     for (const place of [...this.history, ...this.future]) if (place.path === from) place.path = to;
     this.documentChanged();
   }
 
-  /** Un autre document est ouvert : les retours vers lui restent possibles. */
+  /** Changement de document : l'historique est conservé. */
   documentChanged() {
     this.exists.clear();
     this.recheck();
@@ -504,9 +510,9 @@ export class Links {
     }
   }
 
-  // --- La bulle sous le lien ---
+  // --- Bulle du lien ---
 
-  /** Le lien sous le curseur : adresse et étendue. */
+  /** Lien sous le curseur : adresse et étendue. */
   linkAtCursor(): { href: string; chip: string | null; from: number; to: number } | null {
     const { state } = this.deps.editor;
     const type = state.schema.marks.link;
@@ -523,7 +529,7 @@ export class Links {
     return { href: String(mark.attrs.href ?? ""), chip: mark.attrs.chip ?? null, ...range };
   }
 
-  /** Où mène un lien, en mots : « Titre « Le départ » », « notes.md »… */
+  /** Description d'une cible : « Titre « Le départ » », « notes.md »… */
   describe(href: string): { icon: string; text: string; title: string; broken: boolean } {
     const kind = linkKind(href);
     if (kind === "web") {
@@ -596,7 +602,7 @@ export class Links {
     }
   }
 
-  // --- Petit message en bas de la fenêtre ---
+  // --- Message temporaire en bas de la fenêtre ---
 
   toast(text: string) {
     let el = document.getElementById("link-toast");

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Ajouts au fichier Info.plist de l'application Mac (Tauri les fusionne).
-     Le Mac affiche ce texte quand Text Machine demande le micro. -->
+<!-- Clés ajoutées par Tauri au fichier Info.plist de l'application Mac.
+     Texte affiché par macOS lors de la demande d'accès au micro. -->
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>

@@ -1,26 +1,13 @@
-//! Modèle de document de Text Machine.
+//! Modèle de document, indépendant de toute interface.
 //!
-//! Ce crate ne dépend d'aucune interface graphique. Sa représentation JSON
-//! suit volontairement celle de ProseMirror / TipTap (`{"type": "doc",
-//! "content": [...]}`) : l'éditeur web peut ainsi envoyer son document tel
-//! quel au cœur Rust, et une future vue native pourra réutiliser le même
-//! modèle.
+//! Sa représentation JSON est celle de ProseMirror / TipTap (`{"type": "doc",
+//! "content": [...]}`), échangée telle quelle avec l'éditeur.
 //!
-//! Comment lire ce fichier : un [`Document`] contient des [`Block`]
-//! (paragraphe, titre, liste, tableau…). Les blocs de texte contiennent des
-//! [`Inline`] (du texte, un retour à la ligne, un appel de note), et le texte
-//! porte des [`Mark`] (gras, italique, lien, couleur…). Viennent ensuite les
-//! onglets ([`Tab`]), la feuille de styles ([`StyleSheet`]) et le format des
-//! pages ([`PageSetup`]).
-//!
-//! Les lignes `#[derive(Serialize, Deserialize)]` et `#[serde(…)]` demandent
-//! à la bibliothèque serde d'écrire toute seule la conversion en JSON. Par
-//! exemple, `#[serde(tag = "type", rename_all = "camelCase")]` sur
-//! [`Block`] fait que `Block::Paragraph { content, .. }` s'écrit
-//! `{"type": "paragraph", "content": [...]}`, exactement comme TipTap.
-//! `#[serde(default)]` : si le champ manque dans le JSON, on prend la
-//! valeur par défaut ; `skip_serializing_if` : on ne l'écrit pas s'il est
-//! vide, pour garder des fichiers courts.
+//! Un [`Document`] contient des [`Block`] (paragraphe, titre, liste, tableau…),
+//! dont les blocs de texte contiennent des [`Inline`] (texte, retour à la
+//! ligne, appel de note) portant des [`Mark`] (gras, lien, couleur…). Le module
+//! définit aussi les onglets ([`Tab`]), la feuille de styles ([`StyleSheet`])
+//! et le format des pages ([`PageSetup`]).
 
 use serde::{Deserialize, Serialize};
 
@@ -31,7 +18,7 @@ pub mod postits;
 
 pub use postits::PostitAttrs;
 
-/// Un document complet : une suite de blocs.
+/// Document : une suite de blocs.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(tag = "type", rename = "doc")]
 pub struct Document {
@@ -39,7 +26,7 @@ pub struct Document {
     pub content: Vec<Block>,
 }
 
-/// Les blocs (paragraphes, titres, listes…).
+/// Blocs (paragraphes, titres, listes…).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Block {
@@ -92,12 +79,12 @@ pub enum Block {
     HorizontalRule,
     /// Saut de page manuel.
     PageBreak,
-    /// Tableau : une suite de lignes (`TableRow`).
+    /// Tableau : suite de lignes (`TableRow`).
     Table {
         #[serde(default)]
         content: Vec<Block>,
     },
-    /// Ligne de tableau : une suite de cellules (`TableCell` ou `TableHeader`).
+    /// Ligne de tableau : suite de cellules (`TableCell` ou `TableHeader`).
     TableRow {
         #[serde(default)]
         content: Vec<Block>,
@@ -108,34 +95,31 @@ pub enum Block {
         #[serde(default)]
         content: Vec<Block>,
     },
-    /// Cellule d'en-tête (en gras, en haut du tableau).
+    /// Cellule d'en-tête.
     TableHeader {
         #[serde(default)]
         attrs: CellAttrs,
         #[serde(default)]
         content: Vec<Block>,
     },
-    /// Titre d'onglet. N'existe pas dans l'éditeur (chaque onglet y a son
-    /// propre document) : il sert seulement à mettre plusieurs onglets à la
-    /// suite dans un fichier Word, Markdown ou texte (voir [`flatten_tabs`]).
+    /// Titre d'onglet. Absent de l'éditeur, où chaque onglet a son document :
+    /// utilisé pour réunir les onglets dans un fichier Word, Markdown ou texte
+    /// (voir [`flatten_tabs`]).
     TabTitle {
         attrs: TabTitleAttrs,
     },
-    /// Image. Pour l'instant l'image elle-même est dans `src` (adresse
-    /// `data:` en base64) ; elle ira plus tard dans la table `media` du format.
+    /// Image, stockée dans `src` (adresse `data:` en base64).
     Image {
         attrs: ImageAttrs,
     },
-    /// Table des matières : la liste des titres de l'onglet, recalculée
-    /// par l'éditeur (et par Word à l'ouverture).
+    /// Table des matières de l'onglet, recalculée par l'éditeur et par Word.
     TableOfContents,
-    /// Tableau de post-it : une grille de [`Block::Postit`] (voir le
-    /// module [`postits`]).
+    /// Tableau de post-it : grille de [`Block::Postit`] (voir [`postits`]).
     PostitBoard {
         #[serde(default)]
         content: Vec<Block>,
     },
-    /// Un post-it : un texte court, sans mise en forme, et sa couleur.
+    /// Post-it : texte court sans mise en forme, et couleur.
     Postit {
         #[serde(default)]
         attrs: PostitAttrs,
@@ -150,7 +134,7 @@ pub struct CellAttrs {
     pub colspan: u32,
     #[serde(default = "one")]
     pub rowspan: u32,
-    /// Largeur de la colonne en pixels, si elle a été réglée à la souris.
+    /// Largeur de la colonne en pixels, si elle a été modifiée.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub colwidth: Option<Vec<u32>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -183,7 +167,7 @@ pub struct ImageAttrs {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TabTitleAttrs {
-    /// 1 = onglet, 2 = sous-onglet, 3 = sous-sous-onglet.
+    /// 1 : onglet, 2 : sous-onglet, 3 : troisième niveau.
     pub level: u8,
     pub title: String,
 }
@@ -195,8 +179,7 @@ pub struct HeadingAttrs {
     pub style: BlockStyle,
 }
 
-/// Mise en forme d'un paragraphe ou d'un titre. Les valeurs absentes
-/// (`None`) prennent la valeur par défaut du style.
+/// Mise en forme d'un paragraphe ou d'un titre. `None` : valeur du style.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BlockStyle {
@@ -210,7 +193,7 @@ pub struct BlockStyle {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub indent: Option<u8>,
     /// Style de paragraphe créé par l'utilisateur (identifiant d'un
-    /// [`CustomStyle`] de la feuille de styles).
+    /// [`CustomStyle`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_style: Option<String>,
 }
@@ -249,7 +232,7 @@ pub struct CodeBlockAttrs {
     pub language: Option<String>,
 }
 
-/// Le contenu d'un bloc de texte : du texte mis en forme et des retours à la ligne.
+/// Contenu d'un bloc de texte.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Inline {
@@ -259,8 +242,8 @@ pub enum Inline {
         marks: Vec<Mark>,
     },
     HardBreak,
-    /// Appel de note de bas de page : le numéro dans le texte ; le texte de
-    /// la note est dans `attrs.content`.
+    /// Appel de note de bas de page ; le texte de la note est dans
+    /// `attrs.content`.
     Footnote {
         #[serde(default)]
         attrs: FootnoteAttrs,
@@ -271,7 +254,8 @@ pub enum Inline {
 pub struct FootnoteAttrs {
     #[serde(default)]
     pub id: String,
-    /// Texte de la note (sans mise en forme ; `\n` sépare les paragraphes).
+    /// Texte de la note, sans mise en forme ; `
+    /// ` sépare les paragraphes.
     #[serde(default)]
     pub content: String,
 }
@@ -284,15 +268,14 @@ pub struct ChangeAttrs {
     /// Date ISO 8601, par exemple `"2026-11-22T18:30:00Z"`.
     #[serde(default)]
     pub date: String,
-    /// Niveau de révision (1 à 5, comme Scrivener) : chaque niveau a sa
-    /// couleur. Absent : niveau 1.
+    /// Niveau de révision (1 à 5), associé à une couleur. Absent : niveau 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<u8>,
 }
 
 impl ChangeAttrs {
-    /// Auteur tel qu'écrit dans Word : « Moi · révision 2 » à partir du
-    /// niveau 2 (Word ne connaît pas les niveaux de révision).
+    /// Auteur écrit dans Word, qui n'a pas de niveaux de révision : « Moi ·
+    /// révision 2 » à partir du niveau 2.
     pub fn word_author(&self) -> String {
         let author = if self.author.is_empty() {
             "Text Machine"
@@ -305,7 +288,7 @@ impl ChangeAttrs {
         }
     }
 
-    /// L'inverse de [`ChangeAttrs::word_author`].
+    /// Inverse de [`ChangeAttrs::word_author`].
     pub fn from_word_author(word: &str, date: &str) -> Self {
         let (author, level) = match word.rsplit_once(" · révision ") {
             Some((a, n)) => match n.trim().parse::<u8>() {
@@ -339,7 +322,7 @@ pub enum Mark {
         #[serde(default)]
         attrs: TextStyleAttrs,
     },
-    /// Surlignage (couleur de fond façon « surligneur »).
+    /// Surlignage (couleur de fond).
     Highlight {
         #[serde(default)]
         attrs: HighlightAttrs,
@@ -350,30 +333,29 @@ pub enum Mark {
     CharStyle {
         attrs: CharStyleAttrs,
     },
-    /// Suggestion : texte ajouté, en attente d'acceptation.
+    /// Suggestion : texte ajouté, en attente.
     Insertion {
         #[serde(default)]
         attrs: ChangeAttrs,
     },
-    /// Suggestion : texte supprimé (encore visible, barré), en attente.
+    /// Suggestion : texte supprimé, en attente (affiché barré).
     Deletion {
         #[serde(default)]
         attrs: ChangeAttrs,
     },
-    /// Commentaire dans la marge sur ce texte. Chaque morceau du texte
-    /// commenté porte toute la discussion (même `id`).
+    /// Commentaire dans la marge. Chaque fragment du texte commenté porte toute
+    /// la discussion (même `id`).
     Comment {
         #[serde(default)]
         attrs: CommentAttrs,
     },
-    /// Note de travail : texte laissé pour soi dans le document, visible
-    /// dans l'éditeur mais retiré des exports, de l'impression et du
-    /// nombre de mots (voir [`annotations`]).
+    /// Note de travail : visible dans l'éditeur, exclue des exports, de
+    /// l'impression et du nombre de mots (voir [`annotations`]).
     Annotation,
 }
 
-/// Une discussion dans la marge : le commentaire, ses réponses, et s'il est
-/// résolu (il reste dans le fichier mais n'est plus affiché).
+/// Discussion : commentaire, réponses et état. Une discussion résolue reste
+/// dans le fichier mais n'est plus affichée.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct CommentAttrs {
     #[serde(default)]
@@ -392,7 +374,7 @@ pub struct CommentAttrs {
     pub resolved: bool,
 }
 
-/// Une réponse dans une discussion.
+/// Réponse dans une discussion.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct CommentReply {
     #[serde(default)]
@@ -412,8 +394,8 @@ pub struct CharStyleAttrs {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LinkAttrs {
     pub href: String,
-    /// Lien affiché comme une étiquette (façon Gmail) : sa couleur de fond,
-    /// `#rrggbb`. Voir [`links::chip_ink`] pour la couleur du texte.
+    /// Lien affiché en étiquette : couleur de fond `#rrggbb`. Couleur du
+    /// texte : [`links::chip_ink`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chip: Option<String>,
 }
@@ -444,7 +426,7 @@ pub struct HighlightAttrs {
 }
 
 impl Inline {
-    /// Du texte sans mise en forme.
+    /// Crée un texte sans mise en forme.
     pub fn text(text: impl Into<String>) -> Self {
         Inline::Text {
             text: text.into(),
@@ -454,7 +436,7 @@ impl Inline {
 }
 
 impl Block {
-    /// Un paragraphe contenant du texte simple.
+    /// Crée un paragraphe de texte simple.
     pub fn paragraph(text: impl Into<String>) -> Self {
         Block::Paragraph {
             attrs: BlockStyle::default(),
@@ -462,7 +444,7 @@ impl Block {
         }
     }
 
-    /// Un titre de niveau `level` (1 à 6).
+    /// Crée un titre de niveau `level` (1 à 6).
     pub fn heading(level: u8, text: impl Into<String>) -> Self {
         Block::Heading {
             attrs: HeadingAttrs {
@@ -481,7 +463,7 @@ impl Block {
             | Block::Postit { content, .. } => {
                 for inline in content {
                     match inline {
-                        // Les notes de travail ne font pas partie du texte.
+                        // Les notes de travail sont exclues du texte.
                         Inline::Text { marks, .. } if annotations::is_note(marks) => {}
                         Inline::Text { text, .. } => out.push_str(text),
                         Inline::HardBreak => out.push('\n'),
@@ -522,7 +504,7 @@ impl Document {
         Self { content }
     }
 
-    /// Le texte du document, sans mise en forme, un bloc par ligne.
+    /// Texte du document sans mise en forme, un bloc par ligne.
     pub fn plain_text(&self) -> String {
         let mut out = String::new();
         for block in &self.content {
@@ -531,20 +513,19 @@ impl Document {
         out
     }
 
-    /// Nombre de mots : suites de caractères séparées par des espaces, qui
-    /// contiennent au moins une lettre ou un chiffre (le « ! » isolé de la
-    /// typographie française n'est pas un mot).
+    /// Nombre de mots : suites de caractères séparées par des espaces et
+    /// contenant au moins une lettre ou un chiffre (un « ! » isolé n'est pas
+    /// compté).
     pub fn word_count(&self) -> usize {
         self.stats().words
     }
 
-    /// Mots et signes (caractères), avec et sans espaces.
+    /// Nombre de mots et de signes, avec et sans espaces.
     pub fn stats(&self) -> TextStats {
         TextStats::of(&self.plain_text())
     }
 
-    /// Appelle `f` sur chaque image du document, où qu'elle soit (listes,
-    /// citations, tableaux…).
+    /// Appelle `f` sur chaque image du document, à toute profondeur.
     pub fn for_each_image_mut(&mut self, mut f: impl FnMut(&mut ImageAttrs)) {
         fn walk(blocks: &mut [Block], f: &mut dyn FnMut(&mut ImageAttrs)) {
             for block in blocks {
@@ -578,12 +559,12 @@ impl Document {
     }
 }
 
-/// Statistiques d'un texte, comme « Outils > Nombre de mots » de Google Docs.
+/// Statistiques d'un texte (Outils > Nombre de mots).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextStats {
     pub words: usize,
-    /// Signes espaces compris (les fins de paragraphe ne comptent pas).
+    /// Signes, espaces comprises (fins de paragraphe exclues).
     pub characters: usize,
     /// Signes sans les espaces.
     pub characters_no_spaces: usize,
@@ -607,11 +588,10 @@ impl TextStats {
 
 // --- Onglets -------------------------------------------------------------------
 
-/// Profondeur maximale des onglets (onglet, sous-onglet, sous-sous-onglet).
+/// Profondeur maximale des onglets.
 pub const MAX_TAB_LEVEL: u8 = 3;
 
-/// Un onglet du document, comme dans Google Docs : un titre, son propre
-/// contenu, et éventuellement des sous-onglets.
+/// Onglet du document : titre, contenu et sous-onglets.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tab {
@@ -622,7 +602,7 @@ pub struct Tab {
     pub document: Document,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Tab>,
-    /// Objectif de mots de l'onglet (absent = pas d'objectif).
+    /// Objectif de mots (absent : aucun).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub goal: Option<u32>,
 }
@@ -639,17 +619,16 @@ impl Tab {
     }
 }
 
-/// Titre donné au premier onglet d'un document qui n'en a pas.
+/// Titre du premier onglet d'un document sans onglets.
 pub const DEFAULT_TAB_TITLE: &str = "Onglet 1";
 
 fn count_tabs(tabs: &[Tab]) -> usize {
     tabs.iter().map(|t| 1 + count_tabs(&t.children)).sum()
 }
 
-/// Met tous les onglets à la suite dans un seul document, pour les formats
-/// qui ne connaissent pas les onglets (Word, Markdown, texte). Chaque onglet
-/// commence par un [`Block::TabTitle`]. Un document d'un seul onglet est
-/// écrit tel quel, sans titre d'onglet.
+/// Réunit les onglets dans un seul document, pour les formats qui n'en ont pas
+/// (Word, Markdown, texte). Chacun commence par un [`Block::TabTitle`], sauf
+/// s'il n'y en a qu'un.
 pub fn flatten_tabs(tabs: &[Tab]) -> Document {
     if count_tabs(tabs) <= 1 {
         return tabs.first().map(|t| t.document.clone()).unwrap_or_default();
@@ -671,10 +650,9 @@ pub fn flatten_tabs(tabs: &[Tab]) -> Document {
     Document::new(content)
 }
 
-/// Les titres (niveau, texte) de chaque partie du document : avant le
-/// premier titre d'onglet, puis après chacun. Sert aux tables des
-/// matières, qui listent les titres de leur onglet : « Titre 1 » à
-/// « Titre 3 » (niveaux 2 à 4), sans le « Titre » du document, comme Google Docs.
+/// Titres (niveau, texte) avant le premier titre d'onglet, puis après chacun,
+/// pour les tables des matières. Limité à « Titre 1 » à « Titre 3 » (niveaux 2
+/// à 4).
 pub fn headings_by_tab(blocks: &[Block]) -> Vec<Vec<(u8, String)>> {
     let mut out = vec![Vec::new()];
     for block in blocks {
@@ -698,8 +676,8 @@ pub fn headings_by_tab(blocks: &[Block]) -> Vec<Vec<(u8, String)>> {
     out
 }
 
-/// L'inverse de [`flatten_tabs`] : découpe un document aux titres d'onglet.
-/// Sans titre d'onglet, le document entier devient un seul onglet.
+/// Inverse de [`flatten_tabs`] : découpe un document à ses titres d'onglet.
+/// Sans titre d'onglet, renvoie un seul onglet.
 pub fn split_tabs(doc: Document) -> Vec<Tab> {
     let mut flat: Vec<(u8, Tab)> = Vec::new();
     let mut leading = Vec::new();
@@ -723,8 +701,8 @@ pub fn split_tabs(doc: Document) -> Vec<Tab> {
     if has_text(&leading) || flat.is_empty() {
         flat.insert(0, (1, Tab::new(DEFAULT_TAB_TITLE, Document::new(leading))));
     }
-    // Reconstruit l'arbre : un onglet de niveau N va dans le dernier onglet
-    // de niveau N - 1 (ou au premier niveau s'il n'y en a pas).
+    // Reconstruit l'arbre : un onglet de niveau N est ajouté au dernier onglet
+    // de niveau N - 1, sinon au premier niveau.
     fn insert(tabs: &mut Vec<Tab>, level: u8, tab: Tab) {
         match tabs.last_mut() {
             Some(parent) if level > 1 => insert(&mut parent.children, level - 1, tab),
@@ -746,12 +724,12 @@ pub fn split_tabs(doc: Document) -> Vec<Tab> {
 
 // --- Styles de paragraphe --------------------------------------------------------
 
-/// Un style de paragraphe modifiable (« Texte normal », « Titre 1 »…).
-/// Les tailles et espacements sont en points.
+/// Style de paragraphe (« Texte normal », « Titre 1 »…). Tailles et espacements
+/// en points.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ParagraphStyle {
-    /// Police ; absente : celle du texte normal.
+    /// Absente : police du texte normal.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_family: Option<String>,
     pub font_size: f64,
@@ -847,10 +825,8 @@ impl ParagraphStyle {
     }
 }
 
-/// Un style ajouté par l'utilisateur : de paragraphe (« Citation longue »,
-/// « Dialogue »…) ou de caractère (« Terme étranger »…). Un style de
-/// caractère n'utilise que la mise en forme des caractères (police, graisse,
-/// couleurs, effets), pas celle du paragraphe.
+/// Style créé par l'utilisateur, de paragraphe ou de caractère. Un style de
+/// caractère ignore les propriétés de paragraphe.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CustomStyle {
@@ -870,10 +846,9 @@ pub enum StyleKind {
     Character,
 }
 
-/// La feuille de styles du document : un style par type de paragraphe.
-/// Les titres de niveau 1 à 6 de l'éditeur sont « Titre », puis « Titre 1 »
-/// à « Titre 5 ». « Citation » s'applique aux paragraphes d'une citation,
-/// « Code » aux blocs de code.
+/// Feuille de styles du document. Les niveaux de titre 1 à 6 correspondent à
+/// « Titre », puis « Titre 1 » à « Titre 5 ». « Citation » s'applique aux
+/// paragraphes d'une citation, « Code » aux blocs de code.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct StyleSheet {
@@ -891,14 +866,14 @@ pub struct StyleSheet {
     pub custom: Vec<CustomStyle>,
 }
 
-/// Police du texte normal d'un nouveau document : Lexend, fournie avec
-/// Text Machine (licence OFL), donc présente sur tous les ordinateurs.
+/// Police du texte normal d'un nouveau document, fournie avec l'application
+/// (licence OFL).
 pub const DEFAULT_FONT: &str = "Lexend";
 
-/// Police du style « Code » : à chasse fixe.
+/// Police à chasse fixe du style « Code ».
 pub const CODE_FONT: &str = "Courier New";
 
-/// Graisse du texte normal d'un nouveau document : Light (300).
+/// Graisse du texte normal d'un nouveau document (Light).
 pub const DEFAULT_WEIGHT: u16 = 300;
 
 impl Default for StyleSheet {
@@ -944,7 +919,7 @@ impl Default for StyleSheet {
 }
 
 impl StyleSheet {
-    /// Le style d'un titre de niveau 1 à 6 (1 = « Titre », 2 = « Titre 1 »…).
+    /// Style d'un titre de niveau 1 à 6 (1 : « Titre », 2 : « Titre 1 »…).
     pub fn heading(&self, level: u8) -> &ParagraphStyle {
         match level {
             1 => &self.title,
@@ -967,7 +942,7 @@ impl StyleSheet {
         }
     }
 
-    /// Un style créé par l'utilisateur, d'après son identifiant.
+    /// Style créé par l'utilisateur, d'après son identifiant.
     pub fn custom(&self, id: &str) -> Option<&CustomStyle> {
         self.custom.iter().find(|s| s.id == id)
     }
@@ -986,28 +961,26 @@ impl StyleSheet {
 #[serde(rename_all = "camelCase", default)]
 pub struct PageSetup {
     pub size: PageSize,
-    /// Largeur et hauteur en portrait, en millimètres, du format
-    /// personnalisé (sans effet pour les autres formats).
+    /// Dimensions en portrait du format personnalisé, en millimètres.
     pub custom_width: f64,
     pub custom_height: f64,
-    /// Paysage (pages plus larges que hautes).
+    /// Orientation paysage.
     pub landscape: bool,
     /// Marges en millimètres.
     pub margins: Margins,
-    /// Afficher le numéro en bas de chaque page.
+    /// Affiche le numéro en bas de chaque page.
     pub page_numbers: bool,
-    /// Numéro de la première page du document (1 d'ordinaire).
+    /// Numéro de la première page.
     pub first_page_number: u32,
-    /// Affichage continu, sans pages (« Sans pagination » de Google Docs).
-    /// Les exports PDF et l'impression restent découpés en pages.
+    /// Affichage continu, sans pages. Les exports PDF et l'impression restent
+    /// paginés.
     pub pageless: bool,
-    /// En-tête : le même texte en haut de chaque page (une ligne par
-    /// paragraphe, vide s'il n'y en a pas).
+    /// En-tête de chaque page : une ligne par paragraphe, vide s'il n'y en a
+    /// pas.
     pub header: String,
-    /// Pied de page : le même texte en bas de chaque page, au-dessus du numéro.
+    /// Pied de chaque page, au-dessus du numéro.
     pub footer: String,
-    /// Ni en-tête, ni pied de page, ni numéro sur la première page
-    /// (page de titre).
+    /// Ni en-tête, ni pied, ni numéro sur la première page.
     pub different_first_page: bool,
 }
 
@@ -1030,7 +1003,7 @@ impl Default for PageSetup {
 }
 
 impl PageSetup {
-    /// Largeur et hauteur de la page en millimètres, orientation comprise.
+    /// Dimensions de la page en millimètres, selon l'orientation.
     pub fn dimensions_mm(&self) -> (f64, f64) {
         let (w, h) = self
             .size
@@ -1043,9 +1016,8 @@ impl PageSetup {
         }
     }
 
-    /// Choisit le format d'après la largeur et la hauteur lues dans un
-    /// fichier Word ou LibreOffice : un format connu s'il y en a un à un
-    /// millimètre près, sinon un format personnalisé.
+    /// Déduit le format de dimensions lues dans un fichier : un format connu à
+    /// un millimètre près, sinon un format personnalisé.
     pub fn set_dimensions_mm(&mut self, w: f64, h: f64) {
         self.landscape = w > h;
         let (short, long) = (w.min(h), w.max(h));
@@ -1061,7 +1033,7 @@ impl PageSetup {
     }
 }
 
-/// Côté d'une page : entre 5 cm et 1 m.
+/// Limites d'un côté de page : de 5 cm à 1 m.
 fn clamp_side(mm: f64) -> f64 {
     if mm.is_finite() {
         mm.clamp(50.0, 1000.0)
@@ -1070,7 +1042,7 @@ fn clamp_side(mm: f64) -> f64 {
     }
 }
 
-/// Formats de page. Les mêmes, avec les mêmes tailles, que `SIZES_MM` dans
+/// Formats de page. Valeurs identiques à `SIZES_MM` dans
 /// `app/src/extensions/pagination.ts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum PageSize {
@@ -1084,12 +1056,12 @@ pub enum PageSize {
     Digest,
     /// Grand livre, 6 × 9 pouces.
     Trade,
-    /// Taille choisie (`custom_width`, `custom_height`).
+    /// Dimensions personnalisées (`custom_width`, `custom_height`).
     Custom,
 }
 
 impl PageSize {
-    /// Tous les formats qui ont une taille fixe.
+    /// Formats de dimensions fixes.
     pub const KNOWN: [PageSize; 6] = [
         PageSize::A4,
         PageSize::Letter,
@@ -1099,7 +1071,7 @@ impl PageSize {
         PageSize::Trade,
     ];
 
-    /// Largeur et hauteur en portrait, en millimètres (rien pour un format
+    /// Dimensions en portrait, en millimètres (`None` pour un format
     /// personnalisé).
     pub fn portrait_mm(self) -> Option<(f64, f64)> {
         Some(match self {
@@ -1124,7 +1096,7 @@ pub struct Margins {
 }
 
 impl Default for Margins {
-    /// 2,54 cm partout, comme Google Docs.
+    /// 2,54 cm de chaque côté.
     fn default() -> Self {
         Self {
             top: 25.4,
@@ -1139,7 +1111,7 @@ impl Default for Margins {
 mod tests {
     use super::*;
 
-    /// JSON tel que TipTap (StarterKit) le produit.
+    /// JSON produit par TipTap (StarterKit).
     const TIPTAP_JSON: &str = r#"{
         "type": "doc",
         "content": [
@@ -1181,7 +1153,8 @@ mod tests {
     #[test]
     fn compte_les_mots() {
         let doc = Document::from_json(TIPTAP_JSON).unwrap();
-        // Bonjour / Un mot en gras / un lien / point un / let x 1; (« = » n'est pas un mot)
+        // Bonjour / Un mot en gras / un lien / point un / let x 1; (« = » n'est
+        // pas compté)
         assert_eq!(doc.word_count(), 1 + 4 + 2 + 2 + 3);
     }
 
@@ -1259,7 +1232,7 @@ mod tests {
         let back: serde_json::Value = serde_json::from_str(&doc.to_json().unwrap()).unwrap();
         let original: serde_json::Value = serde_json::from_str(json).unwrap();
         assert_eq!(back, original);
-        // La note ne compte pas dans le texte.
+        // La note de bas de page n'est pas comptée dans le texte.
         assert_eq!(doc.plain_text(), "\nTexteajoutretrait\n");
     }
 

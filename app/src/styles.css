@@ -1,9 +1,8 @@
-/* Interface inspirée de Google Docs et de « Docs » de La Suite numérique :
-   en-tête clair, barre d'outils arrondie, panneau des onglets à gauche,
-   feuilles blanches sur un fond gris-bleu très pâle. */
+/* Styles de l'interface : en-tête, barre d'outils, panneaux, feuilles,
+   boîtes de dialogue, impression et mode sombre. */
 
-/* Lexend, police par défaut, fournie avec l'application (licence OFL,
-   public/polices/OFL-Lexend.txt). Police variable : graisses 100 à 900. */
+/* Lexend, police par défaut (licence OFL, public/polices/OFL-Lexend.txt).
+   Variable : graisses 100 à 900. */
 @font-face {
   font-family: "Lexend";
   src: url("/polices/Lexend.ttf") format("truetype");
@@ -66,7 +65,7 @@ input {
   background: var(--desk);
 }
 
-/* Les documents ouverts, comme les onglets d'un navigateur (documents.ts). */
+/* Onglets des documents ouverts (documents.ts). */
 .doc-bar {
   display: flex;
   align-items: flex-end;
@@ -91,7 +90,7 @@ input {
   display: flex;
   align-items: center;
   gap: 4px;
-  /* Largeur du nom ; ils se serrent quand il y en a beaucoup. */
+  /* Largeur selon le nom, réduite quand les onglets sont nombreux. */
   flex: 0 1 auto;
   min-width: 96px;
   max-width: 220px;
@@ -121,7 +120,7 @@ input {
   outline-offset: -2px;
 }
 
-/* Un trait entre deux onglets au repos. */
+/* Séparateur entre deux onglets inactifs. */
 .doc-tab:not(.active):not(:hover) + .doc-tab:not(.active):not(:hover)::before {
   content: "";
   position: absolute;
@@ -147,7 +146,7 @@ input {
   white-space: nowrap;
 }
 
-/* L'enregistrement a échoué : un point devant le nom. */
+/* Échec d'enregistrement : point devant le nom. */
 .doc-tab.unsaved .doc-tab-name::before {
   content: "● ";
   color: var(--accent);
@@ -408,8 +407,8 @@ input {
   width: 122px;
 }
 
-/* Une seule ligne : ce qui ne tient pas passe dans le panneau « ⋮ »
-   (voir toolbar-overflow.ts). */
+/* Une seule ligne : le surplus passe dans le panneau « ⋮ »
+   (toolbar-overflow.ts). */
 .toolbar > *,
 .toolbar-more-panel > * {
   flex-shrink: 0;
@@ -449,7 +448,7 @@ input {
   background: #c7c7c7;
 }
 
-/* Choix de la police : un bouton écrit dans la police, qui ouvre la liste. */
+/* Bouton de police, affiché dans la police courante. */
 .toolbar .font-button {
   justify-content: space-between;
   width: 132px;
@@ -457,8 +456,7 @@ input {
   font-size: 14px;
 }
 
-/* Bouton « Style » et son menu (aperçu de chaque style, filets entre les
-   groupes, comme dans Google Docs). */
+/* Bouton « Style » et son menu (aperçu des styles, séparateurs). */
 .toolbar .style-button {
   width: 150px;
 }
@@ -480,8 +478,8 @@ input {
   margin: 0;
 }
 
-/* En mode sombre, le menu est foncé : les aperçus gardent la couleur du
-   menu (le noir des styles serait illisible). */
+/* Mode sombre : les aperçus prennent la couleur du menu, le noir des styles
+   étant illisible. */
 html[data-theme="dark"] .style-menu .menu-item .label {
   color: inherit !important;
   background: none !important;
@@ -683,7 +681,7 @@ html[data-theme="dark"] .style-menu .menu-item .label {
   outline-offset: -1px;
 }
 
-/* Choix de couleur : l'icône au-dessus d'une barre de couleur. */
+/* Choix de couleur : icône au-dessus d'une barre de couleur. */
 .toolbar .color {
   position: relative;
   display: inline-flex;
@@ -795,7 +793,7 @@ html[data-theme="dark"] .style-menu .menu-item .label {
   display: none;
 }
 
-/* Résultats dans tous les onglets (find-all.ts) : une ligne sous la barre. */
+/* Résultats dans tous les onglets (find-all.ts). */
 .find-results {
   flex-basis: 100%;
   width: min(640px, calc(100vw - 72px));
@@ -1098,8 +1096,8 @@ html[data-theme="dark"] .style-menu .menu-item .label {
   padding: 12px 16px 48px;
 }
 
-/* Les feuilles : dessinées derrière le texte, une par page (voir
-   extensions/pagination.ts). Le texte, lui, est un seul bloc éditable. */
+/* Feuilles dessinées derrière le texte, une par page
+   (extensions/pagination.ts). */
 .paper {
   position: relative;
   width: var(--page-w);
@@ -1121,7 +1119,7 @@ html[data-theme="dark"] .style-menu .menu-item .label {
   box-shadow: 0 1px 2px rgb(60 64 67 / 0.08);
 }
 
-/* Sans pagination : une seule feuille, aussi longue que le texte. */
+/* Sans pagination : une seule feuille, de la hauteur du texte. */
 .paper.pageless .sheet {
   top: 0 !important;
   height: 100%;
@@ -1131,7 +1129,7 @@ html[data-theme="dark"] .style-menu .menu-item .label {
   min-height: max(calc(100vh - 220px), 400px);
 }
 
-/* En-têtes et pieds de page : dans les marges, au-dessus du texte. */
+/* En-têtes et pieds de page, dans les marges. */
 .margins-layer {
   position: absolute;
   inset: 0;
@@ -1183,7 +1181,7 @@ html[data-theme="dark"] .style-menu .menu-item .label {
   color: var(--ink);
 }
 
-/* Vide : rien d'affiché, sauf au survol (on peut y écrire). */
+/* Vide : visible seulement au survol ou à la saisie. */
 .hf-text.empty:is(:hover, :focus)::before {
   content: attr(data-placeholder);
   color: #9aa0a6;
@@ -1395,7 +1393,7 @@ dialog menu button.primary {
   overflow-y: auto;
 }
 
-/* Filet entre deux groupes de styles. */
+/* Séparateur entre deux groupes de styles. */
 .style-list li.style-rule {
   height: 0;
   margin: 4px 8px;
@@ -1632,7 +1630,7 @@ dialog menu button.primary {
   text-decoration: line-through;
 }
 
-/* Bloc de code : un fond gris clair (la police vient du style « Code »). */
+/* Bloc de code : la police vient du style « Code ». */
 :is(#editor, #compare-editor, #target-editor) .tiptap pre {
   padding: 8px 12px;
   border-radius: 6px;
@@ -1706,8 +1704,7 @@ dialog menu button.primary {
   height: auto;
 }
 
-/* En mode page, une image n'est jamais plus haute qu'une page : elle est
-   réduite (sans être déformée) pour tenir entre les marges. */
+/* En mode page, une image est réduite pour tenir entre les marges. */
 .paper:not(.pageless) :is(#editor, #compare-editor, #target-editor) .tiptap img {
   max-height: calc(var(--page-h) - var(--m-top) - var(--m-bottom) - 4px);
   object-fit: contain;
@@ -1718,9 +1715,8 @@ dialog menu button.primary {
   outline: 2px solid #1a73e8;
 }
 
-/* Impression et PDF : seulement les feuilles, sans espace entre elles ;
-   chaque feuille fait exactement une page de papier (voir @page dans
-   main.ts). */
+/* Impression et PDF : feuilles seules, sans espace, une par page de papier
+   (voir @page dans main.ts). */
 @media print {
   html,
   body {
@@ -1771,8 +1767,8 @@ dialog menu button.primary {
     display: none;
   }
 
-  /* La dernière page ne doit pas en ajouter une vide : le contenu fait
-     un peu moins que N pages (les arrondis px → points débordaient). */
+  /* Hauteur légèrement inférieure à N pages : les arrondis px → points
+     ajoutaient une page vide. */
   html,
   body {
     display: block;
@@ -1786,7 +1782,7 @@ dialog menu button.primary {
     overflow: hidden;
   }
 
-  /* Ni curseur ni sélection dans le PDF. */
+  /* Curseur et sélection masqués dans le PDF. */
   #editor .tiptap {
     caret-color: transparent;
   }
@@ -1804,8 +1800,7 @@ dialog menu button.primary {
   }
 }
 
-/* Export PDF (voir pdf.rs) : WebKit dessine les feuilles telles qu'à
-   l'écran, mais seules, collées en haut à gauche, sans espace entre elles. */
+/* Export PDF (pdf.rs) : feuilles seules, en haut à gauche, sans espace. */
 html:has(body.exporting),
 body.exporting {
   display: block;
@@ -1880,8 +1875,8 @@ body.exporting .ProseMirror-gapcursor {
   pointer-events: none;
 }
 
-/* En bas de chaque page, au-dessus de la marge du bas (la pagination a
-   gardé la place). Le trait fait partie des 18 px réservés. */
+/* En bas de page, dans l'espace réservé par la pagination. Le filet est
+   compris dans les 18 px réservés. */
 .page-notes {
   position: absolute;
   left: var(--m-left);
@@ -2155,8 +2150,8 @@ del.suggest-del {
   display: none;
 }
 
-/* Disposition « l'un au-dessus de l'autre » : la version en haut, le texte
-   en cours (corrigé) en bas, chacun sur la moitié de la hauteur. */
+/* Disposition superposée : version en haut, texte en cours en bas, à parts
+   égales. */
 body.comparing.compare-stacked .workspace {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -2189,7 +2184,7 @@ body.comparing.compare-stacked .history-panel {
   grid-row: 1 / 3;
 }
 
-/* Deux versions comparées : la seconde remplace le texte en cours à droite. */
+/* Comparaison de deux versions : la seconde remplace le texte en cours. */
 body.compare-target #paper,
 #target-paper[hidden] {
   display: none;
@@ -2406,7 +2401,7 @@ body.comparing .desk-head {
   border-radius: 3px;
 }
 
-/* Couleurs des corrections (modifiables : Comparaison > Couleurs…). */
+/* Couleurs des corrections, modifiables dans Comparaison > Couleurs… */
 :root {
   --diff-del: #a50e0e;
   --diff-ins: #0d652d;
@@ -2426,7 +2421,7 @@ body.comparing .desk-head {
   color: var(--diff-ins);
 }
 
-/* Sans couleur : seulement barré (retiré) et souligné (ajouté). */
+/* Sans couleur : barré (retiré) ou souligné (ajouté) seulement. */
 body.diff-plain :is(.legend-del, .diff-del, .legend-ins, .diff-ins, .diff-widget[data-level]) {
   background: none;
   color: inherit;
@@ -2463,7 +2458,7 @@ body.exporting :is(.diff-ins, .diff-del) {
   }
 }
 
-/* Niveaux de révision (comme Scrivener) : une couleur par niveau. */
+/* Niveaux de révision : une couleur par niveau. */
 :is(ins.suggest-ins, del.suggest-del)[data-level="2"] {
   --rev: #1a56c4;
 }
@@ -2525,8 +2520,8 @@ body.suggesting[data-revision="5"] .toolbar select.edit-mode {
 .tab-row.dragging {
   opacity: 0.4;
 }
-/* Au-dessus ou en dessous : un trait épais entre deux onglets, avec un rond
-   au début, comme dans Google Docs. Dans un onglet : il s'encadre. */
+/* Dépôt avant ou après : trait entre deux onglets, avec un rond au début.
+   Dépôt dans un onglet : encadrement. */
 .tab-row:is(.drop-before, .drop-after) {
   position: relative;
 }
@@ -2583,17 +2578,15 @@ body.suggesting[data-revision="5"] .toolbar select.edit-mode {
   row-gap: 2px;
 }
 
-/* Mode « corrections sur l'original » : le texte en cours est montré propre
-   (sans le texte barré des suggestions ni leurs couleurs) ; toutes les
-   corrections sont sur la version d'origine, à gauche. */
+/* Mode « original » : le texte en cours est affiché sans ses suggestions, et
+   toutes les corrections apparaissent sur la version d'origine. */
 body.clean-current :is(#editor, #target-editor) del.suggest-del,
 #compare-editor del.suggest-del {
   display: none;
 }
 
-/* Les suggestions déjà présentes dans la version d'origine font partie de
-   son texte : elle est montrée comme si elles étaient acceptées, et seules
-   les différences avec le texte en cours sont en couleur. */
+/* Les suggestions de la version d'origine sont affichées comme acceptées ;
+   seules les différences avec le texte en cours sont colorées. */
 body.clean-current :is(#editor, #target-editor) ins.suggest-ins,
 #compare-editor ins.suggest-ins {
   color: inherit;
@@ -2678,7 +2671,7 @@ body.clean-current .legend {
   background: rgb(251 188 4 / 0.45);
 }
 
-/* Avec des commentaires, la page se décale à gauche pour laisser la marge. */
+/* Avec des commentaires, la page est décalée à gauche. */
 body:not(.comparing):not(.focus-mode):not(.exporting) .desk.with-comments {
   padding-right: calc(var(--rail-space, 300px) + 16px);
 }
@@ -2704,7 +2697,7 @@ body.focus-mode .comment-rail {
 
 .comment-add {
   position: absolute;
-  /* Dans la marge droite de la page (position réglée par comments.ts). */
+  /* Dans la marge droite de la page (position définie par comments.ts). */
   left: -66px;
   z-index: 3;
   width: 36px;
@@ -2879,7 +2872,7 @@ body.focus-mode .comment-rail {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
-/* La zone « Répondre » n'apparaît que sur la carte choisie. */
+/* La zone « Répondre » n'apparaît que sur la carte active. */
 .comment-card:not(.active) .reply-box {
   display: none;
 }
@@ -2981,7 +2974,7 @@ body.focus-mode .desk {
   scrollbar-width: thin;
 }
 
-/* Une colonne de texte au centre, sans feuille ni ombre. */
+/* Colonne de texte centrée, sans feuille ni ombre. */
 body.focus-mode .paper {
   --m-left: 0px !important;
   --m-right: 0px !important;
@@ -3013,7 +3006,7 @@ body.focus-mode.focus-dark #editor .tiptap ::selection {
   background: rgb(120 160 255 / 0.35);
 }
 
-/* Paragraphe en cours : les autres s'estompent. */
+/* Estompe tous les paragraphes sauf celui du curseur. */
 body.focus-paragraph #editor .tiptap :is(p, h1, h2, h3, h4, h5, h6, pre) {
   opacity: 0.28;
   transition: opacity 0.2s ease;
@@ -3206,9 +3199,9 @@ body.exporting .guide-bar {
   color: var(--muted);
 }
 
-/* --- Mode sombre (voir theme.ts) ------------------------------------------------------
-   Les couleurs de l'interface sont redéfinies ; en mode sans distraction
-   « Blanc » ou « Sépia », l'interface garde ses couleurs claires. */
+/* --- Mode sombre (theme.ts) ------------------------------------------------------
+   Redéfinit les couleurs de l'interface, sauf en mode sans distraction
+   « Blanc » ou « Sépia ». */
 
 html[data-theme="dark"] {
   color-scheme: dark;
@@ -3285,10 +3278,9 @@ html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .word-box {
   color: var(--ink);
 }
 
-/* La page du document : feuille foncée, et le texte (avec ses couleurs,
-   surlignages, tableaux…) inversé par un filtre. Les images sont inversées
-   une deuxième fois pour retrouver leurs vraies couleurs. Jamais à
-   l'impression ni dans le PDF. */
+/* Page du document : feuille foncée, texte inversé par un filtre. Les images
+   sont inversées une seconde fois pour conserver leurs couleurs. Sans effet
+   à l'impression et dans le PDF. */
 @media screen {
   html[data-theme="dark"]:not(.page-light) body:not(.exporting, .focus-mode) .sheet {
     background: var(--sheet);
@@ -3304,21 +3296,20 @@ html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .word-box {
     filter: invert(1) hue-rotate(180deg);
   }
 
-  /* En mode sans distraction « Sombre », le texte prend déjà ses couleurs. */
+  /* Mode sans distraction « Sombre » : le texte a déjà ses propres couleurs. */
   html[data-theme="dark"] body.focus-mode.focus-dark .sheet {
     background: none;
   }
 
-  /* Page blanche gardée : une bordure discrète sur le fond foncé. */
+  /* Page blanche conservée : bordure sur le fond foncé. */
   html[data-theme="dark"].page-light body:not(.focus-mode:not(.focus-dark)) .sheet {
     border-color: #3c4043;
   }
 }
 
 /* --- Notes de travail (extensions/annotations.ts) --------------------------------------
-   Une couleur à part, pour ne jamais les confondre avec le vrai texte. En
-   mode sombre, le filtre de la page garde la même teinte. Cachées quand on
-   le demande (notes-hidden), à l'impression et dans le PDF (notes-out). */
+   Masquées par l'utilisateur (notes-hidden), à l'impression et dans le PDF
+   (notes-out). En mode sombre, le filtre de la page conserve leur teinte. */
 
 #editor .tiptap .tm-note,
 #compare-editor .tm-note,
@@ -3371,7 +3362,7 @@ body:is(.notes-hidden, .notes-out) #editor .tiptap :is(.tm-note, .tm-note-only) 
   display: none;
 }
 
-/* Point rouge qui « respire » pendant l'écoute. */
+/* Point rouge animé pendant l'écoute. */
 .dictation-dot {
   width: 10px;
   height: 10px;
@@ -3523,7 +3514,7 @@ html[data-theme="dark"] .dictation-buttons button.primary {
 
 /* --- Liens ------------------------------------------------------------------------------ */
 
-/* Lien affiché comme une étiquette (façon Gmail) : fond de couleur arrondi. */
+/* Lien affiché comme une étiquette : fond coloré arrondi. */
 :is(#editor, #compare-editor, #target-editor) .tiptap a.tm-chip {
   padding: 0.05em 0.45em;
   border-radius: 0.3em;
@@ -3534,7 +3525,7 @@ html[data-theme="dark"] .dictation-buttons button.primary {
   box-decoration-break: clone;
 }
 
-/* Lien dont la cible est introuvable (titre supprimé, fichier déplacé). */
+/* Lien dont la cible est introuvable. */
 #editor .tiptap .tm-link-broken {
   text-decoration: underline wavy #d93025;
   text-decoration-skip-ink: none;
@@ -3753,8 +3744,8 @@ body.link-modifier #editor .tiptap a[href] {
   cursor: pointer;
 }
 
-/* --- Post-it (onglet Post-it, extensions/postits.ts) ---------------------------
-   Des carrés de couleur, tous de la même taille, en grille comme Google Keep. */
+/* --- Post-it (extensions/postits.ts) --------------------------------------------
+   Grille de carrés de couleur de taille identique. */
 .postit-board {
   margin: 4px 0 12px;
 }
@@ -3968,7 +3959,7 @@ body.link-modifier #editor .tiptap a[href] {
   background: #188038;
 }
 
-/* Petite barre à droite du nom d'un onglet qui a un objectif. */
+/* Barre de progression à droite du nom d'un onglet ayant un objectif. */
 .tab-goal {
   flex: none;
   width: 32px;
@@ -4110,8 +4101,8 @@ body.link-modifier #editor .tiptap a[href] {
   margin-right: auto;
 }
 
-/* Statistiques d'écriture (stats.ts) : une seule couleur (l'accent), plus
-   ou moins forte selon le nombre de mots. */
+/* Statistiques d'écriture (stats.ts) : intensité de l'accent selon le nombre
+   de mots. */
 .stats-dialog {
   position: relative;
   width: min(620px, 92vw);
@@ -4139,7 +4130,7 @@ body.link-modifier #editor .tiptap a[href] {
 }
 
 .stats-value {
-  /* Un nombre immense passe à la ligne au lieu de sortir de la case. */
+  /* Un nombre trop long passe à la ligne. */
   overflow-wrap: anywhere;
   font-size: 22px;
   font-weight: 500;
@@ -4188,7 +4179,7 @@ body.link-modifier #editor .tiptap a[href] {
   filter: brightness(0.8);
 }
 
-/* Le chiffre le plus haut du graphique (l'échelle), en haut à gauche. */
+/* Valeur maximale du graphique, en haut à gauche. */
 .stats-scale {
   position: absolute;
   left: 0;
@@ -4298,8 +4289,8 @@ body.link-modifier #editor .tiptap a[href] {
   }
 }
 
-/* « Front matter » d'un fichier Markdown (propriétés YAML en haut d'une page
-   de wiki) : un bloc de code marqué comme tel. */
+/* Front matter d'un fichier Markdown (propriétés YAML), affiché dans un bloc
+   de code. */
 #editor .tiptap pre:has(> code.language-front-matter) {
   padding-left: 10px;
   border-left: 3px solid var(--accent);
@@ -4446,7 +4437,7 @@ body.link-modifier #editor .tiptap a[href] {
   cursor: default;
 }
 
-/* « [[ » : liste des pages sous le curseur (extensions/wiki-link.ts). */
+/* « [[ » : liste de pages sous le curseur (extensions/wiki-link.ts). */
 .wiki-link-popup {
   position: fixed;
   z-index: 60;
@@ -4624,7 +4615,7 @@ dialog menu button.danger:disabled {
   opacity: 0.45;
 }
 
-/* Fichier modifié ailleurs : trois choix, l'un sous l'autre. */
+/* Fichier modifié par un autre programme : trois choix superposés. */
 #conflict-name {
   margin: 0;
   overflow-wrap: anywhere;
@@ -4846,7 +4837,7 @@ body:not(.guide) .file-name:hover {
   width: max-content;
 }
 
-/* La marge est dans la case : pas de trou entre deux sous la souris. */
+/* Marge intérieure plutôt qu'espacement : pas de zone morte entre deux cases. */
 .table-grid > div {
   width: 22px;
   height: 22px;

@@ -1,15 +1,10 @@
 <!doctype html>
-<!--
-  La fenêtre de Text Machine. Ce fichier décrit ce qu'elle contient : l'en-tête
-  (nom du fichier, menus, barre d'outils), le panneau des onglets à gauche, les
-  pages au centre et, plus bas, les boîtes de dialogue (<dialog>), cachées tant
-  qu'on ne les ouvre pas.
+<!-- Structure de la fenêtre : en-tête (menus, barre d'outils), panneau des
+     onglets, pages, puis boîtes de dialogue (<dialog>).
 
-  Rien ne bouge ici tout seul : app/src/main.ts retrouve chaque élément par son
-  id (par exemple id="toolbar") et le fait réagir. Les boutons de la barre
-  d'outils portent un data-action (ce qu'ils font) et un data-icon (leur
-  dessin, voir icons.ts). L'apparence est dans app/src/styles.css.
--->
+     Les éléments sont reliés à app/src/main.ts par leur id. Boutons de la barre
+     d'outils : data-action (action) et data-icon (icône, voir icons.ts).
+     Styles : app/src/styles.css. -->
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
@@ -18,9 +13,9 @@
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
-    <!-- En-tête façon Google Docs : titre, menus, puis barre d'outils. -->
+    <!-- En-tête : titre, menus, barre d'outils. -->
     <header class="app-header">
-      <!-- Les documents ouverts, un onglet chacun (documents.ts). -->
+      <!-- Onglets des documents ouverts (documents.ts). -->
       <div class="doc-bar">
         <div id="doc-tabs" class="doc-tabs" role="tablist" aria-label="Documents ouverts"></div>
         <button type="button" id="doc-new" class="doc-new" title="Nouveau document (⌘N)" aria-label="Nouveau document">+</button>
@@ -136,7 +131,7 @@
         <div class="panel-head">
           <button class="round" data-panel="hide" data-icon="back" title="Masquer les onglets et le plan (⇧⌘O)"></button>
         </div>
-        <!-- Dossier « wiki » : ses pages Markdown (voir wiki.ts). -->
+        <!-- Dossier « wiki » : pages Markdown (wiki.ts). -->
         <section class="wiki-panel" id="wiki-panel" hidden>
           <div class="panel-title">
             <h2 class="wiki-name"></h2>
@@ -156,7 +151,7 @@
       </aside>
       <button class="panel-show" id="panel-show" data-icon="panel" title="Afficher les onglets et le plan (⇧⌘O)" hidden></button>
 
-      <!-- Comparaison : une version enregistrée, à côté du texte en cours. -->
+      <!-- Comparaison : version enregistrée, à côté du texte en cours. -->
       <section class="compare-pane" id="compare-pane" hidden>
         <div class="compare-head">
           <span class="compare-label">Version d'origine</span>
@@ -223,7 +218,7 @@
     <!-- Nombre de mots pendant la saisie (Outils > Nombre de mots). -->
     <button class="word-box" id="word-box" title="Nombre de mots (⇧⌘C)" hidden></button>
 
-    <!-- Lien sous le curseur : où il mène, l'ouvrir, le modifier, le retirer. -->
+    <!-- Bulle du lien sous le curseur : ouvrir, modifier, retirer. -->
     <div class="grammar-bubble" id="grammar-bubble" hidden></div>
     <div class="link-bubble" id="link-bubble" hidden>
       <a href="#" class="link-target" title=""></a>
@@ -233,7 +228,7 @@
       <button type="button" data-link="remove" data-icon="unlink" title="Retirer le lien"></button>
     </div>
 
-    <!-- Suggestion sous le curseur : accepter ou refuser. -->
+    <!-- Bulle de la suggestion sous le curseur : accepter, refuser. -->
     <div class="change-bubble" id="change-bubble" hidden>
       <div class="change-info"><span class="change-what"></span><span class="change-date"></span></div>
       <button type="button" data-change="accept" title="Accepter la suggestion">✓</button>
@@ -296,7 +291,8 @@
 
     <dialog id="conflict-dialog">
       <form method="dialog" class="folder-form backups-form">
-        <!-- Le titre prend le focus : une touche tapée au moment où la fenêtre s'ouvre ne choisit rien. -->
+        <!-- Focus sur le titre : une touche tapée à l'ouverture ne valide aucun
+             bouton. -->
         <h2 tabindex="-1" autofocus>Ce fichier a été modifié ailleurs</h2>
         <p id="conflict-name"></p>
         <p class="hint">Quel texte voulez-vous garder ? L'autre n'est pas perdu : il va dans l'historique des versions (menu Fichier &gt; Versions).</p>
@@ -647,7 +643,7 @@
       </form>
     </dialog>
 
-    <!-- Objectifs d'écriture (voir goals.ts et main.ts) -->
+    <!-- Objectifs d'écriture (goals.ts, main.ts). -->
     <dialog id="goals-dialog" class="goals-dialog">
       <form method="dialog">
         <h2>Objectifs d'écriture</h2>
@@ -675,7 +671,7 @@
       </form>
     </dialog>
 
-    <!-- Outils > Statistiques d'écriture (voir stats.ts). -->
+    <!-- Outils > Statistiques d'écriture (stats.ts). -->
     <dialog id="stats-dialog" class="stats-dialog">
       <form method="dialog">
         <h2>Statistiques d'écriture</h2>
@@ -697,13 +693,13 @@
       </form>
     </dialog>
 
-    <!-- ⌘P dans un dossier wiki : aller à une page (voir wiki.ts). -->
+    <!-- ⌘P dans un dossier wiki : aller à une page (wiki.ts). -->
     <dialog id="quick-open" class="quick-open">
       <input type="search" id="quick-open-input" placeholder="Aller à une page…" autocomplete="off" spellcheck="false" />
       <ul id="quick-open-list"></ul>
     </dialog>
 
-    <!-- ⇧⌘F dans un dossier wiki : chercher dans toutes les pages (voir wiki.ts). -->
+    <!-- ⇧⌘F dans un dossier wiki : recherche dans toutes les pages (wiki.ts). -->
     <dialog id="wiki-search" class="quick-open wiki-search">
       <input type="search" id="wiki-search-input" placeholder="Chercher dans toutes les pages…" autocomplete="off" spellcheck="false" />
       <ul id="wiki-search-list"></ul>
@@ -721,7 +717,7 @@
       </form>
     </dialog>
 
-    <!-- Dictée vocale (voir dictation.ts) : bandeau pendant la dictée… -->
+    <!-- Dictée vocale (dictation.ts) : bandeau affiché pendant la dictée. -->
     <div class="dictation-bar" id="dictation-bar" hidden>
       <span class="dictation-dot"></span>
       <span id="dictation-label">Dictée en cours</span>
@@ -729,7 +725,7 @@
       <button type="button" id="dictation-stop">Arrêter</button>
     </div>
 
-    <!-- … et ses réglages : installation du module, vocabulaire personnel. -->
+    <!-- Réglages de la dictée : installation du module, vocabulaire personnel. -->
     <dialog id="grammar-dialog" class="dictation-dialog">
       <form method="dialog">
         <h2>Correcteur Grammalecte</h2>

@@ -1,9 +1,7 @@
-// Notes de bas de page, comme dans Google Docs (Insertion > Note de bas de
-// page, ⌥⌘F, raccourci géré par main.ts) : un numéro en exposant dans le texte. Le texte de la note est
-// un attribut de ce numéro ; il est affiché et modifié en bas de la page
-// (voir notes.ts), ou à la fin du document sans pagination.
-//
-// Les numéros suivent l'ordre du texte : ils sont recalculés à l'affichage.
+// Notes de bas de page (Insertion > Note de bas de page, ⌥⌘F) : numéro en
+// exposant, dont un attribut contient le texte de la note. Celui-ci est affiché
+// et modifié en bas de page, ou en fin de document sans pagination (notes.ts).
+// Les numéros sont recalculés à l'affichage, dans l'ordre du texte.
 
 import { Node, mergeAttributes } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -16,7 +14,7 @@ declare module "@tiptap/core" {
 
 export const newNoteId = () => `n${Math.random().toString(36).slice(2, 9)}`;
 
-/** Les notes d'un document, dans l'ordre : position du numéro et texte. */
+/** Notes du document, dans l'ordre : position du numéro et texte. */
 export function collectNotes(doc: PMNode): { pos: number; content: string }[] {
   const notes: { pos: number; content: string }[] = [];
   doc.descendants((node, pos) => {

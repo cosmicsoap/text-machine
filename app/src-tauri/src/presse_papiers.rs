@@ -1,6 +1,5 @@
-//! Lire le presse-papiers pour Édition > Coller : une page web n'a pas le
-//! droit de le faire toute seule depuis un menu (⌘V, lui, passe par le
-//! système). Rien n'est lu sans que l'utilisateur ait demandé à coller.
+//! Lecture du presse-papiers pour Édition > Coller : la page web n'y a pas
+//! accès depuis un menu (⌘V passe par le système).
 
 use serde::Serialize;
 
@@ -10,8 +9,9 @@ pub struct PressePapiers {
     html: Option<String>,
 }
 
-/// Le texte copié, avec sa mise en forme (HTML) s'il en a une. `async` : à
-/// côté de la fenêtre, qui doit pouvoir répondre si le texte vient d'elle.
+/// Texte copié, avec sa version HTML si elle existe. `async` : s'exécute hors
+/// du thread de l'interface, qui doit pouvoir répondre si le texte vient
+/// d'elle.
 #[tauri::command(async)]
 pub fn presse_papiers() -> Result<PressePapiers, String> {
     let mut p = arboard::Clipboard::new().map_err(|e| e.to_string())?;
@@ -21,8 +21,8 @@ pub fn presse_papiers() -> Result<PressePapiers, String> {
     })
 }
 
-/// L'image copiée : largeur et hauteur (4 octets chacune, petit-boutiste),
-/// puis les points en rouge, vert, bleu, transparence. Vide s'il n'y en a pas.
+/// Image copiée : largeur et hauteur (`u32` petit-boutiste), puis pixels RGBA.
+/// Vide sans image.
 #[tauri::command(async)]
 pub fn presse_papiers_image() -> tauri::ipc::Response {
     let image = arboard::Clipboard::new().and_then(|mut p| p.get_image());

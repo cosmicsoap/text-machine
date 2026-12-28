@@ -1,25 +1,21 @@
-// « Effacer la mise en forme » : le texte revient au style de son paragraphe.
+// « Effacer la mise en forme » : rétablit le style du paragraphe.
 //
-// On enlève la mise en forme ajoutée à la main (gras, police, taille,
-// couleur, surlignage…), les styles de caractère et les styles de
-// paragraphe créés par l'utilisateur, ainsi que l'alignement, l'interligne
-// et le retrait. Les titres (Titre, Titre 1…) restent des titres : ils
-// servent au sommaire et aux liens.
-//
-// Ce qui n'est pas de la mise en forme reste : liens, commentaires, notes de
-// travail et suggestions (texte ajouté ou supprimé en mode suggestion).
+// Retire la mise en forme directe (gras, police, taille, couleur…), les styles
+// créés par l'utilisateur, l'alignement, l'interligne et le retrait. Conserve
+// les titres, utilisés par le sommaire et les liens, ainsi que les liens,
+// commentaires, notes de travail et suggestions.
 
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 
-/** Les marques à garder : elles ne sont pas de la mise en forme. */
+/** Marques conservées : elles ne relèvent pas de la mise en forme. */
 const KEEP_MARKS = new Set(["comment", "annotation", "link", "insertion", "deletion"]);
 
-/** Les réglages de paragraphe remis à zéro. */
+/** Attributs de paragraphe réinitialisés. */
 const PARAGRAPH_ATTRS = ["textAlign", "lineHeight", "indent", "customStyle"];
 
 /**
- * Efface la mise en forme entre `from` et `to` dans la transaction `tr`.
- * Rend `true` si quelque chose a changé.
+ * Efface la mise en forme entre `from` et `to`. Renvoie `true` si quelque chose
+ * a changé.
  */
 export function clearFormatting(tr: Transaction, from: number, to: number): boolean {
   const before = tr.steps.length;
@@ -31,7 +27,7 @@ export function clearFormatting(tr: Transaction, from: number, to: number): bool
     const attrs = { ...node.attrs };
     let changed = false;
     for (const name of PARAGRAPH_ATTRS) {
-      // Tous ces réglages valent `null` par défaut (aucun réglage).
+      // Valeur par défaut de ces attributs : `null`.
       if (name in attrs && attrs[name] !== null) {
         attrs[name] = null;
         changed = true;
@@ -44,9 +40,8 @@ export function clearFormatting(tr: Transaction, from: number, to: number): bool
 }
 
 /**
- * Efface la mise en forme de la sélection. Sans sélection (simple curseur),
- * c'est le paragraphe du curseur qui est effacé, et le texte tapé ensuite
- * n'est plus en gras, italique, etc.
+ * Efface la mise en forme de la sélection. Sans sélection : celle du paragraphe
+ * courant et du texte tapé ensuite.
  */
 export function clearSelectionFormatting(state: EditorState, tr: Transaction): boolean {
   const { from, to, empty, $from } = state.selection;
@@ -60,7 +55,7 @@ export function clearSelectionFormatting(state: EditorState, tr: Transaction): b
   return true;
 }
 
-/** Efface la mise en forme de tout le contenu d'un état (un onglet entier). */
+/** Efface la mise en forme de tout le contenu d'un état (un onglet). */
 export function clearAllFormatting(state: EditorState): Transaction | null {
   const tr = state.tr;
   return clearFormatting(tr, 0, state.doc.content.size) ? tr : null;

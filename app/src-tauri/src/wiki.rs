@@ -1,17 +1,16 @@
-//! Dossier « wiki » : un dossier de pages Markdown (une page = un fichier
-//! `.md`), ouvert dans le panneau de gauche.
+//! Dossier « wiki » : pages Markdown (un fichier `.md` par page) affichées dans
+//! le panneau de gauche.
 //!
-//! - `list_pages` : toutes les pages du dossier et de ses sous-dossiers,
-//!   avec leur titre (le premier titre `# …` de la page, sinon le nom du
-//!   fichier) ;
-//! - `create_page` : une nouvelle page, au nom de fichier simple (sans
-//!   accents ni espaces), qui commence par son titre.
+//! - `list_pages` : pages du dossier et de ses sous-dossiers, avec leur titre
+//!   (premier `# …`, sinon nom du fichier) ;
+//! - `create_page` : nouvelle page, au nom de fichier sans accents ni espaces,
+//!   commençant par son titre.
 
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-/// Au-delà, on arrête de chercher (un dossier immense n'est pas un wiki).
+/// Nombre maximal de pages parcourues.
 const MAX_PAGES: usize = 5000;
 const MAX_DEPTH: usize = 8;
 
@@ -20,7 +19,8 @@ const MAX_DEPTH: usize = 8;
 pub struct WikiPage {
     /// Chemin complet du fichier.
     pub path: String,
-    /// Chemin depuis le dossier du wiki, avec des `/` (« lieux/port.md »).
+    /// Chemin depuis le dossier du wiki, séparé par des `/`
+    /// (« lieux/port.md »).
     pub relative: String,
     /// Titre de la page.
     pub title: String,
@@ -32,14 +32,13 @@ fn is_page(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("markdown"))
 }
 
-/// Dossiers qu'on ne parcourt pas : cachés (`.git`, `.obsidian`…), images
-/// rangées par Text Machine, bibliothèques.
+/// Dossiers ignorés : cachés (`.git`, `.obsidian`…), images de Text Machine,
+/// bibliothèques.
 fn skipped_dir(name: &str) -> bool {
     name.starts_with('.') || name.ends_with("_images") || name == "node_modules"
 }
 
-/// Le premier titre `# …` du fichier (après le front matter), s'il y en a un
-/// dans les premières lignes.
+/// Premier titre `# …` après le front matter, dans les premières lignes.
 pub fn page_title(text: &str) -> Option<String> {
     let mut lines = text.lines().peekable();
     if lines.peek().map(|l| l.trim_end()) == Some("---") {
@@ -61,7 +60,7 @@ pub fn page_title(text: &str) -> Option<String> {
     None
 }
 
-/// Toutes les pages du dossier, triées par chemin.
+/// Pages du dossier, triées par chemin.
 pub fn list_pages(root: &Path) -> Vec<WikiPage> {
     let mut pages = Vec::new();
     let mut todo: Vec<(PathBuf, usize)> = vec![(root.to_path_buf(), 0)];
@@ -80,7 +79,7 @@ pub fn list_pages(root: &Path) -> Vec<WikiPage> {
                     todo.push((path, depth + 1));
                 }
             } else if is_page(&path) && !name.starts_with('.') {
-                // Quelques kilo-octets suffisent pour trouver le titre.
+                // Les premiers kilo-octets suffisent pour trouver le titre.
                 let head = read_head(&path);
                 let stem = path
                     .file_stem()
@@ -119,7 +118,7 @@ fn read_head(path: &Path) -> String {
     String::from_utf8_lossy(&buf).into_owned()
 }
 
-/// Nom de fichier simple pour un titre : « Le Port de Sel » → « le-port-de-sel ».
+/// Nom de fichier dérivé d'un titre : « Le Port de Sel » → « le-port-de-sel ».
 pub fn file_stem_for(title: &str) -> String {
     let folded = tm_model::links::fold(title);
     let mut out = String::new();
@@ -134,7 +133,8 @@ pub fn file_stem_for(title: &str) -> String {
     if out.is_empty() { "page".into() } else { out }
 }
 
-/// Crée la page « titre » dans `dir` et rend son chemin. Refuse d'écraser.
+/// Crée la page `title` dans `dir` et renvoie son chemin. Échoue si elle
+/// existe.
 pub fn create_page(dir: &Path, title: &str) -> Result<String, String> {
     let title = title.trim();
     if title.is_empty() {
@@ -151,7 +151,7 @@ pub fn create_page(dir: &Path, title: &str) -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// Une ligne trouvée par la recherche dans le dossier.
+/// Résultat de la recherche dans le dossier.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchHit {
@@ -160,17 +160,17 @@ pub struct SearchHit {
     pub title: String,
     /// Numéro de la ligne (à partir de 1).
     pub line: usize,
-    /// La ligne, raccourcie autour du passage trouvé.
+    /// Ligne, tronquée autour du passage trouvé.
     pub snippet: String,
-    /// Le passage trouvé, tel qu'il est écrit (avec ses accents).
+    /// Passage trouvé, avec ses accents d'origine.
     pub matched: String,
 }
 
 const MAX_HITS: usize = 300;
 const MAX_HITS_PER_PAGE: usize = 20;
 
-/// Cherche `query` dans toutes les pages, sans tenir compte des accents ni
-/// des majuscules (« elise » trouve « Élise »).
+/// Cherche `query` dans toutes les pages, sans tenir compte des accents ni de
+/// la casse.
 pub fn search(root: &Path, query: &str) -> Vec<SearchHit> {
     let needle = tm_model::links::fold(query.trim());
     if needle.chars().count() < 2 {
@@ -207,10 +207,10 @@ pub fn search(root: &Path, query: &str) -> Vec<SearchHit> {
     hits
 }
 
-/// Cherche `needle` (déjà « replié ») dans `line` ; rend l'étendue trouvée
-/// dans la ligne d'origine, en octets.
+/// Cherche `needle` (déjà normalisé) dans `line` ; renvoie l'étendue dans la
+/// ligne d'origine, en octets.
 fn find_folded(line: &str, needle: &str) -> Option<(usize, usize)> {
-    // Chaque caractère replié garde la position de son caractère d'origine.
+    // Chaque caractère normalisé garde la position de son caractère d'origine.
     let mut folded = String::new();
     let mut origin = Vec::new();
     for (i, c) in line.char_indices() {
@@ -225,7 +225,7 @@ fn find_folded(line: &str, needle: &str) -> Option<(usize, usize)> {
     Some((origin[first].0, origin[first + count - 1].1))
 }
 
-/// La ligne, coupée à environ 60 caractères de part et d'autre du passage.
+/// Tronque la ligne à environ 60 caractères de part et d'autre du passage.
 fn snippet(line: &str, start: usize, end: usize) -> String {
     let before: Vec<char> = line[..start].chars().collect();
     let after: Vec<char> = line[end..].chars().collect();
@@ -243,9 +243,8 @@ fn snippet(line: &str, start: usize, end: usize) -> String {
     )
 }
 
-/// Texte d'un fichier : UTF-8 si possible, sinon Windows-1252 (l'ancien
-/// encodage de Windows, pour les accents). Rend aussi un avertissement à
-/// montrer, si l'encodage n'était pas bon ou si des accents semblent abîmés.
+/// Décode un fichier en UTF-8, sinon en Windows-1252. Renvoie aussi un
+/// avertissement si l'encodage est incorrect ou si des accents semblent abîmés.
 pub fn decode(bytes: &[u8]) -> (String, Option<String>) {
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
     match std::str::from_utf8(bytes) {
@@ -282,8 +281,7 @@ fn windows_1252(b: u8) -> char {
     }
 }
 
-/// Crée la page `path` (lien vers une page pas encore écrite), avec ses
-/// dossiers s'il le faut. Refuse d'écraser.
+/// Crée la page `path` et ses dossiers au besoin. Échoue si elle existe.
 pub fn create_page_at(path: &Path, title: &str) -> Result<(), String> {
     if path.exists() {
         return Err("Cette page existe déjà.".into());

@@ -1,19 +1,14 @@
-//! Correcteur français de Text Machine : Grammalecte, installé à la demande.
+//! Installation du correcteur français Grammalecte (https://grammalecte.net,
+//! GPL 3), non inclus dans Text Machine.
 //!
-//! Grammalecte (https://grammalecte.net, d'Olivier R.) est un correcteur
-//! grammatical libre, sous licence GPL 3. Text Machine ne le contient pas :
-//! quand on choisit de l'installer, l'application télécharge l'extension
-//! officielle de Grammalecte pour Firefox (un fichier .xpi, c'est-à-dire un
-//! .zip), depuis le site des extensions de Mozilla, et en garde les fichiers
-//! JavaScript et les dictionnaires dans son dossier.
+//! L'extension officielle pour Firefox (.xpi, archive zip) est téléchargée
+//! depuis le site des extensions de Mozilla ; seuls ses scripts et ses
+//! dictionnaires sont conservés. `code_du_correcteur` les assemble en un script
+//! exécuté dans un Web Worker (app/src/grammar.ts).
 //!
-//! Ensuite, `code_du_correcteur` assemble ces fichiers en un seul
-//! programme JavaScript, que l'éditeur fait tourner à part (un « worker »,
-//! voir app/src/grammar.ts), sans bloquer la frappe.
-//!
-//! Le dossier d'installation contient les fichiers listés dans `SCRIPTS` et `DONNEES`,
-//! et `installe.txt`, écrit en dernier (sans lui, l'installation est
-//! considérée comme inachevée).
+//! Le dossier contient les fichiers de `SCRIPTS` et `DONNEES`, et
+//! `installe.txt`, écrit en dernier : son absence indique une installation
+//! incomplète.
 
 use std::fs;
 use std::io::{self, Read, Write};
@@ -23,7 +18,7 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-/// Mention de licence à afficher (guide > Licences) : nom, résumé, texte.
+/// Licences à afficher (guide > Licences) : nom, résumé, texte.
 pub const LICENCES: &[(&str, &str, &str)] = &[(
     "Grammalecte",
     "correcteur grammatical français, © Olivier R., licence GPL 3. Il n'est pas inclus dans Text Machine : il est téléchargé (extension officielle pour Firefox) seulement si vous installez le correcteur.",
@@ -33,18 +28,17 @@ pub const LICENCES: &[(&str, &str, &str)] = &[(
 /// Version de Grammalecte installée.
 pub const VERSION: &str = "2.3.0";
 
-/// L'extension officielle pour Firefox, version 2.3.0 (fichier fixe : il ne
-/// change jamais à cette adresse).
+/// Extension officielle pour Firefox, à une adresse versionnée.
 pub const ADRESSE: &str = "https://addons.mozilla.org/firefox/downloads/file/4643560/grammalecte_fr-2.3.0.xpi";
-/// Empreinte SHA-256 de ce fichier : un fichier différent est refusé.
+/// Empreinte SHA-256 attendue.
 pub const SHA256: &str = "443030004dbf62ecd5fc42f7b96872b96c9e3765f1cba4704a2a4170bb945256";
-/// Taille approximative (pour la barre de progression si le serveur ne la donne pas).
+/// Taille approximative, si le serveur ne la fournit pas.
 const TAILLE: u64 = 7_200_000;
 
-/// Ce qui est écrit dans `installe.txt`.
+/// Contenu de `installe.txt`.
 const MARQUE: &str = "grammalecte-fr 2.3.0";
 
-/// Fichiers gardés, dans l'ordre où le programme doit les charger.
+/// Scripts conservés, dans leur ordre de chargement.
 const SCRIPTS: [&str; 18] = [
     "grammalecte/graphspell/helpers.js",
     "grammalecte/graphspell/str_transform.js",
@@ -66,7 +60,7 @@ const SCRIPTS: [&str; 18] = [
     "grammalecte/fr/gc_engine.js",
 ];
 
-/// Les données lues par le programme au démarrage (`helpers.loadFile`).
+/// Données lues au démarrage (`helpers.loadFile`).
 const DONNEES: [&str; 6] = [
     "grammalecte/fr/conj_data.json",
     "grammalecte/fr/phonet_data.json",
@@ -76,7 +70,7 @@ const DONNEES: [&str; 6] = [
     "grammalecte/graphspell/_dictionaries/fr-allvars.json",
 ];
 
-/// Nom sous lequel un fichier de l'extension est rangé (tous dans le même dossier).
+/// Nom de fichier local d'un fichier de l'extension (dossier unique).
 fn nom_range(chemin: &str) -> &str {
     chemin.rsplit('/').next().unwrap_or(chemin)
 }
@@ -94,7 +88,7 @@ impl Dossier {
     }
 }
 
-/// Où en est l'installation (pour la barre de progression).
+/// Avancement de l'installation.
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct Progression {
     pub etape: String,
@@ -104,7 +98,7 @@ pub struct Progression {
 
 #[derive(Debug)]
 pub enum Erreur {
-    /// L'utilisateur a cliqué sur « Annuler ».
+    /// Annulé par l'utilisateur.
     Annule,
     Message(String),
 }
@@ -125,7 +119,7 @@ impl From<io::Error> for Erreur {
 }
 
 /// Télécharge et installe le correcteur dans `dossier`. En cas d'échec ou
-/// d'annulation, rien d'inachevé ne reste sur le disque.
+/// d'annulation, aucun fichier partiel n'est conservé.
 pub fn installer(dossier: &Dossier, annule: &AtomicBool, mut progres: impl FnMut(Progression)) -> Result<(), Erreur> {
     let resultat = (|| {
         if dossier.0.exists() {
@@ -168,7 +162,7 @@ fn client() -> Result<reqwest::blocking::Client, Erreur> {
         .map_err(|e| Erreur::Message(format!("connexion impossible : {e}")))
 }
 
-/// Télécharge l'extension dans `cible`, en vérifiant son empreinte.
+/// Télécharge l'extension dans `cible` et vérifie son empreinte.
 fn telecharger(cible: &Path, annule: &AtomicBool, mut recu: impl FnMut(u64, u64)) -> Result<(), Erreur> {
     let echec = |e: &dyn std::fmt::Display| Erreur::Message(format!("téléchargement de Grammalecte impossible : {e}"));
     let mut reponse = client()?.get(ADRESSE).send().map_err(|e| echec(&e))?;
@@ -205,7 +199,7 @@ fn telecharger(cible: &Path, annule: &AtomicBool, mut recu: impl FnMut(u64, u64)
     Ok(())
 }
 
-/// Garde, de l'extension, les scripts et les données du correcteur.
+/// Extrait les scripts et les données du correcteur.
 fn extraire(archive: &Path, vers: &Path) -> Result<(), Erreur> {
     let mut zip = zip::ZipArchive::new(io::BufReader::new(fs::File::open(archive)?))
         .map_err(|e| Erreur::Message(format!("archive de Grammalecte illisible : {e}")))?;
@@ -220,10 +214,9 @@ fn extraire(archive: &Path, vers: &Path) -> Result<(), Erreur> {
     Ok(())
 }
 
-/// Le programme du correcteur, prêt à tourner dans un « worker » : les
-/// données (en tête, dans `GRAMMALECTE_FICHIERS`), puis les scripts de
-/// Grammalecte dans l'ordre. L'éditeur y ajoute sa propre partie (les
-/// messages échangés avec la page).
+/// Code du correcteur pour un Web Worker : les données
+/// (`GRAMMALECTE_FICHIERS`), puis les scripts dans l'ordre. L'éditeur y ajoute
+/// l'échange de messages.
 pub fn code_du_correcteur(dossier: &Dossier) -> io::Result<String> {
     let mut donnees = serde_json::Map::new();
     for chemin in DONNEES {
@@ -259,7 +252,7 @@ mod tests {
         let tmp = std::env::temp_dir().join(format!("tm-correcteur-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         fs::create_dir_all(&tmp).unwrap();
-        // Une petite extension factice avec tous les fichiers attendus.
+        // Extension factice contenant tous les fichiers attendus.
         let archive = tmp.join("x.xpi");
         {
             let mut z = zip::ZipWriter::new(fs::File::create(&archive).unwrap());

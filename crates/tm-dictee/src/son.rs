@@ -1,14 +1,10 @@
-//! Mise du son au format du moteur : 16 000 échantillons par seconde.
-//!
-//! Les micros enregistrent souvent à 44 100 ou 48 000 échantillons par
-//! seconde. Pour descendre à 16 000, chaque échantillon de sortie est la
-//! moyenne des échantillons d'entrée qu'il remplace (une moyenne plutôt
-//! qu'un simple tri, pour ne pas créer de sifflements parasites).
+//! Rééchantillonnage à 16 000 échantillons par seconde. Chaque échantillon de
+//! sortie est la moyenne des échantillons d'entrée correspondants, pour limiter
+//! le repliement de spectre.
 
 use crate::moteur::FREQUENCE;
 
-/// Convertisseur « au fil de l'eau » : le son du micro arrive par petits
-/// morceaux, la conversion continue d'un morceau à l'autre.
+/// Rééchantillonneur continu : l'état est conservé d'un bloc à l'autre.
 pub struct Reechantillonneur {
     /// Échantillons d'entrée par échantillon de sortie.
     pas: f64,
@@ -30,7 +26,7 @@ impl Reechantillonneur {
         let mut sortie = Vec::with_capacity((entree.len() as f64 / self.pas) as usize + 2);
         for &x in entree {
             if self.pas >= 1.0 {
-                // Moins d'échantillons en sortie : moyenne de chaque groupe.
+                // Réduction de fréquence : moyenne de chaque groupe.
                 self.somme += x;
                 self.nombre += 1;
                 self.position += 1.0;
@@ -41,8 +37,7 @@ impl Reechantillonneur {
                     self.seuil += self.pas;
                 }
             } else {
-                // Plus d'échantillons en sortie : on trace des droites entre
-                // deux échantillons d'entrée.
+                // Augmentation de fréquence : interpolation linéaire.
                 while self.seuil - self.pas < self.position + 1.0 {
                     let t = (self.seuil - self.pas - self.position) as f32;
                     sortie.push(self.precedent + (x - self.precedent) * t);
@@ -72,7 +67,7 @@ mod tests {
     fn de_48000_a_16000() {
         let entree: Vec<f32> = (0..48_000).map(|i| (i % 3) as f32).collect();
         let mut r = Reechantillonneur::new(48_000);
-        // Par petits morceaux, comme le micro.
+        // Par blocs, comme le son du micro.
         let sortie: Vec<f32> = entree.chunks(441).flat_map(|c| r.convertir(c)).collect();
         assert_eq!(sortie.len(), 16_000);
         assert!(sortie.iter().all(|&x| (x - 1.0).abs() < 1e-6));

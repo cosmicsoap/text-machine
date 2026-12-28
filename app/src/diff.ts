@@ -1,24 +1,24 @@
-// Différences entre deux documents, mot à mot (algorithme de Myers).
-// Sert à la comparaison côte à côte d'une version et du texte en cours.
+// Différences mot à mot entre deux documents (algorithme de Myers), pour la
+// comparaison de versions.
 
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { DiffRange } from "./extensions/diff-highlight";
 
 interface Token extends DiffRange {
   text: string;
-  /** Position du paragraphe (ou de l'image) qui contient le jeton. */
+  /** Position du bloc (paragraphe, image) qui contient le jeton. */
   para: number;
 }
 
 const WORD = /\s+|[\p{L}\p{N}_'’-]+|[^\s\p{L}\p{N}]/gu;
 
-/** Les mots, espaces et signes du document, avec leur position. */
+/** Découpe le document en mots, espaces et signes, avec leur position. */
 export function tokenize(doc: PMNode): Token[] {
   const out: Token[] = [];
   doc.descendants((node, pos) => {
     if (node.isTextblock) {
-      // Le texte barré d'une suggestion est ignoré : on compare le texte tel
-      // qu'il sera une fois les suggestions acceptées.
+      // Le texte supprimé d'une suggestion est ignoré : la comparaison porte
+      // sur le texte après acceptation.
       let text = "";
       const at: number[] = [];
       node.forEach((child, offset) => {
@@ -37,7 +37,7 @@ export function tokenize(doc: PMNode): Token[] {
         const last = first + m[0].length - 1;
         out.push({ text: m[0], from: at[first], to: at[last] + 1, para: pos });
       }
-      // Fin de paragraphe : sépare les mots de deux paragraphes.
+      // Jeton de fin de paragraphe.
       out.push({ text: `¶${node.type.name}`, from: pos + node.nodeSize - 1, to: pos + node.nodeSize - 1, para: pos });
       return false;
     }
@@ -58,15 +58,15 @@ export function tokenize(doc: PMNode): Token[] {
 }
 
 /**
- * Ce qui a été retiré de `a` et ajouté dans `b` (indices des jetons).
- * Au-delà de `maxEdits` différences, le milieu est marqué en entier.
+ * Indices des jetons retirés de `a` et ajoutés dans `b`. Au-delà de `maxEdits`
+ * différences, toute la partie centrale est marquée.
  */
 function diffIndices(a: string[], b: string[], maxEdits = 1500) {
   const removed: number[] = [];
   const added: number[] = [];
-  /** Pour chaque différence : l'indice du jeton de `b` où elle se trouve. */
+  /** Pour chaque différence, indice du jeton de `b` correspondant. */
   const anchors: number[] = [];
-  /** Pour chaque jeton ajouté : l'indice du jeton de `a` devant lequel il vient. */
+  /** Pour chaque jeton ajouté, indice du jeton de `a` qui le suit. */
   const addedAt: number[] = [];
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
@@ -89,7 +89,7 @@ function diffIndices(a: string[], b: string[], maxEdits = 1500) {
   };
   if (n === 0 || m === 0) return markAll();
 
-  // Myers : V[k] = x le plus loin sur la diagonale k ; on garde chaque V.
+  // Myers : V[k] = x maximal sur la diagonale k ; chaque V est conservé.
   const max = Math.min(n + m, maxEdits);
   const offset = max + 1;
   const trace: Int32Array[] = [];
@@ -117,7 +117,7 @@ function diffIndices(a: string[], b: string[], maxEdits = 1500) {
   if (found < 0) return markAll();
   trace.push(v.slice());
 
-  // Remonte le chemin.
+  // Reconstruction du chemin.
   let x = n;
   let y = m;
   for (let d = found; d > 0; d--) {
@@ -141,7 +141,7 @@ function diffIndices(a: string[], b: string[], maxEdits = 1500) {
   return { removed, added, anchors, addedAt };
 }
 
-/** Réunit les jetons voisins en plages. */
+/** Regroupe les jetons voisins en plages. */
 function ranges(tokens: Token[], indices: number[]): DiffRange[] {
   const out: DiffRange[] = [];
   // Copie : `added` doit garder l'ordre de `addedAt`.
@@ -155,7 +155,7 @@ function ranges(tokens: Token[], indices: number[]): DiffRange[] {
   return out;
 }
 
-/** Plages retirées (dans `before`) et ajoutées (dans `after`). */
+/** Plages retirées de `before` et ajoutées dans `after`. */
 export function compareDocs(before: PMNode, after: PMNode) {
   const a = tokenize(before);
   const b = tokenize(after);
@@ -163,8 +163,8 @@ export function compareDocs(before: PMNode, after: PMNode) {
     a.map((t) => t.text),
     b.map((t) => t.text),
   );
-  // Endroits des différences dans le texte en cours (pour aller de l'une à
-  // l'autre), une seule fois par paquet de jetons voisins.
+  // Positions des différences dans le texte en cours, une par groupe de jetons
+  // voisins.
   const end = after.content.size;
   const sorted = [...new Set(anchors)].sort((p, q) => p - q);
   const places: number[] = [];
@@ -183,8 +183,8 @@ export function compareDocs(before: PMNode, after: PMNode) {
 }
 
 /**
- * Un même mot dans la version et dans le texte en cours (le premier mot
- * resté identique de chaque paragraphe) : ses positions des deux côtés.
+ * Mot commun aux deux versions (le premier de chaque paragraphe) et ses
+ * positions des deux côtés.
  */
 export interface BlockPair {
   before: number;
@@ -192,16 +192,15 @@ export interface BlockPair {
 }
 
 /**
- * Paragraphes qui se correspondent d'un côté à l'autre (pour faire défiler
- * les deux côtés ensemble). Pour chaque paragraphe du texte en cours, on
- * regarde dans quel paragraphe de la version se trouvent ses mots restés
- * identiques, et on garde celui qui en a le plus. Le premier de ces mots sert
- * de repère des deux côtés. La liste suit l'ordre du texte des deux côtés.
+ * Apparie les paragraphes des deux versions, pour le défilement lié. Chaque
+ * paragraphe du texte en cours est associé à celui de la version qui partage le
+ * plus de mots inchangés ; le premier de ces mots sert de repère. Résultat
+ * croissant des deux côtés.
  */
 function blockPairs(a: Token[], b: Token[], removed: number[], added: number[]): BlockPair[] {
   const gone = new Set(removed);
   const isNew = new Set(added);
-  // Pour chaque paragraphe en cours : paragraphe de la version -> mots communs.
+  // Paragraphe en cours → paragraphe de la version → nombre de mots communs.
   const votes = new Map<number, Map<number, { count: number; before: number; after: number }>>();
   let i = 0;
   let j = 0;
@@ -209,8 +208,8 @@ function blockPairs(a: Token[], b: Token[], removed: number[], added: number[]):
     if (gone.has(i)) i++;
     else if (isNew.has(j)) j++;
     else {
-      // a[i] et b[j] sont le même jeton, resté en place. Les espaces et
-      // les fins de paragraphe comptent peu : ils se ressemblent tous.
+      // a[i] et b[j] sont le même jeton. Les espaces et fins de paragraphe, peu
+      // distinctifs, ont un poids faible.
       const weight = /[\p{L}\p{N}]/u.test(a[i].text) ? 1 : 0.01;
       let forB = votes.get(b[j].para);
       if (!forB) votes.set(b[j].para, (forB = new Map()));
@@ -234,7 +233,7 @@ function blockPairs(a: Token[], b: Token[], removed: number[], added: number[]):
   return out;
 }
 
-/** Texte ajouté, à montrer dans la version d'origine (mode « corrections sur l'original »). */
+/** Texte ajouté, affiché dans la version d'origine (mode « original »). */
 export interface InsertionWidget {
   /** Position dans le document d'origine. */
   pos: number;
@@ -251,7 +250,7 @@ function insertionsInBefore(
   added: number[],
   addedAt: number[],
 ): InsertionWidget[] {
-  // Ajouts dans l'ordre du texte, regroupés par endroit d'arrivée.
+  // Ajouts dans l'ordre du texte, regroupés par position d'insertion.
   const pairs = added.map((j, k) => [j, addedAt[k]] as const).sort((p, q) => p[0] - q[0]);
   const out: InsertionWidget[] = [];
   const end = Math.max(0, before.content.size - 1);
@@ -259,8 +258,8 @@ function insertionsInBefore(
   for (const [j, at] of pairs) {
     const t = b[j];
     const pos = at < a.length ? a[at].from : end;
-    // Retour à la ligne ajouté : « \n », montré par un ¶ suivi d'un vrai
-    // passage à la ligne (voir diff-highlight.ts).
+    // Fin de paragraphe ajoutée : «
+    //  », affichée par ¶ et un retour à la ligne (voir diff-highlight.ts).
     const text = t.text.startsWith("¶")
       ? "¶\n"
       : t.text === "\u2028"
@@ -283,8 +282,8 @@ export interface Stats {
 }
 
 /**
- * Mots et signes (espaces compris), comme Outils > Nombre de mots. Le texte
- * barré d'une suggestion ne compte pas : il est en passe d'être retiré.
+ * Nombre de mots et de signes, espaces compris. Le texte supprimé d'une
+ * suggestion est exclu.
  */
 export function docStats(doc: PMNode): Stats {
   let text = "";

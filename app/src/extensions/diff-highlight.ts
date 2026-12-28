@@ -1,5 +1,5 @@
-// Surlignage des différences entre deux versions (voir compare.ts) :
-// décorations posées de l'extérieur, qui ne font pas partie du document.
+// Surlignage des différences entre deux versions (compare.ts), par des
+// décorations extérieures au document.
 
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -10,7 +10,7 @@ const key = new PluginKey<DecorationSet>("diff-highlight");
 export interface DiffRange {
   from: number;
   to: number;
-  /** Bloc entier (image, ligne, saut de page…) plutôt que du texte. */
+  /** Bloc entier (image, ligne, saut de page…). */
   block?: boolean;
 }
 
@@ -34,14 +34,14 @@ export const DiffHighlight = Extension.create({
   },
 });
 
-/** Texte ajouté, montré dans la version d'origine (il n'y est pas). */
+/** Texte ajouté, affiché dans la version d'origine. */
 export interface DiffWidget {
   pos: number;
   text: string;
   level: number;
 }
 
-/** Remplace les surlignages : `kind` donne la couleur (ajout ou retrait). */
+/** Remplace les surlignages ; `kind` détermine la couleur (ajout ou retrait). */
 export function setDiffHighlights(view: EditorView, ranges: DiffRange[], kind: "ins" | "del", widgets: DiffWidget[] = []) {
   const doc = view.state.doc;
   const max = doc.content.size;
@@ -54,10 +54,11 @@ export function setDiffHighlights(view: EditorView, ranges: DiffRange[], kind: "
           const span = document.createElement("span");
           span.className = "diff-ins diff-widget";
           if (w.level > 1) span.dataset.level = String(w.level);
-          // Un retour à la ligne ajouté passe vraiment à la ligne.
+          // Un retour à la ligne ajouté est affiché comme tel.
           w.text.split("\n").forEach((part, k) => {
             if (k > 0) {
-              // Pas de <br> : ProseMirror les traite à part dans le texte.
+              // Pas de <br> : ProseMirror leur applique un traitement
+              // particulier.
               const br = document.createElement("span");
               br.className = "diff-break";
               span.append(br);

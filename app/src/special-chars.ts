@@ -1,5 +1,5 @@
-// Insertion > Caractères spéciaux… : une fenêtre de signes à cliquer. Elle
-// reste ouverte pour en insérer plusieurs, et garde les derniers utilisés.
+// Insertion > Caractères spéciaux… : la fenêtre reste ouverte après une
+// insertion et mémorise les derniers signes utilisés.
 
 import type { Editor } from "@tiptap/core";
 
@@ -15,7 +15,7 @@ const GROUPS: [title: string, signs: string][] = [
   [t("Alphabet grec"), "α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω"],
 ];
 
-/** Signes qu'on ne voit pas : on montre leur nom. */
+/** Signes invisibles, affichés par leur nom. */
 const INVISIBLE: [sign: string, name: string][] = [
   ["\u00a0", t("Espace insécable")],
   ["\u202f", t("Espace fine insécable")],
@@ -88,16 +88,16 @@ export class SpecialChars {
 
   private insert(sign: string, name?: string) {
     const { view } = this.editor;
-    // Le curseur se place après : le signe suivant s'écrit à la suite.
+    // Le curseur est placé après le signe inséré.
     view.dispatch(view.state.tr.insertText(sign).scrollIntoView());
     this.status.textContent = t("Inséré : {0}", name ?? sign);
     this.recent = [sign, ...this.recent.filter((c) => c !== sign)].slice(0, MAX_RECENT);
     try {
       localStorage.setItem(KEY, JSON.stringify(this.recent));
     } catch {
-      /* pas grave */
+      /* non bloquant */
     }
-    // La liste des derniers utilisés ne bouge qu'à la prochaine ouverture :
-    // les boutons ne changent pas de place sous la souris.
+    // La liste des derniers signes n'est réordonnée qu'à la prochaine
+    // ouverture, pour que les boutons ne bougent pas sous la souris.
   }
 }

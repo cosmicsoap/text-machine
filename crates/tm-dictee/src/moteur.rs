@@ -1,13 +1,12 @@
-//! Reconnaissance de la parole avec le moteur téléchargé.
+//! Reconnaissance de la parole.
 //!
-//! - [`Moteur`] : transforme un morceau de voix en texte (modèle Parakeet).
-//! - [`Detecteur`] : repère, dans le son du micro, où commence et où finit
-//!   chaque phrase prononcée (modèle Silero). On ne transcrit que ces
-//!   morceaux : le silence n'est jamais envoyé au modèle, ce qui évite qu'il
-//!   « invente » du texte quand on ne parle pas.
+//! - [`Moteur`] : transcrit un segment de voix (modèle Parakeet).
+//! - [`Detecteur`] : délimite les phrases dans le son du micro (modèle Silero).
+//!   Le silence n'est pas transcrit, car le modèle peut y produire du texte
+//!   parasite.
 //!
-//! Le son attendu partout : une seule voie (mono), 16 000 échantillons par
-//! seconde, valeurs entre -1 et 1.
+//! Format du son : mono, 16 000 échantillons par seconde, valeurs entre -1 et
+//! 1.
 
 use std::ffi::{CStr, CString};
 use std::path::Path;
@@ -19,20 +18,18 @@ use crate::vocabulaire::{self, Vocabulaire};
 
 pub const FREQUENCE: i32 = 16_000;
 
-/// Taille des paquets donnés au détecteur de voix (exigée par Silero).
+/// Taille des blocs transmis au détecteur (imposée par Silero).
 const FENETRE: usize = 512;
 
-/// Son gardé avant et après chaque phrase repérée (0,25 s) : le détecteur
-/// coupe parfois le début ou la fin d'un mot, ce qui fait mal entendre le
-/// modèle.
+/// Marge conservée avant et après chaque phrase (0,25 s) : le détecteur coupe
+/// parfois le début ou la fin d'un mot.
 const MARGE: usize = 4_000;
 
-/// Son gardé en mémoire pour retrouver ces marges (30 s).
+/// Durée de son conservée pour ces marges (30 s).
 const HISTORIQUE: usize = 30 * 16_000;
 
-/// Une phrase plus courte (0,4 s) ou plus faible que cela n'est pas
-/// transcrite : c'est du bruit (clic, souffle), et le modèle y « entend »
-/// souvent des mots inventés.
+/// Seuil de durée (0,4 s) : un segment plus court ou trop faible est du bruit
+/// et produirait des mots parasites.
 const DUREE_MIN: usize = 6_400;
 const VOLUME_MIN: f32 = 0.006;
 
@@ -55,12 +52,12 @@ pub struct Moteur {
     commandes: bool,
 }
 
-// Le moteur n'est utilisé que par un fil à la fois (celui de la dictée).
+// Le moteur n'est utilisé que par un thread à la fois.
 unsafe impl Send for Moteur {}
 
 impl Moteur {
-    /// Charge le moteur et le modèle (quelques secondes). Le vocabulaire
-    /// personnel est pris en compte dès maintenant.
+    /// Charge le moteur et le modèle (quelques secondes), avec le vocabulaire
+    /// personnel.
     pub fn charger(dossier: &Dossier, vocabulaire: &Vocabulaire) -> Result<Moteur, String> {
         if !dossier.installe() {
             return Err("le module de dictée n'est pas installé".into());
@@ -69,8 +66,8 @@ impl Moteur {
         let modele = dossier.modele();
         let tokens = modele.join("tokens.txt");
 
-        // Mots favoris : un fichier lu par le moteur, et une recherche plus
-        // large (« beam search ») qui seule sait en tenir compte.
+        // Mots favoris : pris en compte seulement par la recherche en faisceau
+        // (beam search).
         let favoris = std::fs::read_to_string(&tokens)
             .map(|t| vocabulaire::mots_favoris(&vocabulaire.mots, &t))
             .unwrap_or_default();
@@ -87,7 +84,7 @@ impl Moteur {
         let beam = c("modified_beam_search");
         let favoris_c = chemin(&fichier_favoris);
 
-        // Tout à zéro : valeurs par défaut du moteur pour ce qu'on ne remplit pas.
+        // Champs à zéro : valeurs par défaut du moteur.
         let mut config: ffi::OfflineRecognizerConfig = unsafe { std::mem::zeroed() };
         config.feat_config = ffi::FeatureConfig { sample_rate: FREQUENCE, feature_dim: 80 };
         config.model_config.transducer = ffi::OfflineTransducerModelConfig {
@@ -114,19 +111,19 @@ impl Moteur {
         Ok(Moteur { api, reconnaissance, remplacements: vocabulaire.remplacements.clone(), commandes: vocabulaire.commandes })
     }
 
-    /// Version du moteur (pour vérifier qu'il est bien chargé).
+    /// Version du moteur, pour vérifier son chargement.
     pub fn version(&self) -> String {
         unsafe { CStr::from_ptr((self.api.GetVersionStr)()).to_string_lossy().into_owned() }
     }
 
-    /// Le texte prononcé dans `voix` (16 kHz, mono), remplacements appliqués.
+    /// Transcrit `voix` (16 kHz, mono) et applique les remplacements.
     pub fn transcrire(&self, voix: &[f32]) -> String {
         if voix.is_empty() {
             return String::new();
         }
         let api = &self.api;
-        // Un peu de silence autour de la voix aide le modèle à bien finir
-        // la dernière syllabe.
+        // Du silence autour de la voix améliore la transcription de la dernière
+        // syllabe.
         let mut entoure = vec![0.0f32; 3_200];
         entoure.extend_from_slice(voix);
         entoure.extend(std::iter::repeat_n(0.0, 6_400));
@@ -160,9 +157,8 @@ impl Moteur {
         vocabulaire::remplacer(&texte, &self.remplacements)
     }
 
-    /// Un convertisseur du son du micro vers 16 kHz. Celui du moteur filtre
-    /// proprement les aigus (meilleure reconnaissance) ; à défaut, on prend
-    /// le nôtre, plus simple.
+    /// Convertisseur vers 16 kHz : celui du moteur, au filtrage plus précis,
+    /// sinon `Reechantillonneur`.
     pub fn convertisseur(&self, frequence: u32) -> Convertisseur {
         let r = if frequence as i32 == FREQUENCE {
             std::ptr::null()
@@ -172,7 +168,7 @@ impl Moteur {
         Convertisseur { api: self.api.clone(), r, simple: crate::son::Reechantillonneur::new(frequence), frequence }
     }
 
-    /// Un détecteur de voix, rattaché au même moteur.
+    /// Crée un détecteur de voix lié à ce moteur.
     pub fn detecteur(&self, dossier: &Dossier) -> Result<Detecteur, String> {
         let modele = chemin(&dossier.detecteur());
         let processeur = c("cpu");
@@ -180,12 +176,12 @@ impl Moteur {
         config.silero_vad = ffi::SileroVadModelConfig {
             model: modele.as_ptr(),
             threshold: 0.5,
-            // Une pause de 0,8 s termine une phrase : le texte s'écrit alors.
-            // Des phrases plus longues donnent plus de contexte au modèle.
+            // Une pause de 0,8 s termine une phrase. Des phrases plus longues
+            // donnent plus de contexte au modèle.
             min_silence_duration: 0.8,
             min_speech_duration: 0.3,
             window_size: FENETRE as i32,
-            // Au-delà de 20 s sans pause, on coupe quand même.
+            // Coupure forcée après 20 s sans pause.
             max_speech_duration: 20.0,
         };
         config.sample_rate = FREQUENCE;
@@ -250,20 +246,20 @@ impl Drop for Convertisseur {
 pub struct Detecteur {
     api: Arc<Api>,
     vad: *const Opaque,
-    /// Son reçu qui ne remplit pas encore un paquet entier.
+    /// Son reçu, en attente d'un bloc complet.
     attente: Vec<f32>,
-    /// Les dernières secondes données au détecteur…
+    /// Dernières secondes transmises au détecteur.
     historique: Vec<f32>,
-    /// … dont le premier échantillon porte ce numéro.
+    /// Numéro du premier échantillon de `historique`.
     debut: i64,
-    /// Nombre d'échantillons donnés au détecteur depuis le départ.
+    /// Nombre total d'échantillons transmis au détecteur.
     nourri: i64,
 }
 
 unsafe impl Send for Detecteur {}
 
 impl Detecteur {
-    /// Donne du son au détecteur ; renvoie les phrases terminées.
+    /// Transmet du son au détecteur et renvoie les phrases terminées.
     pub fn ecouter(&mut self, son: &[f32]) -> Vec<Vec<f32>> {
         self.attente.extend_from_slice(son);
         let paquets = self.attente.len() / FENETRE;
@@ -286,8 +282,8 @@ impl Detecteur {
         }
     }
 
-    /// La phrase qui commence à l'échantillon `debut` (n échantillons),
-    /// avec ses marges si elles sont encore en mémoire.
+    /// Phrase de `n` échantillons commençant à `debut`, avec ses marges si
+    /// elles sont encore en mémoire.
     fn avec_marges(&self, debut: i64, n: usize, seule: &[f32]) -> Vec<f32> {
         let a = (debut - MARGE as i64).max(self.debut);
         let b = (debut + n as i64 + MARGE as i64).min(self.nourri);
@@ -297,7 +293,7 @@ impl Detecteur {
         self.historique[(a - self.debut) as usize..(b - self.debut) as usize].to_vec()
     }
 
-    /// Fin de la dictée : la phrase en cours est rendue, même sans pause.
+    /// Fin de la dictée : renvoie la phrase en cours.
     pub fn terminer(&mut self) -> Vec<Vec<f32>> {
         if !self.attente.is_empty() {
             let mut p = std::mem::take(&mut self.attente);
@@ -337,7 +333,7 @@ impl Detecteur {
     }
 }
 
-/// Assez longue et assez forte pour être de la parole ?
+/// Vérifie la durée et le volume minimaux d'un segment.
 fn voix_nette(son: &[f32]) -> bool {
     if son.len() < DUREE_MIN {
         return false;
@@ -352,8 +348,7 @@ impl Drop for Detecteur {
     }
 }
 
-/// Lit un fichier .wav simple (16 bits, comme l'enregistrement d'essai) et
-/// le ramène en mono à 16 kHz.
+/// Lit un fichier .wav 16 bits et le convertit en mono 16 kHz.
 pub fn lire_wav(chemin: &Path) -> Result<Vec<f32>, String> {
     let octets = std::fs::read(chemin).map_err(|e| e.to_string())?;
     if octets.len() < 12 || &octets[0..4] != b"RIFF" || &octets[8..12] != b"WAVE" {

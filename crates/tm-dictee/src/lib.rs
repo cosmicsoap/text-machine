@@ -1,13 +1,13 @@
-//! Dictée vocale de Text Machine, sans Internet une fois installée.
+//! Dictée vocale hors ligne.
 //!
-//! - `installation` : télécharge le module à la demande (moteur sherpa-onnx
-//!   et modèle Parakeet de NVIDIA), le vérifie et le range ; le désinstalle.
-//! - `moteur` : charge le module et transforme la voix en texte.
-//! - `son` : met le son du micro au format attendu (16 kHz).
+//! - `installation` : téléchargement, vérification et suppression du module
+//!   (moteur sherpa-onnx, modèle Parakeet de NVIDIA).
+//! - `moteur` : chargement du module et transcription.
+//! - `son` : conversion du son en 16 kHz.
 //! - `vocabulaire` : mots personnels et remplacements.
-//! - `ffi` : la passerelle bas niveau vers le moteur (écrit en C++).
+//! - `ffi` : liaison avec le moteur C++.
 //!
-//! Le micro lui-même est géré par l'application (`app/src-tauri/src/dictee.rs`).
+//! La capture du micro est dans `app/src-tauri/src/dictee.rs`.
 
 mod ffi;
 mod filtre;
@@ -21,8 +21,7 @@ pub use installation::Dossier;
 pub use moteur::{Detecteur, Moteur};
 pub use vocabulaire::{Remplacement, Vocabulaire};
 
-/// Mentions de licence à afficher (guide > Licences, et « À propos ») :
-/// nom, résumé, texte.
+/// Licences à afficher (guide > Licences) : nom, résumé, texte.
 pub const LICENCES: &[(&str, &str, &str)] = &[
     (
         "Parakeet TDT 0.6B v3 (NVIDIA)",

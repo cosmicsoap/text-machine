@@ -1,12 +1,11 @@
-//! Correcteur français Grammalecte : les commandes appelées par l'éditeur
-//! (`app/src/grammar.ts`).
+//! Commandes du correcteur français Grammalecte, appelées par
+//! `app/src/grammar.ts`.
 //!
-//! Grammalecte n'est pas dans l'application : il se télécharge à la demande
-//! (voir le crate `tm-correcteur`). Le correcteur tourne ensuite dans
-//! l'éditeur lui-même, sans Internet : `correcteur_code` lui donne le
-//! programme à lancer.
+//! Grammalecte est téléchargé à la demande (crate `tm-correcteur`), puis
+//! s'exécute dans l'éditeur, hors ligne, à partir du code renvoyé par
+//! `correcteur_code`.
 //!
-//! Événement envoyé pendant l'installation : « correcteur-progression ».
+//! Événement émis pendant l'installation : « correcteur-progression ».
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -15,7 +14,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tm_correcteur::{Dossier, Erreur};
 
-/// L'installation en cours : son signal d'annulation.
+/// Signal d'annulation de l'installation en cours.
 #[derive(Default)]
 pub struct Correcteur {
     installation: Mutex<Option<Arc<AtomicBool>>>,
@@ -43,7 +42,8 @@ pub fn correcteur_etat(app: AppHandle, etat: tauri::State<Correcteur>) -> Result
     })
 }
 
-/// Télécharge et installe Grammalecte. Répond quand c'est fini (ou annulé).
+/// Télécharge et installe Grammalecte. Se termine à la fin de l'installation ou
+/// à son annulation.
 #[tauri::command]
 pub async fn correcteur_installer(app: AppHandle) -> Result<(), String> {
     let etat = app.state::<Correcteur>();
@@ -84,8 +84,8 @@ pub fn correcteur_desinstaller(app: AppHandle) -> Result<(), String> {
     tm_correcteur::desinstaller(&dossier(&app)?).map_err(|e| e.to_string())
 }
 
-/// Le programme du correcteur (Grammalecte et ses dictionnaires), une
-/// vingtaine de Mo de texte, lu une fois au démarrage du correcteur.
+/// Code du correcteur et de ses dictionnaires (une vingtaine de Mo), lu une
+/// fois à son démarrage.
 #[tauri::command]
 pub async fn correcteur_code(app: AppHandle) -> Result<String, String> {
     let d = dossier(&app)?;
