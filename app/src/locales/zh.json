@@ -744,7 +744,6 @@
   "Téléchargement du moteur…": "正在下载引擎…",
   "Téléchargement du modèle de reconnaissance…": "正在下载识别模型…",
   "Téléchargement du détecteur de voix…": "正在下载语音检测器…",
-  "Décompression du modèle…": "正在解压模型…",
   "la dictée n'est pas disponible sur ce type d'ordinateur": "此类电脑不支持听写",
   "Ce fichier semble abîmé : Text Machine n'a pas pu le lire ({0}).": "此文件似乎已损坏：Text Machine 无法读取（{0}）。",
   "Erreur inattendue pendant l'enregistrement : le fichier n'a pas été modifié.": "保存时发生意外错误：文件未被修改。",

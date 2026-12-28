@@ -744,7 +744,6 @@
   "Téléchargement du moteur…": "エンジンをダウンロード中…",
   "Téléchargement du modèle de reconnaissance…": "認識モデルをダウンロード中…",
   "Téléchargement du détecteur de voix…": "音声検出器をダウンロード中…",
-  "Décompression du modèle…": "モデルを展開中…",
   "la dictée n'est pas disponible sur ce type d'ordinateur": "この種類のコンピュータでは音声入力を利用できません",
   "Ce fichier semble abîmé : Text Machine n'a pas pu le lire ({0}).": "このファイルは壊れているようです。Text Machine は読み込めませんでした（{0}）。",
   "Erreur inattendue pendant l'enregistrement : le fichier n'a pas été modifié.": "保存中に予期しないエラーが発生しました。ファイルは変更されていません。",

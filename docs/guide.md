@@ -130,7 +130,7 @@ Ce sont de vrais enregistrements (une Olivetti Lettera 22 pour les frappes), pla
 
 ## Dictée vocale
 
-Parlez, Text Machine écrit à l'endroit du curseur. La dictée est gratuite mais **à installer** : **Outils > Dictée vocale > Installer la dictée…** télécharge une seule fois le module (environ 500 Mo : le moteur et le modèle de reconnaissance). Vous pouvez continuer à écrire pendant le téléchargement. Ensuite, tout se passe sur votre ordinateur, **sans Internet** : votre voix n'est jamais envoyée nulle part.
+Parlez, Text Machine écrit à l'endroit du curseur. La dictée est gratuite mais **à installer** : **Outils > Dictée vocale > Installer la dictée…** télécharge une seule fois le module (environ 680 Mo : le moteur et le modèle de reconnaissance). Vous pouvez continuer à écrire pendant le téléchargement. Ensuite, tout se passe sur votre ordinateur, **sans Internet** : votre voix n'est jamais envoyée nulle part.
 
 - **Commencer ou arrêter** : le bouton micro de la barre d'outils, **⌥⌘P**, ou **Outils > Dictée vocale**. La première fois, l'ordinateur demande l'autorisation d'utiliser le micro. Un bandeau en bas de la fenêtre montre que la dictée écoute, avec le volume du micro et un bouton **Arrêter**.
 - **Le texte s'écrit après chaque petite pause** (une demi-seconde environ), avec la ponctuation et les majuscules. Parlez normalement, par phrases.

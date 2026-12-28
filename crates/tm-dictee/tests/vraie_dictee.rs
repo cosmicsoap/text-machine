@@ -1,4 +1,4 @@
-//! Essai complet avec le vrai module : téléchargement (près de 500 Mo),
+//! Essai complet avec le vrai module : téléchargement (près de 700 Mo),
 //! chargement du moteur et transcription d'un enregistrement en français.
 //!
 //! Trop long pour chaque vérification : il ne tourne que si la variable

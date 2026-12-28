@@ -755,7 +755,6 @@
   "Téléchargement du moteur…": "Engine wird heruntergeladen…",
   "Téléchargement du modèle de reconnaissance…": "Erkennungsmodell wird heruntergeladen…",
   "Téléchargement du détecteur de voix…": "Stimmerkennung wird heruntergeladen…",
-  "Décompression du modèle…": "Modell wird entpackt…",
   "la dictée n'est pas disponible sur ce type d'ordinateur": "das Diktat ist auf diesem Computertyp nicht verfügbar",
   "Ce fichier semble abîmé : Text Machine n'a pas pu le lire ({0}).": "Diese Datei scheint beschädigt zu sein: Text Machine konnte sie nicht lesen ({0}).",
   "Erreur inattendue pendant l'enregistrement : le fichier n'a pas été modifié.": "Unerwarteter Fehler beim Speichern: Die Datei wurde nicht verändert.",

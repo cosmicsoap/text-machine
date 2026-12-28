@@ -755,7 +755,6 @@
   "Téléchargement du moteur…": "Descargando el motor…",
   "Téléchargement du modèle de reconnaissance…": "Descargando el modelo de reconocimiento…",
   "Téléchargement du détecteur de voix…": "Descargando el detector de voz…",
-  "Décompression du modèle…": "Descomprimiendo el modelo…",
   "la dictée n'est pas disponible sur ce type d'ordinateur": "el dictado no está disponible en este tipo de ordenador",
   "Ce fichier semble abîmé : Text Machine n'a pas pu le lire ({0}).": "Este archivo parece dañado: Text Machine no ha podido leerlo ({0}).",
   "Erreur inattendue pendant l'enregistrement : le fichier n'a pas été modifié.": "Error inesperado al guardar: el archivo no se ha modificado.",

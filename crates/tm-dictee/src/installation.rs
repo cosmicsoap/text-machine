@@ -1,10 +1,9 @@
 //! Installation du module de dictée : téléchargement, vérification et
 //! décompression du moteur et du modèle, dans le dossier de l'application.
 //!
-//! Tout vient des pages « Releases » du projet sherpa-onnx sur GitHub, des
-//! adresses qui ne changent pas. Chaque fichier a une empreinte SHA-256
-//! connue d'avance : si le fichier reçu ne correspond pas (téléchargement
-//! abîmé ou fichier remplacé), il est refusé.
+//! Le moteur et le détecteur de voix viennent des releases GitHub de
+//! sherpa-onnx, le modèle du dépôt Hugging Face du même auteur, à un commit
+//! fixe. Chaque fichier est vérifié par son empreinte SHA-256.
 //!
 //! Le dossier d'installation contient, une fois fini :
 //! - `moteur/` : sherpa-onnx et onnxruntime (environ 35 Mo) ;
@@ -64,17 +63,36 @@ pub fn moteur() -> Option<Piece> {
     }
 }
 
-/// Le modèle Parakeet TDT 0.6B v3 de NVIDIA (licence CC-BY-4.0), dans sa
-/// version compacte (« int8 ») préparée par sherpa-onnx.
-pub const MODELE: Piece = piece!(
-    "le modèle de reconnaissance",
-    "du modèle de reconnaissance",
-    "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
-    // Fichier remplacé par sherpa-onnx le 14 décembre 2026 (même contenu,
-    // nouvelle empreinte) : l'ancienne empreinte refusait l'installation.
-    "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1",
-    488251891
-);
+macro_rules! fichier_modele {
+    ($chemin:literal, $sha:literal, $taille:literal) => {
+        Piece {
+            nom: "le modèle de reconnaissance",
+            du: "du modèle de reconnaissance",
+            adresse: concat!(
+                "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/",
+                "47ae16ffe8296c615b38407145d645adf5f9e8c0/",
+                $chemin
+            ),
+            sha256: $sha,
+            taille: $taille,
+        }
+    };
+}
+
+/// Modèle Parakeet TDT 0.6B v3 de NVIDIA (CC-BY-4.0), quantifié en int8 par
+/// sherpa-onnx : fichiers et noms sous lesquels les ranger dans `modele/`.
+///
+/// Les adresses contiennent l'identifiant d'un commit : leur contenu ne change
+/// pas, contrairement à l'archive de la release `asr-models`, republiée sous
+/// le même nom. Depuis le 25 décembre 2026, cette archive sépare aussi les
+/// poids de l'encodeur (`encoder.int8.weights`).
+pub const MODELE: [(Piece, &str); 5] = [
+    (fichier_modele!("encoder.int8.onnx", "269c3819b33395c9a85b68afa6378d76cb52ccb2f38cb9e657285c23e0a1ebe8", 653312901), "encoder.int8.onnx"),
+    (fichier_modele!("decoder.int8.onnx", "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5", 11845274), "decoder.int8.onnx"),
+    (fichier_modele!("joiner.int8.onnx", "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98", 6355277), "joiner.int8.onnx"),
+    (fichier_modele!("tokens.txt", "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d", 93939), "tokens.txt"),
+    (fichier_modele!("test_wavs/fr.wav", "b59be4349b92d344fb903677165eaf4694025d1ab119c608726ecbcb3164b528", 219180), "essai-fr.wav"),
+];
 
 /// Le détecteur de voix Silero (licence MIT).
 pub const DETECTEUR: Piece = piece!(
@@ -85,14 +103,10 @@ pub const DETECTEUR: Piece = piece!(
     643854
 );
 
-/// Fichiers du modèle gardés (les autres sont ignorés à la décompression).
-const FICHIERS_MODELE: [(&str, &str); 5] = [
-    ("encoder.int8.onnx", "encoder.int8.onnx"),
-    ("decoder.int8.onnx", "decoder.int8.onnx"),
-    ("joiner.int8.onnx", "joiner.int8.onnx"),
-    ("tokens.txt", "tokens.txt"),
-    ("test_wavs/fr.wav", "essai-fr.wav"),
-];
+/// Taille totale des téléchargements, en octets.
+pub fn taille_totale(moteur: &Piece) -> u64 {
+    moteur.taille + DETECTEUR.taille + MODELE.iter().map(|(p, _)| p.taille).sum::<u64>()
+}
 
 /// Les chemins d'une installation.
 #[derive(Clone, Debug)]
@@ -180,7 +194,7 @@ pub fn installer(dossier: &Dossier, annule: &AtomicBool, mut progres: impl FnMut
             fs::remove_dir_all(&dossier.0)?;
         }
         fs::create_dir_all(&dossier.0)?;
-        let total = moteur.taille + MODELE.taille + DETECTEUR.taille;
+        let total = taille_totale(&moteur);
         let mut deja = 0;
         let client = client()?;
 
@@ -207,17 +221,9 @@ pub fn installer(dossier: &Dossier, annule: &AtomicBool, mut progres: impl FnMut
         fs::remove_file(&archive)?;
 
         // 3. Le modèle (le plus long).
-        let archive = dossier.0.join("modele.tar.bz2");
-        etape(&MODELE, &archive, &mut deja)?;
-        progres(Progression { etape: "Décompression du modèle…".into(), fait: total, total });
-        extraire(&archive, &dossier.modele(), |chemin| {
-            FICHIERS_MODELE.iter().find(|(de, _)| *de == chemin).map(|(_, vers)| vers.to_string())
-        })?;
-        fs::remove_file(&archive)?;
-        for (_, nom) in FICHIERS_MODELE {
-            if !dossier.modele().join(nom).is_file() {
-                return Err(Erreur::Message(format!("fichier {nom} absent du modèle téléchargé")));
-            }
+        fs::create_dir_all(dossier.modele())?;
+        for (piece, nom) in &MODELE {
+            etape(piece, &dossier.modele().join(nom), &mut deja)?;
         }
 
         fs::write(dossier.marque(), MARQUE)?;
