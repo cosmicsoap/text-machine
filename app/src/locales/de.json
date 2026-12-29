@@ -957,5 +957,9 @@
   "Mettre dans l'autre fenêtre": "In das andere Fenster verschieben",
   "Afficher à côté": "Daneben anzeigen",
   "Afficher à côté :": "Daneben anzeigen:",
-  "Afficher un autre document à côté": "Ein weiteres Dokument daneben anzeigen"
+  "Afficher un autre document à côté": "Ein weiteres Dokument daneben anzeigen",
+  "Créé par {0}": "Erstellt von {0}",
+  "Text Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Text Machine sendet selbst nichts: Es öffnet das schon ausgefüllte Kontaktformular der Website, das Sie prüfen und dann absenden. Ihr Dokument wird nie angehängt.",
+  "Ouvrir le formulaire": "Formular öffnen",
+  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "Der Text ist zu lang, um automatisch eingesetzt zu werden: Er wurde kopiert, fügen Sie ihn in das Formular ein."
 }

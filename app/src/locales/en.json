@@ -957,5 +957,9 @@
   "Mettre dans l'autre fenêtre": "Move to the other window",
   "Afficher à côté": "Show side by side",
   "Afficher à côté :": "Show side by side:",
-  "Afficher un autre document à côté": "Show another document side by side"
+  "Afficher un autre document à côté": "Show another document side by side",
+  "Créé par {0}": "Created by {0}",
+  "Text Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Text Machine does not send anything itself: it opens the website's contact form already filled in, for you to check and then send. Your document is never attached.",
+  "Ouvrir le formulaire": "Open the form",
+  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "The text is too long to be filled in automatically: it has been copied, paste it into the form."
 }

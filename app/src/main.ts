@@ -101,6 +101,7 @@ import {
 } from "./stylesheet";
 import { ICONS } from "./icons";
 import { SEP, closeMenus, isMenuOpen, popup, setupMenubar, type MenuItem } from "./menus";
+import { DEPOT, SIGNATURE, SITE } from "./site";
 import { ReportDialog } from "./report";
 import { tableSizeMenu } from "./table-size";
 import { SettingsView } from "./settings";
@@ -3208,6 +3209,7 @@ async function openAbout() {
   if (aboutDialog.open) return;
   const version = await getVersion().catch(() => "");
   $("#about-version").textContent = version ? t("Version {0}", version) : "";
+  $("#about-signature").textContent = SIGNATURE ? t("Créé par {0}", SIGNATURE) : "";
   aboutDialog.showModal();
 }
 aboutDialog.addEventListener("close", focusText);
@@ -3223,7 +3225,7 @@ $("#about-news").addEventListener("click", () => {
   void openGuide(true);
 });
 $("#about-project").addEventListener("click", () => {
-  void invoke("open_link", { target: "https://github.com/cosmicsoap/text-machine" }).catch((e) => alert(tMessage(e)));
+  void invoke("open_link", { target: SITE || DEPOT }).catch((e) => alert(tMessage(e)));
 });
 
 const report = new ReportDialog();

@@ -282,7 +282,8 @@ produit un PDF de test et sa source Typst (`essai.typ`).
 | Export PDF | `main.ts` (`exportPdf`, et `writeScreenPdf` pour « tel qu'à l'écran ») | `tm-export-pdf` (`source.rs` : document → Typst), `src-tauri/src/pdf.rs` |
 | Export EPUB (livre numérique) | `main.ts` (`exportEpub` : titre, auteur) | `tm-export-epub` (découpage en chapitres, XHTML, `nav.xhtml`, `toc.ncx`, `content.opf`), commande `export_epub` dans `src-tauri/src/lib.rs` ; `cargo test -p tm-export-epub --test exemple` avec `TM_EPUB_SORTIE=essai.epub` écrit un livre de test à valider avec EPUBCheck |
 | Guide intégré | `main.ts` (« Guide intégré ») | `src-tauri/src/guide.rs`, `docs/guide.md`, `CHANGELOG.md` |
-| Mises à jour automatiques | `updates.ts` | `tauri.conf.json`, `.github/workflows/applications.yml` |
+| Mises à jour automatiques | `updates.ts` | `tauri.conf.json`, `app/scripts/config-fabrication.mjs`, `.github/workflows/applications.yml` |
+| Site et signature (fixés à la fabrication) | `site.ts` | `app/scripts/config-fabrication.mjs`, `.github/envoyer-au-site.sh` |
 | Fichier ouvert depuis le système | `main.ts` (`openRequestedFiles`) | `lib.rs` (« Fichiers ouverts depuis le système ») |
 
 ## 8. Développement et tests

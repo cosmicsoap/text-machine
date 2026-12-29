@@ -106,13 +106,13 @@ function fakeTauri() {
   localStorage.setItem("tm.lang", "fr");
 }
 
-async function start(prepare) {
+async function start(prepare, address = "http://localhost:1432/") {
   const context = await browser.newContext({ viewport: { width: 1100, height: 800 }, locale: "fr-FR" });
   const page = await context.newPage();
   page.on("pageerror", (e) => check("pas d'erreur dans la page", false, e.message));
   await page.addInitScript(fakeTauri);
   if (prepare) await page.addInitScript(prepare);
-  await page.goto("http://localhost:1432/");
+  await page.goto(address);
   await page.waitForSelector(".ProseMirror p");
   await page.waitForTimeout(600);
   const disk = () => page.evaluate(() => window.__disk);
@@ -405,6 +405,38 @@ async function tableAndReport() {
   await context.close();
 }
 
+/** Application fabriquée avec une adresse de site et une signature. */
+async function site() {
+  process.env.VITE_SITE_ADRESSE = "https://exemple.test/";
+  process.env.VITE_SITE_SIGNATURE = "Éditeur d'essai";
+  const other = await createServer({ root: fileURLToPath(new URL("..", import.meta.url)), server: { port: 1433 }, cacheDir: "node_modules/.vite-site", logLevel: "error" });
+  await other.listen();
+  try {
+    const { context, page } = await start(undefined, "http://localhost:1433/");
+    const link = () => page.evaluate(() => window.__disk.link);
+    await page.click(`#menubar >> text="Aide"`);
+    await page.click('.menu.popup > .menu-item:has(.label:text-is("À propos de Text Machine"))');
+    check("Site : signature dans À propos", (await page.textContent("#about-signature")) === "Créé par Éditeur d'essai");
+    await page.click("#about-project");
+    check("Site : page du projet", (await link()) === "https://exemple.test", await link());
+    await page.keyboard.press("Escape");
+
+    await page.click(`#menubar >> text="Aide"`);
+    await page.click('.menu.popup > .menu-item:has(.label:text-is("Signaler un problème…"))');
+    await page.waitForSelector("#report-dialog[open]");
+    check("Site : la fenêtre ne parle plus de GitHub", !/github/i.test(await page.textContent("#report-dialog")));
+    await page.fill("#report-text", "Le zoom saute\nQuand je clique & que j'écris #1");
+    await page.click("#report-open");
+    await page.waitForTimeout(150);
+    const url = new URL((await link()) ?? "about:blank");
+    const message = new URLSearchParams(url.hash.slice(1)).get("message") ?? "";
+    check("Site : formulaire rempli", url.origin === "https://exemple.test" && url.hash.startsWith("#contact&message=") && url.hash.endsWith("&sujet=probleme") && message.includes("clique & que j'écris #1") && message.includes("1.2.3"), url.href);
+    await context.close();
+  } finally {
+    await other.close();
+  }
+}
+
 async function templates() {
   const { context, page, type } = await start();
   const capture = (name) => process.env.CAPTURES && page.screenshot({ path: `${process.env.CAPTURES}/${name}.png` });
@@ -472,6 +504,8 @@ async function templates() {
 try {
   // Tests indépendants, chacun dans sa page : exécution en parallèle.
   await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout(), menus(), renameSettingsChars(), tableAndReport(), templates()]);
+  // À part : change l'environnement lu par Vite.
+  await site();
 } finally {
   await browser.close();
   await server.close();

@@ -946,5 +946,9 @@
   "Mettre dans l'autre fenêtre": "もう一方のウィンドウに移動",
   "Afficher à côté": "横に並べて表示",
   "Afficher à côté :": "横に並べて表示:",
-  "Afficher un autre document à côté": "別のドキュメントを横に並べて表示"
+  "Afficher un autre document à côté": "別のドキュメントを横に並べて表示",
+  "Créé par {0}": "作者：{0}",
+  "Text Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Text Machine が自動で送信することはありません。サイトの入力済みお問い合わせフォームを開くので、確認してから送信してください。文書が添付されることはありません。",
+  "Ouvrir le formulaire": "フォームを開く",
+  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "テキストが長すぎて自動入力できません。コピーしたので、フォームに貼り付けてください。"
 }

@@ -957,5 +957,9 @@
   "Mettre dans l'autre fenêtre": "Sposta nell'altra finestra",
   "Afficher à côté": "Mostra a fianco",
   "Afficher à côté :": "Mostra a fianco:",
-  "Afficher un autre document à côté": "Mostra un altro documento a fianco"
+  "Afficher un autre document à côté": "Mostra un altro documento a fianco",
+  "Créé par {0}": "Creato da {0}",
+  "Text Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Text Machine non invia nulla da solo: apre il modulo di contatto del sito già compilato, da rileggere e poi inviare. Il tuo documento non viene mai allegato.",
+  "Ouvrir le formulaire": "Apri il modulo",
+  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "Il testo è troppo lungo per essere inserito da solo: è stato copiato, incollalo nel modulo."
 }

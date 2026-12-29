@@ -979,5 +979,9 @@
   "Mettre dans l'autre fenêtre": "Переместить в другое окно",
   "Afficher à côté": "Показать рядом",
   "Afficher à côté :": "Показать рядом:",
-  "Afficher un autre document à côté": "Показать рядом другой документ"
+  "Afficher un autre document à côté": "Показать рядом другой документ",
+  "Créé par {0}": "Автор: {0}",
+  "Text Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Text Machine сам ничего не отправляет: он открывает уже заполненную форму обратной связи на сайте, которую вы проверяете и отправляете. Ваш документ никогда не прикладывается.",
+  "Ouvrir le formulaire": "Открыть форму",
+  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "Текст слишком длинный для автоматической вставки: он скопирован, вставьте его в форму."
 }
