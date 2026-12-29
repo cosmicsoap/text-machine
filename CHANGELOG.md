@@ -4,6 +4,8 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 ## 29 décembre 2026
 
+- **Nouvelles couleurs** : le bleu de l'interface laisse place au noir et blanc, avec un gris bleu pour ce qui est actif ou sélectionné. Les boutons principaux sont noirs (clairs en mode sombre). Les liens restent bleus, et les couleurs des corrections et des révisions ne changent pas.
+- Corrections en mode sombre : les **notes de bas de page** étaient presque invisibles, et **Garder la page blanche en mode sombre** affichait une page foncée.
 - **Guide** : quelques phrases de présentation plus simples.
 
 ## 28 décembre 2026

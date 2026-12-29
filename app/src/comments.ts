@@ -20,7 +20,7 @@ import { t, LOCALE } from "./i18n";
 
 const GAP = 10;
 const DATE_FORMAT = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const COLORS = ["#1d6b63", "#0b57d0", "#8e44ad", "#c0392b", "#d35400", "#2e7d32", "#ad1457", "#5d4037"];
+const COLORS = ["#1d6b63", "#465a70", "#8e44ad", "#c0392b", "#d35400", "#2e7d32", "#ad1457", "#5d4037"];
 
 function avatar(name: string): HTMLElement {
   const el = document.createElement("span");
