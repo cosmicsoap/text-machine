@@ -74,6 +74,12 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # Le cache peut contenir les paquets d'une fabrication précédente, dont le
+      # nom ou la version diffère : ils seraient publiés à la place des nouveaux.
+      - name: Effacer les anciens paquets
+        shell: bash
+        run: rm -rf target/release/bundle target/universal-apple-darwin/release/bundle
+
       - name: Installer les dépendances web
         working-directory: app
         run: npm ci
@@ -128,6 +134,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
+
+      # Le cache peut contenir les paquets d'une fabrication précédente, dont le
+      # nom ou la version diffère : ils seraient publiés à la place des nouveaux.
+      - name: Effacer les anciens paquets
+        shell: bash
+        run: rm -rf target/release/bundle target/universal-apple-darwin/release/bundle
 
       - name: Installer les dépendances web
         working-directory: app
@@ -184,6 +196,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
+
+      # Le cache peut contenir les paquets d'une fabrication précédente, dont le
+      # nom ou la version diffère : ils seraient publiés à la place des nouveaux.
+      - name: Effacer les anciens paquets
+        shell: bash
+        run: rm -rf target/release/bundle target/universal-apple-darwin/release/bundle
 
       - name: Installer les dépendances web
         working-directory: app
