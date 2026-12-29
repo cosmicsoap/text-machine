@@ -12,19 +12,28 @@
 }
 
 :root {
-  --desk: #f8fafd;
-  --page: #ffffff;
-  --ink: #1f1f1f;
-  --ink-soft: #444746;
-  --muted: #5f6368;
-  --line: #dadce0;
-  --toolbar: #edf2fa;
-  --hover: rgb(68 71 70 / 0.08);
-  --active: #d3e3fd;
-  --active-ink: #041e49;
-  --accent: #0b57d0;
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
   color: var(--ink);
+}
+
+/* Palette claire. Le contenu de la page la garde en mode sombre : un filtre
+   l'inverse, ou la page reste blanche. */
+:root,
+html[data-theme="dark"] body:not(.focus-mode) .paper > :not(.sheets, .comment-rail) {
+  --desk: #f5f6f8;
+  --page: #ffffff;
+  --ink: #17181a;
+  --ink-soft: #444746;
+  --muted: #525b66;
+  --line: #cfd5dc;
+  --toolbar: #eceff2;
+  --hover: rgb(68 71 70 / 0.08);
+  --active: #d6dfe8;
+  --active-ink: #1f2a36;
+  --accent: #465a70;
+  --button: #17181a;
+  --button-ink: #ffffff;
+  --link: #1155cc;
 }
 
 * {
@@ -42,6 +51,15 @@ body {
   flex-direction: column;
   background: var(--desk);
   font-size: 14px;
+  accent-color: var(--accent);
+}
+
+::selection {
+  background: var(--active);
+}
+
+:where(:focus-visible) {
+  outline-color: var(--accent);
 }
 
 button,
@@ -1114,7 +1132,7 @@ html[data-theme="dark"] .style-menu .menu-item .label {
   left: 0;
   width: var(--page-w);
   height: var(--page-h);
-  background: var(--page);
+  background: #ffffff;
   border: 1px solid #e0e3e7;
   box-shadow: 0 1px 2px rgb(60 64 67 / 0.08);
 }
@@ -1296,9 +1314,9 @@ dialog menu button {
 }
 
 dialog menu button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: white;
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-ink);
 }
 
 .page-form {
@@ -1547,7 +1565,7 @@ dialog menu button.primary {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--link);
   cursor: pointer;
 }
 
@@ -1585,7 +1603,7 @@ dialog menu button.primary {
 }
 
 .page-break.ProseMirror-selectednode {
-  border-top-color: #1a73e8;
+  border-top-color: var(--accent);
 }
 
 :is(#editor, #compare-editor, #target-editor) .tiptap {
@@ -1596,7 +1614,7 @@ dialog menu button.primary {
 }
 
 :is(#editor, #compare-editor, #target-editor) .tiptap a {
-  color: #1155cc;
+  color: var(--link);
   text-decoration: underline;
 }
 
@@ -1680,7 +1698,7 @@ dialog menu button.primary {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(26 115 232 / 0.15);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
   pointer-events: none;
 }
 
@@ -1690,7 +1708,7 @@ dialog menu button.primary {
   right: -2px;
   bottom: -2px;
   width: 4px;
-  background: #1a73e8;
+  background: var(--accent);
   pointer-events: none;
 }
 
@@ -1712,7 +1730,7 @@ dialog menu button.primary {
 
 :is(#editor, #compare-editor, #target-editor) .tiptap img.ProseMirror-selectednode,
 :is(#editor, #compare-editor, #target-editor) .tiptap [data-resize-wrapper].ProseMirror-selectednode {
-  outline: 2px solid #1a73e8;
+  outline: 2px solid var(--accent);
 }
 
 /* Impression et PDF : feuilles seules, sans espace, une par page de papier
@@ -1865,7 +1883,7 @@ body.exporting .ProseMirror-gapcursor {
 }
 
 .footnote-ref.ProseMirror-selectednode {
-  outline: 2px solid #a8c7fa;
+  outline: 2px solid var(--accent);
   border-radius: 2px;
 }
 
@@ -1954,7 +1972,7 @@ body.exporting .ProseMirror-gapcursor {
 }
 
 .note-text:focus {
-  background: #f1f5fd;
+  background: var(--toolbar);
 }
 
 .note-text:empty::before {
@@ -1986,7 +2004,7 @@ body.exporting .note-text:focus {
 
 .toc.ProseMirror-selectednode,
 .toc:hover {
-  background: #f1f5fd;
+  background: var(--toolbar);
 }
 
 .toc-title {
@@ -2005,7 +2023,7 @@ body.exporting .note-text:focus {
   align-items: baseline;
   gap: 6px;
   padding: 1px 0;
-  color: #1155cc;
+  color: var(--link);
   cursor: pointer;
 }
 
@@ -2217,8 +2235,8 @@ body.compare-target #paper,
   padding: 8px 18px;
   border: 0;
   border-radius: 20px;
-  background: var(--accent);
-  color: white;
+  background: var(--button);
+  color: var(--button-ink);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -2716,7 +2734,7 @@ body.focus-mode .comment-rail {
 }
 
 .comment-add:hover {
-  background: #e8f0fe;
+  background: var(--toolbar);
 }
 
 .comment-add[hidden] {
@@ -2899,16 +2917,16 @@ body.focus-mode .comment-rail {
 }
 
 .comment-buttons button:hover {
-  background: #e8f0fe;
+  background: var(--toolbar);
 }
 
 .comment-buttons .comment-ok {
-  background: var(--accent);
-  color: white;
+  background: var(--button);
+  color: var(--button-ink);
 }
 
 .comment-buttons .comment-ok:hover {
-  background: #0842a0;
+  background: color-mix(in srgb, var(--button) 85%, var(--page));
 }
 
 .comment-buttons .comment-ok:disabled {
@@ -2958,6 +2976,10 @@ body.focus-mode.focus-sepia {
 body.focus-mode.focus-dark {
   --focus-bg: #1f2023;
   --focus-ink: #d9d6cf;
+  --accent: #b3c3d4;
+  --button: #eceef0;
+  --button-ink: #17181a;
+  --link: #8ab4f8;
 }
 
 body.focus-mode {
@@ -3003,7 +3025,7 @@ body.focus-mode.focus-dark #editor .tiptap {
 }
 
 body.focus-mode.focus-dark #editor .tiptap ::selection {
-  background: rgb(120 160 255 / 0.35);
+  background: rgb(179 195 212 / 0.35);
 }
 
 /* Estompe tous les paragraphes sauf celui du curseur. */
@@ -3070,8 +3092,8 @@ body.focus-mode.focus-dark .focus-bar {
   padding: 5px 12px;
   border: 0;
   border-radius: 16px;
-  background: var(--accent);
-  color: white;
+  background: var(--button);
+  color: var(--button-ink);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -3208,18 +3230,20 @@ html[data-theme="dark"] {
 }
 
 html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) {
-  --desk: #1b1c1e;
-  --page: #2a2b2e;
-  --ink: #e3e3e3;
+  --desk: #1a1b1e;
+  --page: #2b2d31;
+  --ink: #eceef0;
   --ink-soft: #c4c7c5;
-  --muted: #9aa0a6;
-  --line: #3c4043;
-  --toolbar: #282a2d;
+  --muted: #a7b0bb;
+  --line: #454a52;
+  --toolbar: #25272b;
   --hover: rgb(227 227 227 / 0.1);
-  --active: #004a77;
-  --active-ink: #c2e7ff;
-  --accent: #a8c7fa;
-  --sheet: #1f1f21;
+  --active: #3d4b5b;
+  --active-ink: #e6edf4;
+  --accent: #b3c3d4;
+  --button: #eceef0;
+  --button-ink: #17181a;
+  --link: #8ab4f8;
   color: var(--ink);
 }
 
@@ -3228,25 +3252,20 @@ html[data-theme="dark"] body.focus-mode:not(.focus-dark) {
   color-scheme: light;
 }
 
-/* Boutons pleins : texte foncé sur l'accent clair. */
-html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) :is(dialog menu button.primary, .focus-exit, .comment-buttons .comment-ok) {
-  color: #062e6f;
-}
-
-html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .comment-buttons .comment-ok:hover {
-  background: #d3e3fd;
-}
-
 html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .comment-buttons .comment-ok:disabled {
-  background: #3c4043;
-  color: #80868b;
+  background: var(--line);
+  color: var(--muted);
 }
 
 html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) :is(.toolbar .sep) {
   background: #5f6368;
 }
 
-html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) :is(.font-field, .comment-card, .comment-add:hover, .comment-buttons button:hover) {
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .comment-add {
+  background: var(--active);
+}
+
+html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) :is(.font-field, .comment-card, .comment-buttons button:hover) {
   background: var(--page);
   border-color: var(--line);
 }
@@ -3283,8 +3302,8 @@ html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .word-box {
    à l'impression et dans le PDF. */
 @media screen {
   html[data-theme="dark"]:not(.page-light) body:not(.exporting, .focus-mode) .sheet {
-    background: var(--sheet);
-    border-color: #2f3033;
+    background: var(--page);
+    border-color: var(--line);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
   }
 
@@ -3296,6 +3315,11 @@ html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .word-box {
     filter: invert(1) hue-rotate(180deg);
   }
 
+  /* Donne un gris bleu proche de --active une fois inversé. */
+  html[data-theme="dark"]:not(.page-light) body:not(.exporting, .focus-mode) .paper > :not(.sheets, .comment-rail) ::selection {
+    background: #a5b5c6;
+  }
+
   /* Mode sans distraction « Sombre » : le texte a déjà ses propres couleurs. */
   html[data-theme="dark"] body.focus-mode.focus-dark .sheet {
     background: none;
@@ -3303,7 +3327,7 @@ html[data-theme="dark"] body:not(.focus-mode:not(.focus-dark)) .word-box {
 
   /* Page blanche conservée : bordure sur le fond foncé. */
   html[data-theme="dark"].page-light body:not(.focus-mode:not(.focus-dark)) .sheet {
-    border-color: #3c4043;
+    border-color: var(--line);
   }
 }
 
@@ -3452,9 +3476,9 @@ body:is(.notes-hidden, .notes-out) #editor .tiptap :is(.tm-note, .tm-note-only) 
 }
 
 .dictation-buttons button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: white;
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-ink);
 }
 
 .dictation-buttons button[hidden] {
@@ -3485,10 +3509,6 @@ body:is(.notes-hidden, .notes-out) #editor .tiptap :is(.tm-note, .tm-note-only) 
 .dictation-credit {
   color: var(--muted);
   font-size: 12px;
-}
-
-html[data-theme="dark"] .dictation-buttons button.primary {
-  color: #062e6f;
 }
 
 @media print {
@@ -3584,7 +3604,7 @@ body.link-modifier #editor .tiptap a[href] {
   min-width: 0;
   margin-right: 6px;
   overflow: hidden;
-  color: var(--accent);
+  color: var(--link);
   text-decoration: none;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -3882,11 +3902,11 @@ body.link-modifier #editor .tiptap a[href] {
 }
 
 .postit.drop-before {
-  box-shadow: -6px 0 0 -2px var(--accent, #1a73e8), 0 1px 2px rgb(60 64 67 / 0.25);
+  box-shadow: -6px 0 0 -2px var(--accent), 0 1px 2px rgb(60 64 67 / 0.25);
 }
 
 .postit.drop-after {
-  box-shadow: 6px 0 0 -2px var(--accent, #1a73e8), 0 1px 2px rgb(60 64 67 / 0.25);
+  box-shadow: 6px 0 0 -2px var(--accent), 0 1px 2px rgb(60 64 67 / 0.25);
 }
 
 .postit-footer {
@@ -4559,15 +4579,15 @@ body.exporting .gl-fault {
 }
 .grammar-suggestion {
   padding: 2px 8px;
-  border: 1px solid #1a73e8;
+  border: 1px solid var(--accent);
   border-radius: 12px;
   background: transparent;
-  color: #1a73e8;
+  color: var(--accent);
   font-weight: 600;
   cursor: pointer;
 }
 .grammar-suggestion:hover {
-  background: rgb(26 115 232 / 0.1);
+  background: var(--hover);
 }
 .grammar-none {
   opacity: 0.6;
@@ -4916,7 +4936,7 @@ body:not(.guide) .file-name:hover {
 
 #templates-dialog .template-card:hover,
 #templates-dialog .template-card:focus-visible {
-  border-color: #0b57d0;
+  border-color: var(--accent);
 }
 
 .template-card strong {
