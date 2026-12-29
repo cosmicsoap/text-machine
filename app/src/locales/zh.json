@@ -946,5 +946,9 @@
   "Mettre dans l'autre fenêtre": "移到另一个窗口",
   "Afficher à côté": "并排显示",
   "Afficher à côté :": "并排显示：",
-  "Afficher un autre document à côté": "并排显示另一个文档"
+  "Afficher un autre document à côté": "并排显示另一个文档",
+  "Créé par {0}": "作者：{0}",
+  "Text Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Text Machine 不会自行发送任何内容：它会打开网站上已填写好的联系表单，供您检查后发送。您的文档绝不会被附上。",
+  "Ouvrir le formulaire": "打开表单",
+  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "文本太长，无法自动填写：已复制，请粘贴到表单中。"
 }

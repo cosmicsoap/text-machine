@@ -1,16 +1,19 @@
-// Aide > Signaler un problème… : ouvre une page GitHub préremplie (description,
-// version, système). L'envoi est fait par l'utilisateur depuis GitHub. Ni le
-// texte ni le nom du document n'y figurent.
+// Aide > Signaler un problème… : ouvre le formulaire de contact du site, ou à
+// défaut une page GitHub, prérempli (description, version, système). L'envoi est
+// fait par l'utilisateur depuis son navigateur. Ni le texte ni le nom du
+// document n'y figurent.
 
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 
 import { LANG, t, tMessage } from "./i18n";
 import { isLinux, isMac } from "./platform";
+import { DEPOT, SITE } from "./site";
 
-const NEW_ISSUE = "https://github.com/cosmicsoap/text-machine/issues/new";
 /** Longueur maximale d'adresse acceptée par le système et GitHub. */
 const MAX_URL = isMac || isLinux ? 7000 : 1900;
+/** Place laissée à la description dans le formulaire du site (5 000 signes, version et système compris). */
+const MAX_SITE = 4500;
 
 export class ReportDialog {
   private dialog = document.querySelector<HTMLDialogElement>("#report-dialog")!;
@@ -19,6 +22,13 @@ export class ReportDialog {
   private status = document.querySelector<HTMLElement>("#report-status")!;
 
   constructor() {
+    if (SITE) {
+      document.querySelector("#report-hint")!.textContent = t(
+        "Text Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.",
+      );
+      document.querySelector("#report-open")!.textContent = t("Ouvrir le formulaire");
+      this.input.maxLength = MAX_SITE;
+    }
     document.querySelector("#report-copy")!.addEventListener("click", async () => {
       this.status.textContent = (await this.copy()) ? t("Copié.") : t("La copie n'a pas marché.");
     });
@@ -58,7 +68,12 @@ export class ReportDialog {
     }
     const first = [...description.split("\n")[0]];
     const title = first.length > 80 ? `${first.slice(0, 79).join("")}…` : first.join("");
-    const url = (body: string) => `${NEW_ISSUE}?${new URLSearchParams({ title, body })}`;
+    // Site : le texte est placé après « # », partie de l'adresse que le
+    // navigateur n'envoie pas au serveur.
+    const url = (body: string) =>
+      SITE
+        ? `${SITE}/#contact&message=${encodeURIComponent(body)}&sujet=probleme`
+        : `${DEPOT}/issues/new?${new URLSearchParams({ title, body })}`;
     let target = url(this.text());
     let pasted = false;
     if (target.length > MAX_URL) {
@@ -77,7 +92,9 @@ export class ReportDialog {
       return;
     }
     if (pasted) {
-      this.status.textContent = t("Texte trop long pour être rempli tout seul : il est copié, collez-le dans la page GitHub.");
+      this.status.textContent = SITE
+        ? t("Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.")
+        : t("Texte trop long pour être rempli tout seul : il est copié, collez-le dans la page GitHub.");
       return;
     }
     this.input.value = "";

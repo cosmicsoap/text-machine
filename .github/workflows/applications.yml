@@ -11,6 +11,12 @@
 # TAURI_SIGNING_PRIVATE_KEY, les applications sont signées et « latest.json »
 # est publié pour la mise à jour automatique ; sans lui, aucun fichier de mise à
 # jour n'est produit.
+#
+# Site (facultatif) : avec les secrets SITE_ADRESSE et SITE_ENVOI_* (décrits dans
+# .github/envoyer-au-site.sh), l'application lit ses mises à jour sur le site et
+# chaque version y est envoyée. SITE_SIGNATURE est le nom affiché dans « À
+# propos ». Adresse et nom ne sont transmis à l'application que si
+# l'envoi est réglé.
 name: Applications
 
 on:
@@ -41,6 +47,8 @@ env:
   VERSION: 0.1.${{ github.run_number }}
   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+  VITE_SITE_ADRESSE: ${{ secrets.SITE_ENVOI_SERVEUR && secrets.SITE_ADRESSE || '' }}
+  VITE_SITE_SIGNATURE: ${{ secrets.SITE_ENVOI_SERVEUR && secrets.SITE_SIGNATURE || '' }}
 
 concurrency:
   group: applications-${{ github.ref }}
@@ -73,13 +81,8 @@ jobs:
       - name: Fabriquer l'application
         working-directory: app
         run: |
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            config='{"version":"'$VERSION'","bundle":{"createUpdaterArtifacts":true}}'
-          else
-            echo "::warning::Secret TAURI_SIGNING_PRIVATE_KEY absent : pas de fichiers de mise à jour."
-            config='{"version":"'$VERSION'"}'
-          fi
-          npx tauri build --target universal-apple-darwin --bundles app,dmg --config "$config"
+          node scripts/config-fabrication.mjs > src-tauri/fabrication.json
+          npx tauri build --target universal-apple-darwin --bundles app,dmg --config src-tauri/fabrication.json
 
       # Autorisations requises par la dictée (voir Entitlements.plist) : sans
       # elles, macOS refuse de charger le moteur téléchargé.
@@ -135,13 +138,8 @@ jobs:
         working-directory: app
         shell: bash
         run: |
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            config='{"version":"'$VERSION'","bundle":{"createUpdaterArtifacts":true}}'
-          else
-            echo "::warning::Secret TAURI_SIGNING_PRIVATE_KEY absent : pas de fichiers de mise à jour."
-            config='{"version":"'$VERSION'"}'
-          fi
-          npx tauri build --bundles nsis --config "$config"
+          node scripts/config-fabrication.mjs > src-tauri/fabrication.json
+          npx tauri build --bundles nsis --config src-tauri/fabrication.json
 
       - name: Renommer l'installateur
         shell: bash
@@ -195,13 +193,8 @@ jobs:
       - name: Fabriquer l'application
         working-directory: app
         run: |
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            config='{"version":"'$VERSION'","bundle":{"createUpdaterArtifacts":true}}'
-          else
-            echo "::warning::Secret TAURI_SIGNING_PRIVATE_KEY absent : pas de fichiers de mise à jour."
-            config='{"version":"'$VERSION'"}'
-          fi
-          npx tauri build --bundles appimage --config "$config"
+          node scripts/config-fabrication.mjs > src-tauri/fabrication.json
+          npx tauri build --bundles appimage --config src-tauri/fabrication.json
 
       - name: Renommer l'AppImage
         run: |
@@ -230,14 +223,11 @@ jobs:
         with:
           merge-multiple: true
 
-      - name: Remplacer « Dernière version »
+      - name: Décrire la version
         env:
-          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           ls -lh
-          files="Text-Machine-mac.dmg Text-Machine-windows.exe Text-Machine-linux.AppImage"
-
           # latest.json : décrit la dernière version aux applications
           # installées.
           if [ -f Text-Machine-mac.app.tar.gz.sig ] && [ -f Text-Machine-windows.exe.sig ] && [ -f Text-Machine-linux.AppImage.sig ]; then
@@ -259,10 +249,36 @@ jobs:
                   "linux-x86_64": {signature: $linux_sig, url: $linux_url}
                 }}' > latest.json
             cat latest.json
-            files="$files Text-Machine-mac.app.tar.gz latest.json"
           else
             echo "::warning::Pas de signatures : pas de mise à jour automatique pour cette version."
           fi
+
+      # Avant GitHub : en cas d'échec, aucune version qui dépend du site n'est
+      # publiée.
+      - uses: actions/checkout@v4
+        if: env.VITE_SITE_ADRESSE != ''
+        with:
+          path: depot
+      - name: Envoyer au site
+        if: env.VITE_SITE_ADRESSE != ''
+        env:
+          SITE_ADRESSE: ${{ secrets.SITE_ADRESSE }}
+          SITE_ENVOI_SERVEUR: ${{ secrets.SITE_ENVOI_SERVEUR }}
+          SITE_ENVOI_DOSSIER: ${{ secrets.SITE_ENVOI_DOSSIER }}
+          SITE_ENVOI_UTILISATEUR: ${{ secrets.SITE_ENVOI_UTILISATEUR }}
+          SITE_ENVOI_MOT_DE_PASSE: ${{ secrets.SITE_ENVOI_MOT_DE_PASSE }}
+          SITE_ENVOI_CLE_HOTE: ${{ secrets.SITE_ENVOI_CLE_HOTE }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y lftp
+          bash depot/.github/envoyer-au-site.sh
+
+      - name: Remplacer « Dernière version »
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          files="Text-Machine-mac.dmg Text-Machine-windows.exe Text-Machine-linux.AppImage"
+          if [ -f latest.json ]; then files="$files Text-Machine-mac.app.tar.gz latest.json"; fi
 
           gh release delete derniere-version --yes --cleanup-tag || true
           gh release create derniere-version $files \
