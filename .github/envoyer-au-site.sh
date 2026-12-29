@@ -6,6 +6,9 @@
 # - SITE_ADRESSE            https://…, adresse publique du site
 # - SITE_ENVOI_SERVEUR      sftp://serveur[:port] ou ftp://serveur[:port]
 #                           (FTP toujours chiffré par TLS)
+# - SITE_ENVOI_CERTIFICAT   ftp seulement, facultatif : nom à vérifier dans le
+#                           certificat si le serveur en présente un au nom de
+#                           l'hébergeur (envoi.exemple.com pour *.exemple.com)
 # - SITE_ENVOI_DOSSIER      dossier du site sur le serveur
 # - SITE_ENVOI_UTILISATEUR, SITE_ENVOI_MOT_DE_PASSE
 # - SITE_ENVOI_CLE_HOTE     sftp seulement : lignes known_hosts du serveur
@@ -19,6 +22,17 @@ trap 'rm -rf "$tmp"' EXIT
 
 # Mêmes signatures que sur GitHub, avec les adresses du site.
 jq --arg base "$site" '.platforms[].url |= ($base + "/" + (split("/") | last))' latest.json > "$tmp/latest.json"
+
+serveur="$SITE_ENVOI_SERVEUR"
+if [ -n "${SITE_ENVOI_CERTIFICAT:-}" ]; then
+  # Connexion à la même machine sous le nom du certificat, qui reste vérifié.
+  hote=${serveur#*://}
+  hote=${hote%%[:/]*}
+  ip=$(getent ahostsv4 "$hote" | awk 'NR == 1 { print $1 }')
+  [ -n "$ip" ] || { echo "::error::serveur d'envoi introuvable" >&2; exit 1; }
+  echo "$ip $SITE_ENVOI_CERTIFICAT" | sudo tee -a /etc/hosts > /dev/null
+  serveur=${serveur/"$hote"/"$SITE_ENVOI_CERTIFICAT"}
+fi
 
 {
   echo 'set cmd:fail-exit yes'
@@ -38,7 +52,7 @@ jq --arg base "$site" '.platforms[].url |= ($base + "/" + (split("/") | last))' 
       ;;
     *) echo "::error::SITE_ENVOI_SERVEUR doit commencer par sftp:// ou ftp://" >&2; exit 1 ;;
   esac
-  echo "open --env-password -u \"$SITE_ENVOI_UTILISATEUR\" \"$SITE_ENVOI_SERVEUR\""
+  echo "open --env-password -u \"$SITE_ENVOI_UTILISATEUR\" \"$serveur\""
   echo "mkdir -p -f \"$SITE_ENVOI_DOSSIER/telechargements\""
   echo "cd \"$SITE_ENVOI_DOSSIER/telechargements\""
   # Envoi sous un nom provisoire, puis remplacement de tous les fichiers à la

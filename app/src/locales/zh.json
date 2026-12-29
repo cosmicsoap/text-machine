@@ -948,7 +948,7 @@
   "Afficher à côté :": "并排显示：",
   "Afficher un autre document à côté": "并排显示另一个文档",
   "Créé par {0}": "作者：{0}",
-  "Typing Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Typing Machine 不会自行发送任何内容：它会打开网站上已填写好的联系表单，供您检查后发送。您的文档绝不会被附上。",
-  "Ouvrir le formulaire": "打开表单",
-  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "文本太长，无法自动填写：已复制，请粘贴到表单中。"
+  "Typing Machine n'envoie rien lui-même : il copie ce texte, puis ouvre la page de contact du site. Collez-le dans votre message, puis envoyez-le. Votre document n'y est jamais joint.": "Typing Machine 不会自行发送任何内容：它会复制这段文本，然后打开网站的联系页面。请将其粘贴到您的消息中并发送。您的文档绝不会被附上。",
+  "Copier et ouvrir le site": "复制并打开网站",
+  "Texte copié : collez-le dans votre message sur la page de contact.": "文本已复制：请在联系页面粘贴到您的消息中。"
 }

@@ -981,7 +981,7 @@
   "Afficher à côté :": "Показать рядом:",
   "Afficher un autre document à côté": "Показать рядом другой документ",
   "Créé par {0}": "Автор: {0}",
-  "Typing Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Typing Machine сам ничего не отправляет: он открывает уже заполненную форму обратной связи на сайте, которую вы проверяете и отправляете. Ваш документ никогда не прикладывается.",
-  "Ouvrir le formulaire": "Открыть форму",
-  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "Текст слишком длинный для автоматической вставки: он скопирован, вставьте его в форму."
+  "Typing Machine n'envoie rien lui-même : il copie ce texte, puis ouvre la page de contact du site. Collez-le dans votre message, puis envoyez-le. Votre document n'y est jamais joint.": "Typing Machine сам ничего не отправляет: он копирует этот текст и открывает страницу контактов на сайте. Вставьте его в своё сообщение и отправьте. Ваш документ никогда не прикладывается.",
+  "Copier et ouvrir le site": "Скопировать и открыть сайт",
+  "Texte copié : collez-le dans votre message sur la page de contact.": "Текст скопирован: вставьте его в своё сообщение на странице контактов."
 }

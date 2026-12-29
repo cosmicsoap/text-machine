@@ -282,6 +282,7 @@ jobs:
         env:
           SITE_ADRESSE: ${{ secrets.SITE_ADRESSE }}
           SITE_ENVOI_SERVEUR: ${{ secrets.SITE_ENVOI_SERVEUR }}
+          SITE_ENVOI_CERTIFICAT: ${{ secrets.SITE_ENVOI_CERTIFICAT }}
           SITE_ENVOI_DOSSIER: ${{ secrets.SITE_ENVOI_DOSSIER }}
           SITE_ENVOI_UTILISATEUR: ${{ secrets.SITE_ENVOI_UTILISATEUR }}
           SITE_ENVOI_MOT_DE_PASSE: ${{ secrets.SITE_ENVOI_MOT_DE_PASSE }}
