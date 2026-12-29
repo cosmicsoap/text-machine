@@ -1,6 +1,5 @@
-// Taille d'un nouveau tableau : une grille où l'on glisse la souris
-// (Insertion > Tableau et bouton de la barre d'outils), ou une petite
-// fenêtre avec le nombre exact de lignes et de colonnes.
+// Choix de la taille d'un nouveau tableau, par une grille ou par une fenêtre
+// avec le nombre de lignes et de colonnes.
 
 import type { MenuItem } from "./menus";
 import { t } from "./i18n";
@@ -12,7 +11,7 @@ export const MAX_COLS = 20;
 
 type Insert = (rows: number, cols: number, header: boolean) => void;
 
-/** La grille : la case survolée est le coin en bas à droite du tableau. */
+/** Grille : la case survolée correspond au coin inférieur droit du tableau. */
 function grid(insert: Insert, close: () => void) {
   const box = document.createElement("div");
   box.className = "table-grid-box";
@@ -25,7 +24,7 @@ function grid(insert: Insert, close: () => void) {
     [...cells.children].forEach((cell, i) => {
       cell.classList.toggle("on", Math.floor(i / GRID_COLS) < rows && i % GRID_COLS < cols);
     });
-    // Colonnes × lignes, comme dans Google Docs et Word.
+    // Format : colonnes × lignes.
     label.textContent = rows ? `${cols} × ${rows}` : t("Colonnes × lignes");
   };
   for (let i = 0; i < GRID_ROWS * GRID_COLS; i++) {
@@ -44,7 +43,7 @@ function grid(insert: Insert, close: () => void) {
   return box;
 }
 
-/** Fenêtre « Insérer un tableau » : le nombre exact, et l'en-tête ou non. */
+/** Fenêtre « Insérer un tableau » : dimensions et ligne d'en-tête. */
 function openDialog(insert: Insert) {
   const dialog = document.querySelector<HTMLDialogElement>("#table-dialog")!;
   const form = dialog.querySelector("form")!;

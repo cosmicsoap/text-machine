@@ -1,7 +1,5 @@
-// Aide > Raccourcis clavier (⌘/) : la liste de tous les raccourcis.
-//
-// Elle est faite à partir des menus eux-mêmes : un raccourci ajouté à un menu
-// y apparaît tout seul. Seuls ceux qui ne sont dans aucun menu sont écrits ici.
+// Aide > Raccourcis clavier (⌘/). La liste est construite à partir des menus ;
+// seuls les raccourcis absents des menus sont déclarés ici.
 
 import { t } from "./i18n";
 import type { MenuItem } from "./menus";
@@ -9,7 +7,7 @@ import { isMac, shortcutLabel } from "./platform";
 
 type Row = [label: string, shortcut: string];
 
-/** Raccourcis qui ne sont dans aucun menu. */
+/** Raccourcis absents des menus. */
 function others(): Row[] {
   return [
     [t("Texte normal"), "⌥⌘0"],

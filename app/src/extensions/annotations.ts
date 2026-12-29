@@ -1,16 +1,15 @@
-// Notes de travail (comme les « annotations » de Scrivener) : du texte que
-// l'on garde pour soi dans le document (« vérifier cette date », une idée de
-// scène…). Il porte la marque `annotation` et s'affiche dans une couleur à
-// part (styles.css, `.tm-note`).
+// Notes de travail : texte privé dans le document, porté par la marque
+// `annotation` (style `.tm-note`).
 //
-// Règle : une note ne sort jamais du document, sauf si on le demande.
-// - Exports et PDF : le cœur Rust les retire (tm-model, annotations.rs).
-// - Impression et PDF « tel qu'à l'écran » : la classe `notes-out` sur
-//   <body> les cache le temps de l'opération (main.ts).
-// - Nombre de mots : le cœur Rust ne les compte pas.
-// - Copier-coller : retirées du texte copié (plugin ci-dessous), sauf si
-//   on ne copie que des notes.
-// L'enregistrement, lui, les garde (texte masqué dans Word, `{>>…<<}` en
+// Elles sont exclues de toute sortie, sauf demande explicite :
+// - exports, PDF et nombre de mots : retirées par Rust (tm-model,
+//   annotations.rs) ;
+// - impression et PDF « tel qu'à l'écran » : masquées par la classe `notes-out`
+//   sur <body> (main.ts) ;
+// - copier-coller : retirées du texte copié, sauf si la sélection ne contient
+//   que des notes.
+//
+// L'enregistrement les conserve (texte masqué dans Word, `{>>…<<}` en
 // Markdown).
 
 import { Extension, Mark } from "@tiptap/core";
@@ -22,13 +21,13 @@ import { SKIP_META } from "./suggestions";
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     annotation: {
-      /** Crée une note, ou transforme la note sous le curseur en texte ordinaire. */
+      /** Crée une note, ou convertit la note sous le curseur en texte ordinaire. */
       toggleAnnotation: () => ReturnType;
     };
   }
 }
 
-/** Une note du document : sa place et son texte. */
+/** Position et texte d'une note. */
 export interface NoteAt {
   from: number;
   to: number;
@@ -37,7 +36,7 @@ export interface NoteAt {
 
 const isNote = (node: PMNode) => node.isText && node.marks.some((m) => m.type.name === "annotation");
 
-/** Les notes du document, dans l'ordre (les morceaux qui se suivent n'en font qu'une). */
+/** Notes du document, dans l'ordre ; les fragments contigus sont réunis. */
 export function listNotes(doc: PMNode): NoteAt[] {
   const notes: NoteAt[] = [];
   doc.descendants((node, pos) => {
@@ -60,17 +59,17 @@ export function listNotes(doc: PMNode): NoteAt[] {
   return notes;
 }
 
-/** La note sous le curseur, s'il y en a une. */
+/** Note sous le curseur. */
 export function noteAtCursor(state: EditorState): NoteAt | null {
   const { from, to, empty } = state.selection;
-  // Curseur à l'intérieur de la note (pas à sa fin : là, le raccourci sert
-  // à finir la note) ; ou sélection entièrement dans la note.
+  // Curseur à l'intérieur de la note (à la fin, le raccourci termine la note),
+  // ou sélection entièrement dans la note.
   return (
     listNotes(state.doc).find((n) => (empty ? n.from < from && from < n.to : n.from <= from && to <= n.to)) ?? null
   );
 }
 
-/** Un paragraphe fait uniquement de notes (il disparaît entièrement quand elles sont cachées). */
+/** Paragraphe composé uniquement de notes, masqué en entier avec elles. */
 function onlyNotes(node: PMNode) {
   if (!node.isTextblock || node.childCount === 0) return false;
   let notes = false;
@@ -82,7 +81,7 @@ function onlyNotes(node: PMNode) {
   return notes && !other;
 }
 
-/** Retire les notes d'un morceau de document copié. */
+/** Retire les notes d'un fragment copié. */
 function withoutNotes(fragment: Fragment): Fragment {
   const out: PMNode[] = [];
   fragment.forEach((node) => {
@@ -104,7 +103,7 @@ function hasPlainText(fragment: Fragment): boolean {
 
 export const Annotation = Mark.create({
   name: "annotation",
-  // Le texte tapé à la fin d'une note continue la note.
+  // Le texte tapé à la fin d'une note la prolonge.
   inclusive: true,
 
   parseHTML: () => [{ tag: "span[data-note]" }],
@@ -120,12 +119,12 @@ export const Annotation = Mark.create({
           const { empty, from, to } = state.selection;
           const note = noteAtCursor(state);
           if (note) {
-            // Curseur dans une note : elle redevient du texte ordinaire.
+            // Curseur dans une note : conversion en texte ordinaire.
             if (dispatch) dispatch(tr.removeMark(note.from, note.to, type).setMeta(SKIP_META, true));
             return true;
           }
           if (empty) {
-            // Sans sélection : ce qui sera tapé ensuite sera une note.
+            // Sans sélection : le texte tapé ensuite sera une note.
             const stored = state.storedMarks ?? state.selection.$from.marks();
             if (dispatch) {
               dispatch(type.isInSet(stored) ? tr.removeStoredMark(type) : tr.addStoredMark(type.create()));
@@ -142,8 +141,8 @@ export const Annotation = Mark.create({
 export const annotationsKey = new PluginKey("annotations");
 
 /**
- * Marque les paragraphes faits uniquement de notes (classe `tm-note-only`),
- * pour les cacher en entier, et retire les notes du texte copié.
+ * Marque les paragraphes composés uniquement de notes (`tm-note-only`) et
+ * retire les notes du texte copié.
  */
 export const AnnotationTools = Extension.create({
   name: "annotationTools",
@@ -161,8 +160,7 @@ export const AnnotationTools = Extension.create({
             });
             return decos.length ? DecorationSet.create(state.doc, decos) : DecorationSet.empty;
           },
-          // Copier un passage : les notes restent dans Text Machine. Copier
-          // seulement une note : on la copie.
+          // Les notes ne sont copiées que si la sélection ne contient qu'elles.
           transformCopied(slice) {
             if (!hasPlainText(slice.content)) return slice;
             return new Slice(withoutNotes(slice.content), slice.openStart, slice.openEnd);

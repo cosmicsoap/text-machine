@@ -1,14 +1,10 @@
-// Post-it : de courtes notes de couleur, toutes du même format, rangées en
-// grille dans un « onglet Post-it » (comme Google Keep, mais dans le
-// document).
+// Post-it : notes courtes de même format, disposées en grille dans un onglet
+// dédié.
 //
-// Dans le document, c'est un bloc « postitBoard » (le tableau) qui contient
-// des blocs « postit ». Un post-it n'a que du texte simple (pas de gras ni
-// de couleur de texte), des retours à la ligne, et au plus MAX_POSTIT_CHARS
-// signes. Un onglet Post-it ne contient que son tableau : on ne peut pas
-// écrire à côté (voir le gardien plus bas).
-//
-// Le même modèle existe côté Rust : `crates/tm-model/src/postits.rs`.
+// Un bloc « postitBoard » contient des blocs « postit », limités à du texte
+// simple, des retours à la ligne et MAX_POSTIT_CHARS signes. Un onglet Post-it
+// ne contient que son tableau (voir PostitGuard). Modèle Rust correspondant :
+// `crates/tm-model/src/postits.rs`.
 
 import { Extension, Node, mergeAttributes, type Editor, type JSONContent } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
@@ -16,10 +12,10 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 
 import { t } from "../i18n";
 
-/** Longueur maximale d'un post-it (même nombre que `MAX_POSTIT_CHARS` en Rust). */
+/** Longueur maximale d'un post-it (identique à `MAX_POSTIT_CHARS` en Rust). */
 export const MAX_POSTIT_CHARS = 200;
 
-/** Les couleurs possibles. La première est celle des nouveaux post-it. */
+/** Couleurs disponibles ; la première est celle par défaut. */
 export const POSTIT_COLORS = [
   { name: "jaune", label: t("Jaune"), hex: "#fff475" },
   { name: "orange", label: t("Orange"), hex: "#fbbc04" },
@@ -32,13 +28,13 @@ export const POSTIT_COLORS = [
 
 const colorHex = (name: string) => (POSTIT_COLORS.find((c) => c.name === name) ?? POSTIT_COLORS[0]).hex;
 
-/** Le contenu d'un nouvel onglet Post-it : un tableau avec un post-it vide. */
+/** Contenu d'un nouvel onglet Post-it : un tableau et un post-it vide. */
 export const POSTIT_TAB_DOC: JSONContent = {
   type: "doc",
   content: [{ type: "postitBoard", content: [{ type: "postit", attrs: { color: "jaune" } }] }],
 };
 
-/** Ce document est-il celui d'un onglet Post-it (son tableau, et rien d'autre) ? */
+/** Indique si le document est celui d'un onglet Post-it. */
 export function isBoardDoc(doc: PMNode | JSONContent | undefined): boolean {
   if (!doc) return false;
   if ("childCount" in doc && typeof doc.childCount === "number") {
@@ -65,7 +61,7 @@ function countPostits(doc: PMNode) {
   return n;
 }
 
-/** Signes en trop, tous post-it confondus. */
+/** Total des signes au-delà de la limite. */
 function overflow(doc: PMNode) {
   let n = 0;
   doc.descendants((node) => {
@@ -75,7 +71,7 @@ function overflow(doc: PMNode) {
   return n;
 }
 
-/** Le post-it où est le curseur : sa position et le nœud. */
+/** Position et nœud du post-it sous le curseur. */
 function postitAt(state: EditorState): { pos: number; node: PMNode } | null {
   const $from = state.selection.$from;
   for (let d = $from.depth; d > 0; d--) {
@@ -85,7 +81,7 @@ function postitAt(state: EditorState): { pos: number; node: PMNode } | null {
   return null;
 }
 
-/** Le premier tableau de post-it du document. */
+/** Premier tableau de post-it du document. */
 function boardOf(doc: PMNode): { pos: number; node: PMNode } | null {
   let found: { pos: number; node: PMNode } | null = null;
   doc.descendants((node, pos) => {
@@ -99,19 +95,19 @@ function boardOf(doc: PMNode): { pos: number; node: PMNode } | null {
   return found;
 }
 
-/** Les transactions marquées ainsi passent le gardien (ajout, suppression…). */
+/** Métadonnée des transactions exemptées du contrôle de PostitGuard. */
 const ALLOW = "postitAllow";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     postits: {
-      /** Ajoute un post-it à la fin du tableau (ou après `afterPos`). */
+      /** Ajoute un post-it à la fin du tableau, ou après `afterPos`. */
       addPostit: (options?: { afterPos?: number; color?: string }) => ReturnType;
     };
   }
 }
 
-/** Ajoute un post-it et y met le curseur. */
+/** Ajoute un post-it et y place le curseur. */
 function addPostit(editor: Editor, options: { afterPos?: number; color?: string } = {}) {
   const { state, view } = editor;
   const type = state.schema.nodes.postit;
@@ -132,7 +128,7 @@ function addPostit(editor: Editor, options: { afterPos?: number; color?: string 
   return true;
 }
 
-/** Glisser-déposer en cours : la position du post-it déplacé. */
+/** Position du post-it en cours de déplacement. */
 let dragging: (() => number | undefined) | null = null;
 
 export const PostitBoard = Node.create({
@@ -198,8 +194,7 @@ export const Postit = Node.create({
   marks: "",
   isolating: true,
   defining: true,
-  // Passe avant les raccourcis habituels (↩ ne coupe pas le post-it en deux,
-  // ⌘↩ n'insère pas de saut de page).
+  // Prioritaire sur les raccourcis par défaut de ↩ et ⌘↩.
   priority: 200,
 
   addAttributes() {
@@ -222,15 +217,15 @@ export const Postit = Node.create({
   addKeyboardShortcuts() {
     const inPostit = () => !!postitAt(this.editor.state);
     return {
-      // ↩ : retour à la ligne dans le post-it.
-      // (setHardBreak de TipTap refuse les blocs « isolants » comme le post-it.)
+      // ↩ : retour à la ligne. `setHardBreak` de TipTap refuse les blocs
+      // « isolants » comme le post-it.
       Enter: () =>
         inPostit() &&
         this.editor.commands.command(({ tr, state, dispatch }) => {
           if (dispatch) tr.replaceSelectionWith(state.schema.nodes.hardBreak.create(), false).scrollIntoView();
           return true;
         }),
-      // ⌘↩ : nouveau post-it juste après.
+      // ⌘↩ : nouveau post-it à la suite.
       "Mod-Enter": () => {
         const here = postitAt(this.editor.state);
         if (!here) return false;
@@ -314,8 +309,8 @@ export const Postit = Node.create({
       };
       render();
 
-      // Glisser-déposer pour ranger : par la poignée ⠿, déposé avant ou
-      // après un autre post-it selon le côté où l'on lâche.
+      // Réorganisation par la poignée ⠿ : dépôt avant ou après un post-it,
+      // selon le côté survolé.
       const side = (e: DragEvent) => {
         const r = dom.getBoundingClientRect();
         return e.clientX < r.left + r.width / 2 ? "before" : "after";
@@ -384,12 +379,12 @@ export const Postit = Node.create({
 });
 
 /**
- * Le gardien des post-it :
- * - un post-it ne dépasse pas MAX_POSTIT_CHARS signes (la frappe est
- *   refusée, un collage est raccourci) ;
- * - on ne supprime pas des post-it par mégarde en sélectionnant à cheval
- *   sur plusieurs (seulement par leur bouton ×, ou en annulant) ;
- * - un onglet Post-it reste un tableau de post-it, sans texte autour.
+ * Contrôle des modifications :
+ * - un post-it ne dépasse pas MAX_POSTIT_CHARS signes (frappe refusée, collage
+ *   tronqué) ;
+ * - une sélection étendue ne supprime pas de post-it (seuls le bouton × et
+ *   l'annulation le peuvent) ;
+ * - un onglet Post-it ne contient que son tableau.
  */
 export const PostitGuard = Extension.create({
   name: "postitGuard",
@@ -405,7 +400,7 @@ export const PostitGuard = Extension.create({
           return overflow(tr.doc) <= overflow(state.doc);
         },
         props: {
-          // Coller dans un post-it : le texte seul, raccourci à la place qui reste.
+          // Collage dans un post-it : texte seul, tronqué à la place restante.
           handlePaste(view, event) {
             const here = postitAt(view.state);
             if (!here) return false;

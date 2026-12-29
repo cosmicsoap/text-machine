@@ -1,7 +1,6 @@
-//! Les modèles de l'utilisateur (Fichier > Nouveau à partir d'un modèle…) :
-//! de simples documents rangés dans « Documents/Text Machine/Modèles ». On
-//! peut en ajouter ou en retirer à la main, depuis le Finder. Ceux que
-//! Text Machine propose d'office sont dans l'éditeur (`templates.ts`).
+//! Modèles de l'utilisateur (Fichier > Nouveau à partir d'un modèle…) :
+//! documents du dossier « Documents/Text Machine/Modèles ». Les modèles
+//! intégrés sont dans `templates.ts`.
 
 use std::path::{Path, PathBuf};
 
@@ -11,9 +10,10 @@ use tm_io_native::NativeFile;
 
 use crate::{empreinte, formats, renommer, un_a_la_fois};
 
-/// Erreur attendue par l'éditeur, qui demande s'il faut remplacer le modèle.
+/// Erreur renvoyée quand le modèle existe déjà ; l'éditeur demande
+/// confirmation.
 const EXISTE: &str = "TM_MODELE_EXISTE";
-/// Les documents que Text Machine sait ouvrir.
+/// Extensions prises en charge.
 const EXTENSIONS: &[&str] = &["docx", "odt", "md", "markdown", "txt", "tmd"];
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -31,8 +31,8 @@ fn dossier(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(base.join("Text Machine").join("Modèles"))
 }
 
-/// Les documents du dossier, par ordre alphabétique (vide s'il n'existe pas).
-/// Les fichiers cachés et ceux que Word crée à l'ouverture (« ~$… ») sont ignorés.
+/// Documents du dossier, par ordre alphabétique (vide s'il n'existe pas).
+/// Ignore les fichiers cachés et les fichiers temporaires de Word (« ~$… »).
 fn lister(dir: &Path) -> Vec<Modele> {
     let mut modeles: Vec<Modele> = std::fs::read_dir(dir)
         .into_iter()
@@ -53,7 +53,7 @@ fn lister(dir: &Path) -> Vec<Modele> {
     modeles
 }
 
-/// Écrit le modèle « nom.docx ». Sans `replace`, n'en remplace jamais un autre.
+/// Écrit le modèle « nom.docx ». Échoue s'il existe déjà, sauf avec `replace`.
 fn enregistrer(dir: &Path, nom: &str, file: &NativeFile, replace: bool) -> Result<PathBuf, String> {
     let chemin = renommer::nouveau_chemin(&dir.join("modele.docx"), nom)?;
     if !replace && chemin.exists() {
@@ -62,8 +62,7 @@ fn enregistrer(dir: &Path, nom: &str, file: &NativeFile, replace: bool) -> Resul
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let path = chemin.to_string_lossy();
     formats::write(&path, file)?;
-    // Si ce modèle est aussi le document ouvert, ce n'est pas un autre
-    // programme qui l'a modifié.
+    // Évite un faux conflit si ce modèle est aussi le document ouvert.
     empreinte::noter(&path, empreinte::lire(&path));
     Ok(chemin)
 }
@@ -73,7 +72,7 @@ pub fn modeles_liste(app: AppHandle) -> Result<Vec<Modele>, String> {
     Ok(lister(&dossier(&app)?))
 }
 
-/// Le dossier des modèles (créé s'il n'existe pas encore).
+/// Dossier des modèles, créé au besoin.
 #[tauri::command(async)]
 pub fn modeles_dossier(app: AppHandle) -> Result<String, String> {
     let dir = dossier(&app)?;
@@ -115,7 +114,7 @@ mod tests {
         let noms: Vec<String> = lister(&dir).into_iter().map(|m| m.name).collect();
         assert_eq!(noms, ["article", "Zoé"]);
 
-        // Le même nom : refusé, sauf si l'utilisateur a dit oui.
+        // Nom déjà pris : refusé, sauf avec `replace`.
         let texte = || serde_json::to_string(&formats::read_aside(&chemin.to_string_lossy()).unwrap().tabs).unwrap();
         assert_eq!(enregistrer(&dir, "Zoé", &fichier("deux"), false).unwrap_err(), EXISTE);
         assert!(texte().contains("\"un\"") && texte().contains("Deux"));

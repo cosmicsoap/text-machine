@@ -1,10 +1,9 @@
-// Typographie automatique : pendant la frappe, les guillemets droits
-// deviennent de vrais guillemets, l'apostrophe droite une apostrophe courbe,
-// « -- » un tiret et « ... » des points de suspension.
+// Typographie automatique pendant la frappe : guillemets, apostrophes, tirets
+// (« -- ») et points de suspension (« ... »).
 //
-// Le signe est d'abord écrit tel quel, puis remplacé dans une étape à part :
-// ⌘Z (ou Retour arrière juste après) rend le signe d'origine. Rien ne change
-// dans le code, ni dans un texte collé ou dicté.
+// Le signe est d'abord inséré tel quel, puis remplacé dans une transaction
+// distincte : ⌘Z ou Retour arrière rétablit le signe d'origine. Sans effet dans
+// le code et sur le texte collé ou dicté.
 
 import { Extension } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
@@ -23,7 +22,7 @@ export const QUOTE_STYLES = {
 } as const;
 export type QuoteStyle = keyof typeof QUOTE_STYLES;
 
-/** Guillemets d'usage dans une langue de l'interface. */
+/** Guillemets par défaut pour une langue de l'interface. */
 export function defaultQuotes(lang: string): QuoteStyle {
   if (lang.startsWith("fr")) return "french";
   if (lang.startsWith("de")) return "german";
@@ -36,13 +35,13 @@ export interface TypographyOptions {
   quotes: () => QuoteStyle;
 }
 
-/** Un remplacement : `remove` signes avant le curseur deviennent `text`. */
+/** Remplacement : `remove` signes avant le curseur deviennent `text`. */
 export interface Replacement {
   remove: number;
   text: string;
 }
 
-/** Que devient le dernier signe tapé ? `before` finit par ce signe. */
+/** Remplacement du dernier signe tapé ; `before` finit par ce signe. */
 export function typographyFor(before: string, style: QuoteStyle): Replacement | null {
   const typed = before.slice(-1);
   const rest = before.slice(0, -1);
@@ -51,10 +50,10 @@ export function typographyFor(before: string, style: QuoteStyle): Replacement | 
 
   if (typed === '"') {
     const opened = rest.lastIndexOf(open[0]) > rest.lastIndexOf(close.slice(-1));
-    // Rien entre les guillemets : on les ferme.
+    // Rien entre les guillemets : fermeture.
     if (opened && rest.endsWith(open)) return { remove: 1, text: close.trimStart() };
     const opens = !previous || /[\s([{/«“„‘\ufffc]/.test(previous) || (!opened && /[’'—–-]/.test(previous));
-    // « bonjour " : en français, l'espace est déjà tapée avant de fermer.
+    // « bonjour " : en français, l'espace précède déjà le guillemet fermant.
     if (style === "french" && opened && /\s/.test(previous)) return { remove: 2, text: close };
     return { remove: 1, text: opens ? open : close };
   }
@@ -63,15 +62,15 @@ export function typographyFor(before: string, style: QuoteStyle): Replacement | 
     return { remove: 1, text: opening && style === "english" ? "‘" : "’" };
   }
   if (typed === "-") {
-    // Au début d'un paragraphe : tiret long de dialogue (un troisième trait
-    // en fait toujours une ligne horizontale).
+    // Début de paragraphe : tiret long de dialogue (un troisième tiret produit
+    // une ligne horizontale).
     if (rest === "-") return { remove: 2, text: "—" };
     if (previous === "-" && !rest.endsWith("--")) return { remove: 2, text: "–" };
     if (previous === "–") return { remove: 2, text: "—" };
     return null;
   }
   if (typed === ".") return /(^|[^.])\.\.$/.test(rest) ? { remove: 3, text: "…" } : null;
-  // Espace tapée par habitude après « : l'insécable y est déjà.
+  // Espace tapée après « : ignorée, l'insécable est déjà présente.
   if (typed === " " && style === "french" && rest.endsWith(open)) return { remove: 1, text: "" };
   return null;
 }
@@ -87,7 +86,7 @@ const TYPED = /^["'\-. ]$/;
 const inCode = ($pos: ResolvedPos) =>
   !!$pos.parent.type.spec.code || $pos.marks().some((mark) => mark.type.name === "code");
 
-/** Remplace, s'il y a lieu, le signe qui vient d'être écrit avant le curseur. */
+/** Applique le remplacement éventuel au signe tapé avant le curseur. */
 function convert(view: EditorView, style: QuoteStyle) {
   const { state } = view;
   const { $from, empty } = state.selection;
@@ -101,14 +100,15 @@ function convert(view: EditorView, style: QuoteStyle) {
   else tr.delete(from, $from.pos);
   const original = before.slice(-change.remove);
   tr.setSelection(TextSelection.create(tr.doc, from + change.text.length));
-  // L'espace avalée après « ne se rend pas : Retour arrière efface.
+  // L'espace ignorée après « n'est pas rétablie par Retour arrière.
   if (change.text) tr.setMeta(key, { from, to: from + change.text.length, original });
   view.dispatch(tr.scrollIntoView());
 }
 
 export const Typography = Extension.create<TypographyOptions>({
   name: "typography",
-  // Avant les règles de saisie de TipTap, qui voient ainsi le signe remplacé.
+  // Exécuté avant les règles de saisie de TipTap, qui reçoivent le signe
+  // remplacé.
   priority: 1000,
 
   addOptions() {
@@ -135,7 +135,8 @@ export const Typography = Extension.create<TypographyOptions>({
             const $from = state.doc.resolve(from);
             if (inCode($from)) return false;
             const before = $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc") + text;
-            // Rien à remplacer : frappe ordinaire (listes, ligne horizontale…).
+            // Aucun remplacement : traitement normal (listes, ligne
+            // horizontale…).
             if (!typographyFor(before, quotes())) return false;
             view.dispatch(state.tr.insertText(text, from, to).scrollIntoView());
             convert(view, quotes());
@@ -150,7 +151,8 @@ export const Typography = Extension.create<TypographyOptions>({
             return true;
           },
           handleDOMEvents: {
-            // Claviers à touches mortes : le guillemet arrive en deux temps.
+            // Claviers à touches mortes : le guillemet est produit par une
+            // composition.
             compositionend(view, event) {
               if (isOn() && /^["']$/.test(event.data)) {
                 setTimeout(() => {

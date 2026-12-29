@@ -1,10 +1,9 @@
 //! Vocabulaire personnel de la dictée.
 //!
-//! - Les **mots à reconnaître** (noms de personnages, lieux inventés…) sont
-//!   donnés au moteur comme « mots favoris » (hotwords) : il les choisit
-//!   plus volontiers quand il hésite.
-//! - Les **remplacements** corrigent le texte reconnu après coup : « kervadek »
-//!   devient « Kervadec », par exemple.
+//! - **Mots à reconnaître** : transmis au moteur comme mots favoris (hotwords),
+//!   privilégiés en cas d'ambiguïté.
+//! - **Remplacements** : appliqués au texte transcrit
+//!   (« kervadek » → « Kervadec »).
 
 use serde::{Deserialize, Serialize};
 
@@ -37,14 +36,12 @@ pub struct Remplacement {
     pub vers: String,
 }
 
-/// Le fichier de mots favoris pour le moteur : une ligne par mot, déjà
-/// découpée en morceaux du modèle (les « jetons » de `tokens.txt`).
+/// Fichier de mots favoris du moteur : une ligne par mot, découpé en jetons de
+/// `tokens.txt` (« ▁Th », « as », « ys »).
 ///
-/// Le modèle Parakeet écrit les mots par morceaux (« ▁Th », « as », « ys »).
 /// sherpa-onnx accepte une ligne déjà découpée si elle commence par « ▁ » et
-/// que chaque morceau existe : on découpe donc nous-mêmes, en prenant à
-/// chaque fois le plus long morceau connu. Un mot impossible à découper est
-/// laissé de côté.
+/// que chaque jeton existe. Découpage glouton, par le plus long jeton connu ;
+/// un mot impossible à découper est ignoré.
 pub fn mots_favoris(mots: &[String], tokens: &str) -> String {
     let connus: std::collections::HashSet<&str> =
         tokens.lines().filter_map(|l| l.rsplit_once(' ').map(|(t, _)| t)).collect();
@@ -77,8 +74,7 @@ pub fn mots_favoris(mots: &[String], tokens: &str) -> String {
     lignes.join("\n")
 }
 
-/// Applique les remplacements au texte reconnu : mots entiers seulement,
-/// sans tenir compte des majuscules.
+/// Applique les remplacements : mots entiers, sans tenir compte de la casse.
 pub fn remplacer(texte: &str, remplacements: &[Remplacement]) -> String {
     let mut texte = texte.to_string();
     for r in remplacements {

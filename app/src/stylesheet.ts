@@ -1,13 +1,11 @@
-// Feuille de styles du document : « Texte normal », « Titre », « Titre 1 »…
-// Chaque style se modifie (police, taille, gras, couleur, espacements) et
-// tous les paragraphes de ce style changent d'un coup, comme dans Google
-// Docs. Le même modèle existe côté Rust (`StyleSheet` dans tm-model) : il
-// est enregistré dans le document et exporté dans les styles Word.
+// Feuille de styles du document : police, taille, graisse, couleur et
+// espacements de chaque style. Même structure que `StyleSheet` (tm-model) ;
+// enregistrée dans le document et exportée vers les styles Word.
 
 import { t } from "./i18n";
 
 export interface ParagraphStyle {
-  /** Police ; absente : celle du texte normal. */
+  /** Absente : police du texte normal. */
   fontFamily?: string | null;
   /** En points. */
   fontSize: number;
@@ -41,7 +39,7 @@ export interface ParagraphStyle {
 /** Graisse effective d'un style. */
 export const weightOf = (s: ParagraphStyle) => s.fontWeight ?? (s.bold ? 700 : 400);
 
-/** Noms des graisses, comme les fondeurs les écrivent. */
+/** Noms usuels des graisses. */
 export const WEIGHT_NAMES: Record<number, string> = {
   100: "Thin",
   200: "ExtraLight",
@@ -72,18 +70,18 @@ export type StyleKey =
   | "quote"
   | "code";
 
-/** Un style créé par l'utilisateur (même forme que `CustomStyle` en Rust). */
+/** Style créé par l'utilisateur (même structure que `CustomStyle` en Rust). */
 export interface CustomStyle {
   id: string;
   name: string;
-  /** Un style de caractère n'utilise que la mise en forme des caractères. */
+  /** Un style de caractère ignore les propriétés de paragraphe. */
   kind: "paragraph" | "character";
   style: ParagraphStyle;
 }
 
 export type StyleSheet = Record<StyleKey, ParagraphStyle> & { custom: CustomStyle[] };
 
-/** Un style désigné par son nom interne (« heading1 ») ou « custom:<id> ». */
+/** Référence d'un style : nom interne (« heading1 ») ou « custom:<id> ». */
 export type StyleRef = StyleKey | `custom:${string}`;
 
 export const customRef = (id: string): StyleRef => `custom:${id}`;
@@ -108,10 +106,7 @@ export function newStyleId() {
   return Math.random().toString(36).slice(2, 10);
 }
 
-/**
- * Les styles intégrés, par groupes (séparés par un filet dans les menus) :
- * le texte, les titres, puis citation et code.
- */
+/** Styles intégrés, par groupe de menu : texte, titres, citation et code. */
 export const STYLE_GROUPS: StyleKey[][] = [
   ["normal"],
   ["title", "heading1", "heading2", "heading3", "heading4", "heading5"],
@@ -133,8 +128,8 @@ export const STYLE_NAMES: Record<StyleKey, string> = {
 };
 
 /**
- * Niveau de titre de l'éditeur (1 à 6, comme h1 à h6) de chaque style ;
- * 0 = paragraphe ; -1 = citation ou code (un autre type de bloc).
+ * Niveau de titre (1 à 6) de chaque style ; 0 : paragraphe ; -1 : citation ou
+ * code (autre type de bloc).
  */
 export const STYLE_LEVEL: Record<StyleKey, number> = {
   normal: 0,
@@ -152,34 +147,29 @@ export const styleOfLevel = (level: number): StyleKey =>
   STYLE_KEYS.find((k) => STYLE_LEVEL[k] === level) ?? "normal";
 
 /**
- * Police par défaut de Text Machine : Lexend, fournie avec l'application
- * (public/polices, licence OFL), donc présente partout. Même valeur que
- * `tm_model::DEFAULT_FONT` en Rust.
+ * Police par défaut, fournie avec l'application (public/polices, licence OFL).
+ * Identique à `tm_model::DEFAULT_FONT`.
  */
 export const DEFAULT_FONT = "Lexend";
 
-/**
- * Police du style « Code » : à chasse fixe (toutes les lettres ont la même
- * largeur). Sans elle sur l'ordinateur, le navigateur prend une autre police
- * à chasse fixe (`monospace`).
- */
+/** Police à chasse fixe du style « Code » (à défaut : `monospace`). */
 export const CODE_FONT = "Courier New";
 
-/** Graisse du texte normal d'un nouveau document : Light (300). */
+/** Graisse du texte normal d'un nouveau document (Light). */
 export const DEFAULT_WEIGHT = 300;
 
-/** Polices de secours en CSS, après la police demandée. */
+/** Polices de repli en CSS. */
 export const FALLBACK = ", Lexend, sans-serif";
 
-/** Une police pour `style.fontFamily`, avec ses polices de secours. */
+/** Valeur CSS d'une police, avec ses polices de repli. */
 export const cssFamily = (font: string) => `"${font.replace(/"/g, "")}"${FALLBACK}`;
 
-/** Polices de secours d'un style (le code reste à chasse fixe). */
+/** Polices de repli d'un style (chasse fixe pour le code). */
 const fallbackOf = (ref: StyleRef) => (ref === "code" ? ", monospace" : FALLBACK);
 
 /**
- * L'ancienne police par défaut (avant décembre 2026). Un texte normal en
- * Georgia vient presque toujours de là : il passe à la police par défaut.
+ * Ancienne police par défaut, remplacée par la nouvelle à l'ouverture d'un
+ * document.
  */
 export const OLD_DEFAULT_FONT = "Georgia";
 
@@ -192,12 +182,11 @@ const heading = (fontSize: number, spaceBefore: number, spaceAfter: number): Par
   spaceAfter,
 });
 
-/** Les mêmes valeurs que `StyleSheet::default()` en Rust. */
+/** Valeurs identiques à `StyleSheet::default()` en Rust. */
 export const DEFAULT_STYLES: StyleSheet = {
   custom: [],
   normal: {
     fontFamily: DEFAULT_FONT,
-    // Lexend Light : plus léger à l'œil pour de longs textes.
     fontWeight: DEFAULT_WEIGHT,
     fontSize: 12,
     bold: false,
@@ -233,10 +222,8 @@ export const DEFAULT_STYLES: StyleSheet = {
 };
 
 /**
- * Styles proposés d'office, rangés avec les styles intégrés dans les menus :
- * ce sont des styles de paragraphe « créés » (même mécanisme, mêmes
- * exports), avec un identifiant fixe. Ils se modifient, mais ne se
- * suppriment pas.
+ * Styles fournis par défaut : styles de paragraphe personnalisés à identifiant
+ * fixe, modifiables mais non supprimables.
  */
 export const BUILTIN_CUSTOM: CustomStyle[] = [
   {
@@ -297,8 +284,8 @@ DEFAULT_STYLES.custom = structuredClone(BUILTIN_CUSTOM);
 export const isBuiltinCustom = (id: string | null | undefined) => BUILTIN_CUSTOM.some((c) => c.id === id);
 
 /**
- * Les styles de paragraphe des menus, par groupes séparés par un filet : le
- * texte, les titres, puis les blocs particuliers.
+ * Styles de paragraphe des menus, par groupe : texte, titres, blocs
+ * particuliers.
  */
 export const STYLE_MENU_GROUPS: StyleRef[][] = [
   ["normal"],
@@ -306,12 +293,11 @@ export const STYLE_MENU_GROUPS: StyleRef[][] = [
   ["quote", "code", customRef("legende"), customRef("note-retrait")],
 ];
 
-/** Complète une feuille de styles incomplète (anciens fichiers). */
+/** Complète une feuille de styles partielle (anciens fichiers). */
 export function normalizeStyles(styles?: Partial<StyleSheet> | null): StyleSheet {
   const out = structuredClone(DEFAULT_STYLES);
   for (const key of STYLE_KEYS) {
-    // Une graisse absente veut dire « normale » (400), pas celle par défaut
-    // d'un nouveau document.
+    // Graisse absente : normale (400), et non celle d'un nouveau document.
     if (styles?.[key]) out[key] = { ...out[key], fontWeight: null, ...styles[key] };
   }
   out.custom = (styles?.custom ?? []).map((c) => ({
@@ -319,7 +305,7 @@ export function normalizeStyles(styles?: Partial<StyleSheet> | null): StyleSheet
     kind: c.kind === "character" ? "character" : "paragraph",
     style: { ...DEFAULT_STYLES.normal, fontFamily: null, fontWeight: null, ...c.style },
   }));
-  // Les styles proposés d'office sont toujours là (en tête de liste).
+  // Les styles fournis par défaut sont toujours présents, en tête de liste.
   const missing = BUILTIN_CUSTOM.filter((b) => !out.custom.some((c) => c.id === b.id));
   out.custom = [...structuredClone(missing), ...out.custom];
   return out;
@@ -336,12 +322,12 @@ function declarations(sheet: StyleSheet, ref: StyleRef) {
   const deco = [s.underline && "underline", s.strike && "line-through"].filter(Boolean).join(" ");
   const size = s.verticalAlign ? s.fontSize * 0.65 : s.fontSize;
   return [
-    // Un style de caractère sans police garde celle du paragraphe.
+    // Style de caractère sans police : celle du paragraphe s'applique.
     character && !s.fontFamily ? "" : `font-family: ${cssFont(fontOf(sheet, ref))}${fallbackOf(ref)}`,
     `font-size: ${+size.toFixed(2)}pt`,
     `font-weight: ${weightOf(s)}`,
     `font-style: ${s.italic ? "italic" : "normal"}`,
-    // Le texte normal hérite sa couleur (une citation reste grise).
+    // Le texte normal hérite de la couleur, pour qu'une citation reste grise.
     ref === "normal" || character ? (s.color ? `color: ${s.color}` : "") : `color: ${s.color || "#000000"}`,
     deco ? `text-decoration: ${deco}` : "",
     s.highlight ? `background-color: ${s.highlight}` : "",
@@ -353,7 +339,7 @@ function declarations(sheet: StyleSheet, ref: StyleRef) {
     character ? "" : `margin: ${s.spaceBefore}pt ${s.indentRight ?? 0}cm ${s.spaceAfter}pt ${s.indentLeft ?? 0}cm`,
     !character && s.textAlign ? `text-align: ${s.textAlign}` : "",
     !character && s.firstLineIndent ? `text-indent: ${s.firstLineIndent}cm` : "",
-    // Retrait suspendu : la première ligne déborde à gauche.
+    // Retrait suspendu : la première ligne dépasse à gauche.
     !character && (s.firstLineIndent ?? 0) < 0 && !s.indentLeft ? `padding-left: ${-s.firstLineIndent!}cm` : "",
   ]
     .filter(Boolean)
@@ -362,7 +348,7 @@ function declarations(sheet: StyleSheet, ref: StyleRef) {
 
 const attrValue = (id: string) => id.replace(/["\\]/g, "");
 
-/** Règles CSS qui appliquent la feuille de styles à l'éditeur. */
+/** Règles CSS appliquant la feuille de styles à l'éditeur. */
 export function stylesToCss(sheet: StyleSheet, scope = "#editor .tiptap") {
   const n = sheet.normal;
   return [
@@ -374,7 +360,7 @@ export function stylesToCss(sheet: StyleSheet, scope = "#editor .tiptap") {
     `${scope} h4 { ${declarations(sheet, "heading3")} }`,
     `${scope} h5 { ${declarations(sheet, "heading4")} }`,
     `${scope} h6 { ${declarations(sheet, "heading5")} }`,
-    // Les paragraphes d'une citation (sauf un style choisi à la main).
+    // Paragraphes d'une citation, sauf style explicite.
     `${scope} blockquote p:not([data-custom-style]) { ${declarations(sheet, "quote")} }`,
     `${scope} pre { ${declarations(sheet, "code")} }`,
     `${scope} pre code { font: inherit; }`,
@@ -383,12 +369,12 @@ export function stylesToCss(sheet: StyleSheet, scope = "#editor .tiptap") {
         ? `${scope} p[data-custom-style="${attrValue(c.id)}"] { ${declarations(sheet, customRef(c.id))} }`
         : `${scope} span[data-char-style="${attrValue(c.id)}"] { ${declarations(sheet, customRef(c.id))} }`,
     ),
-    // Le premier bloc de la page ne commence pas par un espace.
+    // Pas d'espace avant le premier bloc.
     `${scope} > :first-child { margin-top: 0; }`,
   ].join("\n");
 }
 
-/** Aperçu d'un style dans les listes de styles. */
+/** CSS d'aperçu d'un style dans les listes. */
 export function previewCss(sheet: StyleSheet, ref: StyleRef) {
   const s = getStyle(sheet, ref);
   const deco = [s.underline && "underline", s.strike && "line-through"].filter(Boolean).join(" ") || "none";

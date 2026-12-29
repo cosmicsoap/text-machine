@@ -1,13 +1,9 @@
-// Rechercher et remplacer dans tous les onglets (case « Tous les onglets »
-// de la barre de recherche, ⌘F).
+// Rechercher et remplacer dans tous les onglets (case « Tous les onglets » de
+// la barre de recherche).
 //
-// La barre de recherche ordinaire ne voit que l'onglet affiché. Avec la
-// case cochée, une liste montre les résultats de tous les onglets, rangés
-// par onglet, chacun avec un peu de texte autour. Si « Remplacer par » est
-// rempli, chaque ligne montre aussi le résultat (avant → après), et une case
-// permet de laisser de côté un résultat. « Remplacer les cochés » change
-// tout d'un coup ; chaque onglet garde son historique, ⌘Z y annule le
-// remplacement.
+// Les résultats sont groupés par onglet, avec leur contexte et un aperçu du
+// remplacement. « Remplacer les cochés » applique ceux qui sont sélectionnés ;
+// l'annulation se fait onglet par onglet.
 
 import type { Editor } from "@tiptap/core";
 import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
@@ -16,10 +12,10 @@ import type { TabTree } from "./tabs";
 
 import { t, tp, num } from "./i18n";
 
-/** Un résultat : où il est, et le texte autour. */
+/** Résultat : position et contexte. */
 interface Hit extends Match {
   tabId: string;
-  /** Rang dans son onglet (pour le retrouver au moment de remplacer). */
+  /** Rang dans son onglet, pour le retrouver au remplacement. */
   index: number;
   before: string;
   found: string;
@@ -27,7 +23,7 @@ interface Hit extends Match {
 }
 
 const CONTEXT = 40;
-/** Au-delà, la liste s'arrête (on peut toujours tout remplacer). */
+/** Nombre maximal de résultats affichés (le remplacement n'est pas limité). */
 const MAX_SHOWN = 500;
 
 function hitsIn(state: EditorState, tabId: string, query: string, caseSensitive: boolean): Hit[] {
@@ -50,7 +46,7 @@ function hitsIn(state: EditorState, tabId: string, query: string, caseSensitive:
   });
 }
 
-/** Remplace, de la fin vers le début (les positions avant ne bougent pas). */
+/** Remplace de la fin vers le début, pour ne pas décaler les positions. */
 function replaceIn(tr: Transaction, matches: Match[], replacement: string) {
   for (const m of [...matches].sort((a, b) => b.from - a.from)) {
     if (replacement) tr.insertText(replacement, m.from, m.to);
@@ -70,7 +66,7 @@ export class FindAll {
     private editor: Editor,
     private tabs: TabTree,
     private input: () => { query: string; replacement: string; caseSensitive: boolean },
-    /** Après un remplacement : marquer le document modifié, compter… */
+    /** Appelé après un remplacement. */
     private afterReplace: (count: number, tabCount: number) => void,
   ) {
     this.box.addEventListener("click", (e) => this.click(e));
@@ -83,18 +79,18 @@ export class FindAll {
     });
   }
 
-  /** La case « Tous les onglets » est-elle cochée (et utile) ? */
+  /** Vrai si la case « Tous les onglets » est cochée et visible. */
   get on() {
     return this.toggle.checked && this.tabs.count() > 1;
   }
 
-  /** Montre la case seulement s'il y a plusieurs onglets. */
+  /** Affiche la case s'il y a plusieurs onglets. */
   refreshToggle() {
     const label = this.toggle.closest("label") as HTMLElement;
     label.hidden = this.tabs.count() <= 1;
   }
 
-  /** Recherche dans tous les onglets et redessine la liste. */
+  /** Recherche dans tous les onglets et met à jour la liste. */
   run() {
     this.refreshToggle();
     const { query, caseSensitive } = this.input();
@@ -157,7 +153,7 @@ export class FindAll {
       text.dataset.index = String(hit.index);
       text.title = t("Aller à ce passage");
       text.append(hit.before);
-      // Avec un remplacement : l'ancien texte barré, suivi du nouveau.
+      // Avec un remplacement : ancien texte barré, suivi du nouveau.
       const found = document.createElement(replacement ? "del" : "mark");
       found.textContent = hit.found;
       text.append(found);
@@ -233,7 +229,7 @@ export class FindAll {
       matches.filter((_, i) => !this.skipped.has(`${tabId}:${i}`));
     let count = 0;
     const changed = new Set<string>();
-    // L'onglet affiché passe par l'éditeur (annulable avec ⌘Z).
+    // Onglet affiché : modifié par l'éditeur (annulable avec ⌘Z).
     const active = this.tabs.activeId;
     const here = chosen(active, findMatches(this.editor.state.doc, query, caseSensitive));
     if (here.length) {
@@ -241,7 +237,7 @@ export class FindAll {
       count += here.length;
       changed.add(active);
     }
-    // Les autres onglets : chacun dans son propre historique.
+    // Autres onglets : chacun dans son propre historique.
     this.tabs.updateHidden((state, node) => {
       const list = chosen(node.id, findMatches(state.doc, query, caseSensitive));
       if (!list.length) return null;

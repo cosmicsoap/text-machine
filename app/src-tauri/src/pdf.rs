@@ -1,22 +1,17 @@
-//! Export PDF, de deux façons.
+//! Export PDF, selon deux méthodes.
 //!
-//! 1. **Avec Typst** ([`export_typst`], le choix par défaut, partout) : le
-//!    document est mis en pages par le crate `tm-export-pdf`, sans passer
-//!    par l'affichage. Même résultat sur Mac, Windows et Linux.
+//! 1. **Typst** ([`export_typst`], par défaut, toutes plateformes) : mise en
+//!    pages par le crate `tm-export-pdf`, indépendante de l'affichage.
+//! 2. **Tel qu'à l'écran** ([`export`], Mac et Windows) : les feuilles
+//!    affichées sont écrites en PDF par le moteur web.
 //!
-//! 2. **Tel qu'à l'écran** ([`export`], Mac et Windows seulement) : les
-//!    feuilles affichées (marges, numéros) sont écrites dans un fichier PDF
-//!    par le moteur web, sans passer par l'impression. Gardé en secours.
+//! Mac : WebKit produit une seule grande page PDF (texte sélectionnable),
+//! découpée ensuite en une page par feuille. L'impression n'est pas utilisée,
+//! car elle découpe selon la zone imprimable de l'imprimante.
 //!
-//! Sur Mac, WebKit dessine toute la hauteur des feuilles en une seule
-//! grande page PDF (du vrai texte, sélectionnable), puis on la découpe en
-//! pages de papier, une par feuille. L'impression, elle, découpait d'après
-//! la zone imprimable de l'imprimante : une partie de chaque page passait
-//! sur la suivante.
-//!
-//! Sur Windows, WebView2 sait écrire un PDF lui-même (`PrintToPdf`) : on lui
-//! donne la taille exacte d'une feuille et des marges nulles, et la mise en
-//! page d'impression (styles.css, `@media print`) fait une feuille par page.
+//! Windows : `PrintToPdf` de WebView2, avec la taille exacte de la feuille et
+//! des marges nulles ; `@media print` (styles.css) produit une feuille par
+//! page.
 
 use std::path::Path;
 use std::sync::OnceLock;
@@ -24,10 +19,10 @@ use std::sync::OnceLock;
 use tm_io_native::NativeFile;
 use tm_model::PageSetup;
 
-/// Le PDF de `file` avec Typst, écrit dans `path`. `imported` : le dossier
-/// des polices importées dans Text Machine.
+/// Exporte `file` en PDF avec Typst dans `path`. `imported` : dossier des
+/// polices importées.
 pub fn export_typst(path: &str, file: &NativeFile, imported: Option<&Path>) -> Result<(), String> {
-    // Les polices de l'ordinateur sont cherchées au premier export seulement.
+    // Polices du système, cherchées au premier export seulement.
     static FONTS: OnceLock<tm_export_pdf::Fonts> = OnceLock::new();
     let fonts = FONTS.get_or_init(tm_export_pdf::Fonts::system);
     let title = Path::new(path)
@@ -39,10 +34,10 @@ pub fn export_typst(path: &str, file: &NativeFile, imported: Option<&Path>) -> R
     std::fs::write(path, bytes).map_err(|e| format!("impossible d'écrire le PDF : {e}"))
 }
 
-/// Pixels CSS par millimètre (96 par pouce), comme dans l'éditeur.
+/// Pixels CSS par millimètre (96 par pouce).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const PX_PER_MM: f64 = 96.0 / 25.4;
-/// Points typographiques par millimètre (le PDF compte en points).
+/// Points typographiques par millimètre.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const POINTS_PER_MM: f64 = 72.0 / 25.4;
 
@@ -73,8 +68,8 @@ pub async fn export(
                 let _ = tx.send(Err("export PDF hors du fil principal".into()));
                 return;
             };
-            // Les feuilles sont en haut à gauche de la page pendant l'export
-            // (classe « exporting », voir styles.css) : on prend leur rectangle.
+            // Pendant l'export (classe « exporting », styles.css), les feuilles
+            // sont en haut à gauche de la page : capture de leur rectangle.
             let config = WKPDFConfiguration::new(mtm);
             config.setRect(CGRect::new(
                 CGPoint::new(0.0, 0.0),
@@ -104,7 +99,7 @@ pub async fn export(
     .map_err(|e| e.to_string())?
 }
 
-/// Découpe la grande page de WebKit en pages de papier, une par feuille.
+/// Découpe la page de WebKit en une page par feuille.
 #[cfg(target_os = "macos")]
 fn split_pages(
     data: &objc2_foundation::NSData,
@@ -120,7 +115,8 @@ fn split_pages(
     };
     use objc2_foundation::{NSString, NSURL};
 
-    // NSData et CFData (comme NSURL et CFURL) sont le même objet.
+    // NSData et CFData (comme NSURL et CFURL) sont interchangeables (toll-free
+    // bridging).
     let cf_data: &CFData = unsafe { &*(data as *const _ as *const CFData) };
     let provider = CGDataProvider::with_cf_data(Some(cf_data)).ok_or("PDF illisible")?;
     let source = CGPDFDocument::with_provider(Some(&provider)).ok_or("PDF illisible")?;
@@ -141,7 +137,8 @@ fn split_pages(
         .ok_or("impossible d'écrire le fichier PDF")?;
     let top = src.origin.y + src.size.height;
     for i in 0..pages {
-        // En PDF, l'axe vertical monte : la feuille i va de top - (i+1)·h à top - i·h.
+        // L'axe vertical du PDF monte : la feuille i va de top - (i+1)·h à top
+        // - i·h.
         let bottom = top - (i as f64 + 1.0) * sheet_h;
         unsafe { CGPDFContextBeginPage(Some(&ctx), None) };
         CGContext::save_g_state(Some(&ctx));

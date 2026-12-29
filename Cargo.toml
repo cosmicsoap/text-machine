@@ -1,7 +1,5 @@
-# L'« espace de travail » Rust : la liste des crates (bibliothèques) du
-# projet, compilées ensemble. `cargo test --workspace` lance les tests de
-# toutes. Les versions des bibliothèques partagées sont fixées une seule
-# fois ici, dans [workspace.dependencies].
+# Workspace Rust. Les versions des dépendances partagées sont fixées dans
+# [workspace.dependencies].
 [workspace]
 resolver = "2"
 members = ["crates/*", "app/src-tauri"]
@@ -26,7 +24,6 @@ tm-dictee = { path = "crates/tm-dictee" }
 tm-correcteur = { path = "crates/tm-correcteur" }
 tm-export-epub = { path = "crates/tm-export-epub" }
 
-# Version publiée : sans les informations de débogage (le programme est
-# bien plus léger à télécharger ; il marche exactement pareil).
+# Sans informations de débogage, pour réduire la taille du binaire.
 [profile.release]
 strip = true

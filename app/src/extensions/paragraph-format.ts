@@ -1,10 +1,9 @@
-// Mise en forme des paragraphes qui manque à TipTap : interligne et retrait
-// à gauche. Ces réglages sont des attributs des paragraphes et des titres,
-// enregistrés dans le document (voir `BlockStyle` dans tm-model).
+// Interligne et retrait à gauche, absents de TipTap : attributs des paragraphes
+// et des titres (voir `BlockStyle` dans tm-model).
 
 import { Extension } from "@tiptap/core";
 
-/** Largeur d'un cran de retrait, comme dans Google Docs (0,5 pouce). */
+/** Largeur d'un cran de retrait (0,5 pouce). */
 export const INDENT_STEP_CM = 1.27;
 export const MAX_INDENT = 8;
 
@@ -79,8 +78,8 @@ export const ParagraphFormat = Extension.create({
   },
 
   addKeyboardShortcuts() {
-    // Dans une liste, Tab change le niveau de la liste (géré par TipTap) ;
-    // ailleurs, il augmente le retrait du paragraphe.
+    // Tab : niveau de liste dans une liste (TipTap), retrait du paragraphe
+    // ailleurs.
     const inList = () =>
       this.editor.isActive("listItem") || this.editor.isActive("taskItem");
     return {

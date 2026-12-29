@@ -1,10 +1,10 @@
-//! Aide > Signaler un problème : le système de l'ordinateur, en une ligne
-//! (« macOS 26.1 (aarch64) »). Rien d'autre n'est lu, et rien n'est envoyé.
+//! Aide > Signaler un problème : nom et version du système (« macOS 26.1
+//! (aarch64) »). Aucune autre donnée n'est lue, rien n'est envoyé.
 
 use std::process::Command;
 
-/// Première ligne non vide écrite par une commande du système.
-#[allow(dead_code)] // pas utilisé sous Linux
+/// Première ligne non vide de la sortie d'une commande.
+#[allow(dead_code)] // inutilisé sous Linux
 fn lire(commande: &mut Command) -> Option<String> {
     let sortie = commande.output().ok()?.stdout;
     let texte = String::from_utf8_lossy(&sortie);
@@ -19,7 +19,7 @@ fn systeme() -> Option<String> {
 #[cfg(windows)]
 fn systeme() -> Option<String> {
     use std::os::windows::process::CommandExt;
-    // Sans faire apparaître de fenêtre noire.
+    // N'ouvre pas de console.
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     lire(Command::new("cmd").args(["/C", "ver"]).creation_flags(CREATE_NO_WINDOW))
 }

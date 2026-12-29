@@ -1,12 +1,10 @@
-// Polices : celles importées dans Text Machine (fichiers .ttf/.otf/.ttc ou
-// un dossier) et celles de l'ordinateur. Les polices importées sont copiées
-// par le cœur Rust dans le dossier de l'application, puis chargées ici dans
-// la page (FontFace), à chaque lancement.
+// Polices de l'utilisateur et du système. Les polices importées (.ttf, .otf,
+// .ttc ou dossier) sont copiées par Rust dans le dossier de l'application, puis
+// chargées ici (FontFace) à chaque lancement.
 //
-// Chaque police est une famille (« Lexend ») avec ses formes : graisses
-// (Light, Medium, SemiBold…) et italiques. Par défaut, la liste ne montre que
-// « Mes polices » : les polices importées et celles marquées d'une étoile.
-// Les polices de l'ordinateur s'affichent sur demande.
+// Une famille regroupe ses variantes (graisses, italiques). « Mes polices »
+// contient les polices importées et les favorites ; celles du système
+// s'affichent sur demande.
 
 import { invoke } from "@tauri-apps/api/core";
 import { ask, open } from "@tauri-apps/plugin-dialog";
@@ -24,7 +22,7 @@ interface ImportedFont {
   italic: boolean;
 }
 
-/** Une forme d'une famille ; `weightMax` > `weight` : police variable. */
+/** Variante d'une famille ; `weightMax` > `weight` : police variable. */
 export interface Face {
   weight: number;
   weightMax: number;
@@ -36,15 +34,15 @@ interface Family {
   faces: Face[];
 }
 
-/** Ce que l'utilisateur choisit : une famille, et parfois une forme. */
+/** Choix de l'utilisateur : une famille et, éventuellement, une graisse. */
 export interface FontChoice {
   family: string;
-  /** Absente : la graisse normale (ou celle du style). */
+  /** Absente : graisse normale ou celle du style. */
   weight?: number;
   italic?: boolean;
 }
 
-/** Si la liste du système n'est pas lisible (navigateur). */
+/** Utilisées si la liste du système n'est pas accessible (navigateur). */
 const FALLBACK_FONTS = [
   "Arial",
   "Avenir Next",
@@ -59,12 +57,12 @@ const FALLBACK_FONTS = [
   "Verdana",
 ];
 
-/** Les polices de l'ordinateur proposées d'office dans « Mes polices ». */
+/** Polices du système présentes par défaut dans « Mes polices ». */
 const DEFAULT_FAVORITES = ["Helvetica Neue", "Times New Roman", "Courier New"];
 
 /**
- * Polices fournies avec Text Machine (public/polices, licence OFL) : toujours
- * là, toujours dans « Mes polices ». Lexend est variable (graisses 100 à 900).
+ * Polices fournies avec l'application (public/polices, licence OFL), toujours
+ * dans « Mes polices ». Lexend est variable (100 à 900).
  */
 const BUNDLED: Family[] = [{ family: DEFAULT_FONT, faces: [{ weight: 100, weightMax: 900, italic: false }] }];
 const bundledNames = () => BUNDLED.map((f) => f.family);
@@ -74,7 +72,7 @@ const importedFaces = new Map<string, Face[]>();
 const loadedFiles = new Set<string>();
 const listeners: (() => void)[] = [];
 
-// --- Préférences : étoiles et affichage des polices de l'ordinateur ---------
+// --- Préférences : favorites et affichage des polices du système ------------
 
 interface FontPrefs {
   showSystem: boolean;
@@ -97,7 +95,7 @@ function savePrefs() {
   try {
     localStorage.setItem("tm.fonts", JSON.stringify(prefs));
   } catch {
-    /* pas grave */
+    /* non bloquant */
   }
 }
 
@@ -110,20 +108,20 @@ export const isBundled = (family: string) => bundledNames().includes(family);
 export const isImported = (family: string) => importedFaces.has(family);
 export const isFavorite = (family: string) => prefs.favorites.includes(family);
 
-/** « Mes polices » : importées, puis celles de l'ordinateur marquées d'une étoile. */
+/** « Mes polices » : importées, puis favorites du système. */
 export function myFonts() {
   const system = new Set(systemNames());
   return unique([...bundledNames(), ...importedFaces.keys(), ...prefs.favorites.filter((f) => system.has(f))]);
 }
 
-/** Toutes les polices connues, dans l'ordre alphabétique. */
+/** Toutes les polices connues, par ordre alphabétique. */
 export function allFonts() {
   return unique([...bundledNames(), ...systemNames(), ...importedFaces.keys()]);
 }
 
 /**
- * Les formes d'une famille, une par graisse et par style. Une police
- * variable donne les graisses rondes (100, 200…) de sa plage.
+ * Variantes d'une famille, une par graisse et par style. Une police variable
+ * fournit les graisses multiples de 100 de sa plage.
  */
 export function facesOf(family: string): { weight: number; italic: boolean }[] {
   const faces =
@@ -143,7 +141,7 @@ export function facesOf(family: string): { weight: number; italic: boolean }[] {
   return [...out.values()].sort((a, b) => a.weight - b.weight || Number(a.italic) - Number(b.italic));
 }
 
-/** Prévenu quand la liste des polices change (import, retrait, étoile). */
+/** S'abonne aux changements de la liste (import, retrait, favorite). */
 export function onFontsChange(listener: () => void) {
   listeners.push(listener);
 }
@@ -164,7 +162,7 @@ async function loadImported() {
     try {
       const data = await invoke<ArrayBuffer>("read_imported_font", { file: font.file });
       const max = font.weightMax ?? font.weight;
-      // Une police variable couvre toute sa plage de graisses.
+      // Police variable : plage de graisses.
       const face = new FontFace(font.family, data, {
         weight: max > font.weight ? `${font.weight} ${max}` : String(font.weight || 400),
         style: font.italic ? "italic" : "normal",
@@ -173,12 +171,12 @@ async function loadImported() {
       document.fonts.add(face);
       loadedFiles.add(key);
     } catch {
-      // Police illisible pour le navigateur : elle reste dans la liste.
+      // Police illisible par le moteur web : conservée dans la liste.
     }
   }
 }
 
-/** Au lancement : polices importées, puis celles de l'ordinateur. */
+/** Au lancement : polices importées, puis polices du système. */
 export async function initFonts() {
   await loadImported();
   changed();
@@ -231,7 +229,7 @@ function toggleFavorite(family: string) {
 }
 
 
-/** « Lexend Light », « Lexend » : le nom affiché d'une police et de sa forme. */
+/** Nom affiché d'une police et de sa variante (« Lexend Light », « Lexend »). */
 export function choiceLabel(c: FontChoice) {
   const w = c.weight ?? 400;
   return w === 400 && !c.italic ? c.family : `${c.family} ${faceName(w, !!c.italic)}`;
@@ -246,11 +244,7 @@ const button = (className: string, text: string, title = text) => {
   return b;
 };
 
-/**
- * Sélecteur de police façon Google Docs : une liste où chaque police est
- * écrite dans sa propre forme, avec une recherche, les graisses de chaque
- * famille, et l'import de polices.
- */
+/** Sélecteur de police : aperçu, recherche, graisses de chaque famille, import. */
 export function openFontPicker(anchor: HTMLElement, current: FontChoice, choose: (choice: FontChoice) => void) {
   closeMenus();
   document.querySelector(".font-picker")?.remove();
@@ -351,10 +345,10 @@ export function openFontPicker(anchor: HTMLElement, current: FontChoice, choose:
   function render() {
     const q = search.value.trim().toLocaleLowerCase(LOCALE);
     const match = (f: string) => !q || f.toLocaleLowerCase(LOCALE).includes(q);
-    // La police en cours fait partie de la liste, même sans étoile.
+    // La police courante figure dans la liste, même si elle n'est pas favorite.
     const mine = current.family && !myFonts().includes(current.family) ? [current.family, ...myFonts()] : myFonts();
     const mineSet = new Set(mine);
-    // La recherche porte toujours sur toutes les polices.
+    // La recherche porte sur toutes les polices.
     const others = prefs.showSystem || q ? allFonts().filter((f) => !mineSet.has(f) && match(f)) : [];
     const items = [
       ...section(t("Mes polices"), mine.filter(match)),
@@ -394,7 +388,8 @@ export function openFontPicker(anchor: HTMLElement, current: FontChoice, choose:
   });
 
   render();
-  // Dans une fenêtre (Styles), le panneau doit être dans la fenêtre pour s'afficher devant.
+  // Dans un <dialog>, le panneau doit en être un enfant pour s'afficher
+  // au-dessus.
   (anchor.closest("dialog") ?? document.body).append(panel);
   const r = anchor.getBoundingClientRect();
   panel.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - panel.offsetWidth - 4))}px`;

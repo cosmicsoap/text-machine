@@ -1,8 +1,7 @@
-// Différences entre Mac, Windows et Linux côté éditeur.
+// Différences entre Mac, Windows et Linux.
 //
-// Les raccourcis sont écrits à la façon du Mac (« ⇧⌘S ») ; ailleurs, on les
-// affiche « Ctrl+Maj+S ». Les touches elles-mêmes marchent déjà partout :
-// l'éditeur accepte ⌘ comme Ctrl.
+// Les raccourcis sont écrits au format Mac (« ⇧⌘S ») et convertis à l'affichage
+// sur les autres systèmes (« Ctrl+Maj+S »). L'éditeur accepte ⌘ et Ctrl.
 
 import { t } from "./i18n";
 
@@ -27,7 +26,10 @@ export function shortcutLabel(shortcut: string, mac = isMac): string {
   return [...ORDER.filter((m) => mods.has(m)), key].join("+");
 }
 
-/** Bulles d'aide de la barre d'outils : « Gras (⌘B) » → « Gras (Ctrl+B) ». */
+/**
+ * Convertit les raccourcis des bulles d'aide : « Gras (⌘B) » → « Gras
+ * (Ctrl+B) ».
+ */
 export function localizeShortcutTitles(root: ParentNode = document) {
   if (isMac) return;
   root.querySelectorAll<HTMLElement>("[title]").forEach((el) => {

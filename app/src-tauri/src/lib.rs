@@ -1,23 +1,10 @@
-//! Coquille Tauri : relie l'éditeur web au cœur Rust.
+//! Application Tauri : relie l'éditeur web aux crates Rust.
 //!
-//! Les commandes ci-dessous sont appelées depuis `app/src/main.ts` avec
+//! Les fonctions `#[tauri::command]` sont appelées par l'éditeur avec
 //! `invoke(...)`. Le document circule au format JSON de TipTap, converti en
-//! `tm_model::Document` à l'entrée.
-//!
-//! Comment lire ce fichier :
-//! - chaque fonction marquée `#[tauri::command]` est une « porte » que
-//!   l'éditeur peut ouvrir : `invoke("save_document", { path, file })` en
-//!   TypeScript appelle `save_document(app, path, file)` ici. Les paramètres
-//!   arrivent en JSON et serde les transforme en valeurs Rust (`String`,
-//!   `NativeFile`…) ; la valeur renvoyée repart en JSON ;
-//! - `Result<T, String>` : soit `Ok(T)` (réussi), soit `Err(message)`, que
-//!   l'éditeur reçoit comme une erreur (affichée à l'écran) ;
-//! - `app: AppHandle` n'est pas envoyé par l'éditeur : Tauri le fournit tout
-//!   seul. Il donne accès à l'application (dossiers de réglages, fenêtre…) ;
-//! - tout en bas, `run()` démarre l'application et donne à Tauri la liste
-//!   des commandes autorisées (`generate_handler!`).
-//!
-//! Les `mod …;` ci-dessous incluent les autres fichiers de ce dossier.
+//! `tm_model::Document`. Les commandes renvoient `Result<T, String>` ; le
+//! message d'erreur est affiché par l'éditeur. `run()` démarre l'application et
+//! déclare les commandes (`generate_handler!`).
 
 mod correcteur;
 mod dictee;
@@ -44,28 +31,26 @@ use tauri::{AppHandle, Manager};
 use tm_io_native::NativeFile;
 use tm_model::{Document, PageSetup, StyleSheet, TextStats};
 
-/// Un seul enregistrement ou export à la fois. Ces commandes travaillent à
-/// côté de la fenêtre (`command(async)`) pour ne pas la figer ; sans ce
-/// verrou, un ⌘S pendant l'enregistrement automatique pourrait écrire le
-/// même fichier deux fois en même temps.
+/// Sérialise les enregistrements et les exports. Ces commandes s'exécutent hors
+/// du thread de l'interface (`command(async)`) : sans verrou, ⌘S pendant
+/// l'enregistrement automatique pourrait écrire deux fois le même fichier en
+/// parallèle.
 static ECRITURE: Mutex<()> = Mutex::new(());
 
 fn un_a_la_fois() -> std::sync::MutexGuard<'static, ()> {
     ECRITURE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Mots et signes d'un document (ou d'une sélection, envoyée comme un
-/// petit document).
+/// Nombre de mots et de signes d'un document ou d'une sélection (envoyée comme
+/// un document).
 #[tauri::command(async)]
 fn text_stats(doc: Document) -> TextStats {
     doc.stats()
 }
 
-/// Ouvre un fichier (Word, Markdown, texte ou .tmd) et le renvoie à
-/// l'éditeur. Le `?` arrête tout et renvoie l'erreur si la lecture échoue.
-/// La lecture se fait à part : un gros fichier ne fige pas la fenêtre.
-/// `aside` : le fichier est seulement lu, pour le comparer ou en garder une
-/// version. Il ne devient ni le dernier fichier ouvert, ni un fichier récent.
+/// Ouvre un fichier et le renvoie à l'éditeur. La lecture se fait hors du
+/// thread de l'interface. `aside` : lecture seule (comparaison, version), sans
+/// toucher au dernier fichier ouvert ni aux fichiers récents.
 #[tauri::command]
 async fn open_document(app: AppHandle, path: String, aside: Option<bool>) -> Result<NativeFile, String> {
     let aside = aside.unwrap_or(false);
@@ -75,8 +60,8 @@ async fn open_document(app: AppHandle, path: String, aside: Option<bool>) -> Res
             if aside {
                 return formats::read_aside(&path);
             }
-            // L'empreinte avant la lecture : un changement entre les deux
-            // sera vu au prochain enregistrement, jamais écrasé.
+            // Empreinte prise avant la lecture : un changement entre les deux
+            // est détecté au prochain enregistrement.
             let empreinte = empreinte::lire(&path);
             let file = formats::read(&path)?;
             empreinte::noter(&path, empreinte);
@@ -91,10 +76,10 @@ async fn open_document(app: AppHandle, path: String, aside: Option<bool>) -> Res
     Ok(file)
 }
 
-/// Enregistre le document dans `path`, au format donné par l'extension
-/// (voir `formats.rs`), puis le note dans les fichiers récents. Si un autre
-/// programme a modifié le fichier entre-temps, n'écrit rien et renvoie
-/// `FICHIER_MODIFIE`, sauf si `force` est vrai (l'utilisateur a choisi).
+/// Enregistre le document dans `path`, au format donné par l'extension (voir
+/// `formats.rs`), puis l'ajoute aux fichiers récents. Si un autre programme a
+/// modifié le fichier, n'écrit rien et renvoie `FICHIER_MODIFIE`, sauf avec
+/// `force`.
 #[tauri::command(async)]
 fn save_document(app: AppHandle, path: String, file: NativeFile, force: Option<bool>) -> Result<(), String> {
     let _verrou = un_a_la_fois();
@@ -107,16 +92,17 @@ fn save_document(app: AppHandle, path: String, file: NativeFile, force: Option<b
     Ok(())
 }
 
-/// Le fichier ouvert a-t-il été modifié par un autre programme ? (attend la
-/// fin d'un enregistrement en cours, pour ne pas le prendre pour un autre)
+/// Indique si le fichier ouvert a été modifié par un autre programme. Attend la
+/// fin d'un enregistrement en cours, pour ne pas le confondre avec une
+/// modification externe.
 #[tauri::command(async)]
 fn file_changed(path: String) -> bool {
     let _verrou = un_a_la_fois();
     empreinte::modifie_ailleurs(&path)
 }
 
-/// Ouvre un lien du document hors de Text Machine : une adresse web (ou
-/// mail) dans le navigateur, un fichier avec l'application habituelle.
+/// Ouvre un lien hors de Text Machine : adresse web ou mail dans le navigateur,
+/// fichier avec l'application par défaut.
 #[tauri::command]
 fn open_link(app: AppHandle, target: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
@@ -134,7 +120,7 @@ fn open_link(app: AppHandle, target: String) -> Result<(), String> {
     if !path.is_absolute() || !path.exists() {
         return Err(format!("Fichier introuvable : {target}"));
     }
-    // Un lien dans un document reçu ne doit pas pouvoir lancer un programme.
+    // Sécurité : un lien ne doit pas pouvoir lancer un programme.
     if is_program(path) {
         return Err(format!(
             "Par sécurité, Text Machine n'ouvre pas de programme depuis un lien ({}). Ouvrez-le vous-même si vous lui faites confiance.",
@@ -146,14 +132,14 @@ fn open_link(app: AppHandle, target: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Programmes et scripts : un clic sur un lien ne les lance pas.
+/// Extensions de programmes et de scripts, refusées par `open_link`.
 const PROGRAMS: &[&str] = &[
     "app", "appimage", "applescript", "bat", "cmd", "com", "command", "cpl", "desktop", "exe",
     "hta", "jar", "js", "jse", "lnk", "msi", "msix", "pif", "pkg", "ps1", "reg", "scpt", "scr",
     "sh", "terminal", "tool", "url", "vb", "vbe", "vbs", "workflow", "ws", "wsf", "wsh",
 ];
 
-/// Ce chemin est-il un programme (ou un script) qu'on lancerait en l'ouvrant ?
+/// Indique si l'ouverture de ce chemin lancerait un programme ou un script.
 fn is_program(path: &std::path::Path) -> bool {
     let ext = path
         .extension()
@@ -163,7 +149,8 @@ fn is_program(path: &std::path::Path) -> bool {
     if PROGRAMS.contains(&ext.as_str()) {
         return true;
     }
-    // Mac et Linux : un fichier exécutable sans extension se lancerait aussi.
+    // Mac et Linux : un fichier exécutable sans extension est aussi un
+    // programme.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -174,16 +161,16 @@ fn is_program(path: &std::path::Path) -> bool {
     false
 }
 
-/// Chemin sur un autre ordinateur (« \\serveur\partage », « //serveur ») :
-/// le vérifier contacterait cet ordinateur, et Windows lui enverrait
-/// l'identité de l'utilisateur.
+/// Chemin réseau (« \\serveur\partage », « //serveur »). Le vérifier
+/// contacterait le serveur, et Windows lui enverrait les identifiants de
+/// l'utilisateur.
 fn is_network_path(path: &str) -> bool {
     path.starts_with("\\\\") || path.starts_with("//") || path.starts_with("\\/") || path.starts_with("/\\")
 }
 
-/// Ces fichiers existent-ils ? (pour signaler les liens cassés)
-/// Les chemins réseau ne sont pas vérifiés (on les dit présents) : cette
-/// vérification se fait toute seule, sans clic, dès qu'on ouvre un document.
+/// Indique quels fichiers existent (détection des liens cassés). Les chemins
+/// réseau sont déclarés présents sans vérification : cette commande s'exécute à
+/// l'ouverture d'un document, sans action de l'utilisateur.
 #[tauri::command]
 fn paths_exist(paths: Vec<String>) -> Vec<bool> {
     paths
@@ -192,13 +179,13 @@ fn paths_exist(paths: Vec<String>) -> Vec<bool> {
         .collect()
 }
 
-/// Les pages Markdown d'un dossier « wiki » (et de ses sous-dossiers).
+/// Pages Markdown d'un dossier « wiki » et de ses sous-dossiers.
 #[tauri::command]
 async fn list_wiki_pages(folder: String) -> Vec<wiki::WikiPage> {
     wiki::list_pages(std::path::Path::new(&folder))
 }
 
-/// Crée une page dans un dossier du wiki ; rend son chemin.
+/// Crée une page dans un dossier du wiki et renvoie son chemin.
 #[tauri::command]
 fn create_wiki_page(folder: String, title: String) -> Result<String, String> {
     wiki::create_page(std::path::Path::new(&folder), &title)
@@ -210,33 +197,33 @@ async fn search_wiki(folder: String, query: String) -> Vec<wiki::SearchHit> {
     wiki::search(std::path::Path::new(&folder), &query)
 }
 
-/// Un fichier texte ou Markdown mal encodé ? (message à montrer, ou rien)
+/// Avertissement si un fichier texte ou Markdown est mal encodé.
 #[tauri::command]
 fn text_encoding_issue(path: String) -> Option<String> {
     let bytes = std::fs::read(&path).ok()?;
     wiki::decode(&bytes).1
 }
 
-/// Crée la page visée par un lien cassé (`path`, avec ce titre).
+/// Crée la page visée par un lien cassé.
 #[tauri::command]
 fn create_wiki_page_at(path: String, title: String) -> Result<(), String> {
     wiki::create_page_at(std::path::Path::new(&path), &title)
 }
 
-/// Ajoute `path` en tête des fichiers récents (et comme dernier fichier).
+/// Place `path` en tête des fichiers récents.
 fn remember(app: &AppHandle, path: &str) {
-    // Ne pas pouvoir noter un fichier récent n'est pas grave.
+    // Un échec ici n'empêche pas l'opération.
     let _ = session::update(app, |s| s.remember(path));
 }
 
-/// Fichiers récents et documents ouverts la dernière fois.
+/// Fichiers récents et documents ouverts de la session précédente.
 #[tauri::command]
 fn load_session(app: AppHandle) -> Session {
     session::load(&app)
 }
 
-/// Retient les documents ouverts dans une fenêtre (les onglets du haut), pour
-/// les rouvrir au prochain lancement.
+/// Mémorise les documents ouverts dans une fenêtre, pour les rouvrir au
+/// prochain lancement.
 #[tauri::command(async)]
 fn save_open_docs(app: AppHandle, window: tauri::WebviewWindow, open: session::OpenDocs) -> Result<(), String> {
     session::update(&app, |s| {
@@ -245,15 +232,15 @@ fn save_open_docs(app: AppHandle, window: tauri::WebviewWindow, open: session::O
     })
 }
 
-/// Le rang, dans `others`, du même fichier que `path` : un fichier n'est
-/// jamais ouvert deux fois, sinon une copie écraserait l'autre.
+/// Rang dans `others` du même fichier que `path`. Évite d'ouvrir deux fois un
+/// fichier, dont une copie écraserait l'autre.
 #[tauri::command(async)]
 fn same_file(path: String, others: Vec<String>) -> Option<usize> {
     session::same_file(&path, &others)
 }
 
-/// Fichier > Fichiers récents > Vider la liste (les fichiers restent, et les
-/// documents ouverts se rouvriront quand même).
+/// Fichier > Fichiers récents > Vider la liste. Les fichiers et les documents
+/// ouverts ne sont pas affectés.
 #[tauri::command]
 fn clear_recent(app: AppHandle) -> Result<(), String> {
     session::update(&app, |s| s.recent.clear())
@@ -266,16 +253,15 @@ fn save_draft(app: AppHandle, id: String, file: NativeFile) -> Result<(), String
     tm_io_native::save(session::draft_path(&app, &id)?, &file).map_err(|e| e.to_string())
 }
 
-/// Le document sans titre est fermé, ou il a maintenant un nom : son
-/// brouillon ne sert plus.
+/// Supprime le brouillon d'un document sans titre fermé ou enregistré dans un
+/// fichier.
 #[tauri::command(async)]
 fn delete_draft(app: AppHandle, id: String) -> Result<(), String> {
     let _verrou = un_a_la_fois();
     session::delete_draft(&app, &id)
 }
 
-/// Le guide intégré (présentation et nouveautés). Il n'a pas de chemin :
-/// l'interface ne l'enregistre jamais.
+/// Guide intégré. Sans chemin : l'interface ne l'enregistre pas.
 #[tauri::command]
 fn open_guide(app: AppHandle) -> NativeFile {
     guide::document(&app.package_info().version.to_string())
@@ -292,15 +278,15 @@ fn print_document(webview: tauri::Webview) -> Result<(), String> {
     webview.print().map_err(|e| e.to_string())
 }
 
-/// Exporte une copie (Word, Markdown, texte…) sans changer le fichier ouvert.
-/// Les notes de travail n'y sont pas, sauf si `include_notes` est vrai.
+/// Exporte une copie sans changer le fichier ouvert. Les notes de travail sont
+/// exclues, sauf avec `include_notes`.
 #[tauri::command(async)]
 fn export_document(path: String, file: NativeFile, include_notes: Option<bool>) -> Result<(), String> {
     let _verrou = un_a_la_fois();
     formats::write(&path, &file.for_output(include_notes.unwrap_or(false)))
 }
 
-/// Export en livre numérique (EPUB), voir le crate tm-export-epub.
+/// Export EPUB (crate tm-export-epub).
 #[tauri::command(async)]
 fn export_epub(path: String, file: NativeFile, title: String, author: String, include_notes: Option<bool>) -> Result<(), String> {
     let _verrou = un_a_la_fois();
@@ -318,15 +304,13 @@ fn export_epub(path: String, file: NativeFile, title: String, author: String, in
     std::fs::write(&path, octets).map_err(|e| format!("Impossible d'écrire {path} : {e}"))
 }
 
-/// « Enregistrer comme styles par défaut » : les nouveaux documents les
-/// prendront.
+/// Styles par défaut des nouveaux documents.
 #[tauri::command]
 fn save_default_styles(app: AppHandle, styles: Option<StyleSheet>) -> Result<(), String> {
     session::update(&app, |s| s.default_styles = styles)
 }
 
-/// Export PDF avec Typst : les pages sont composées par le cœur Rust, à
-/// partir du document (et non de l'écran). Le même sur Mac, Windows et Linux.
+/// Export PDF avec Typst, composé à partir du document et non de l'écran.
 #[tauri::command]
 async fn export_pdf_typst(
     app: AppHandle,
@@ -334,18 +318,18 @@ async fn export_pdf_typst(
     file: NativeFile,
     include_notes: Option<bool>,
 ) -> Result<(), String> {
-    // Sans les notes de travail, sauf si on a demandé de les inclure.
+    // Notes de travail exclues, sauf demande explicite.
     let file = file.for_output(include_notes.unwrap_or(false));
-    // Le dossier des polices importées dans Text Machine (s'il existe).
+    // Dossier des polices importées, s'il existe.
     let imported = fonts::fonts_dir(&app).ok();
-    // Composer les pages prend un moment : on ne bloque pas la fenêtre.
+    // Composition hors du thread de l'interface.
     tauri::async_runtime::spawn_blocking(move || pdf::export_typst(&path, &file, imported.as_deref()))
         .await
         .map_err(|e| e.to_string())?
 }
 
-/// Ancien export « tel qu'à l'écran » (Mac et Windows) : enregistre la page
-/// affichée en PDF, sans passer par l'impression.
+/// Export PDF « tel qu'à l'écran » (Mac et Windows) : la page affichée, sans
+/// passer par l'impression.
 #[tauri::command]
 async fn export_pdf(
     window: tauri::WebviewWindow,
@@ -377,7 +361,7 @@ mod tests_liens {
 
 // --- Polices --------------------------------------------------------------------
 
-/// Familles des polices installées sur l'ordinateur (lues une seule fois).
+/// Familles de polices installées sur le système (lues une seule fois).
 #[tauri::command]
 async fn list_system_fonts(app: AppHandle) -> Vec<fonts::FontFamily> {
     static CACHE: std::sync::OnceLock<Vec<fonts::FontFamily>> = std::sync::OnceLock::new();
@@ -390,7 +374,7 @@ fn list_imported_fonts(app: AppHandle) -> Result<Vec<fonts::ImportedFont>, Strin
     Ok(fonts::imported(&fonts::fonts_dir(&app)?))
 }
 
-/// Le contenu d'une police importée, pour que l'éditeur la charge.
+/// Contenu d'une police importée, chargée par l'éditeur.
 #[tauri::command]
 fn read_imported_font(app: AppHandle, file: String) -> Result<tauri::ipc::Response, String> {
     let path =
@@ -410,17 +394,15 @@ fn remove_imported_font(app: AppHandle, family: String) -> Result<(), String> {
     fonts::remove(&fonts::fonts_dir(&app)?, &family)
 }
 
-// --- Fermeture sans perdre les derniers mots ---------------------------------
+// --- Fermeture ---------------------------------------------------------------
 //
-// L'enregistrement automatique attend 1,5 s après la dernière frappe. Si l'on
-// ferme la fenêtre (ou ⌘Q sur Mac) juste après avoir tapé, ces derniers mots
-// seraient perdus. Alors on retient la fermeture, on prévient l'éditeur
-// (« before-close »), il enregistre, puis il appelle `close_now`. Si
-// l'éditeur ne répond pas (bloqué), on ferme quand même au bout de 10 s.
-// (Une ou plusieurs fenêtres : voir `fenetres.rs`.)
+// L'enregistrement automatique attend 1,5 s après la dernière frappe. Pour ne
+// pas perdre ces modifications, la fermeture est retenue : l'éditeur reçoit
+// « before-close », enregistre, puis appelle `close_now`. Sans réponse au bout
+// de 10 s, la fermeture a lieu quand même. Voir `fenetres.rs`.
 
-/// Fichier > Quitter (et Ctrl+Q sous Windows et Linux) : comme fermer la
-/// fenêtre, on laisse d'abord l'éditeur enregistrer.
+/// Fichier > Quitter (Ctrl+Q sous Windows et Linux) : quitte après
+/// enregistrement.
 #[tauri::command]
 fn quitter(app: AppHandle) {
     if !fenetres::quitter(&app) {
@@ -428,13 +410,12 @@ fn quitter(app: AppHandle) {
     }
 }
 
-/// Sur Mac : le menu habituel de Tauri, mais « Quitter » (⌘Q) passe par
-/// `fenetres::quitter` au lieu d'arrêter l'application d'un coup, et
-/// « Fichier > Fermer » (⌘W) ferme le document (l'éditeur le fait, comme
-/// Fichier > Fermer de son propre menu), pas la fenêtre.
+/// Menu du Mac : celui de Tauri, sauf « Quitter » (⌘Q), qui passe par
+/// `fenetres::quitter`, et « Fermer » (⌘W), qui ferme le document et non la
+/// fenêtre.
 ///
-/// `textes` donne les libellés dans la langue de l'interface (envoyés par
-/// l'éditeur, voir `traduire_menu`) ; sans eux, le menu est en anglais.
+/// `textes` : libellés dans la langue de l'interface (voir `traduire_menu`), en
+/// anglais par défaut.
 #[cfg(target_os = "macos")]
 fn mac_menu(
     app: &AppHandle,
@@ -442,7 +423,8 @@ fn mac_menu(
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
     let nom = app.package_info().name.clone();
-    // Libellé traduit, ou celui par défaut ; « {0} » devient le nom de l'appli.
+    // Libellé traduit ou par défaut ; « {0} » est remplacé par le nom de
+    // l'application.
     let l = |cle: &str, defaut: &str| textes.get(cle).map(String::as_str).unwrap_or(defaut).replace("{0}", &nom);
     let sep = || PredefinedMenuItem::separator(app);
     Menu::with_items(
@@ -453,10 +435,10 @@ fn mac_menu(
                 nom.clone(),
                 true,
                 &[
-                    // La même fenêtre que Aide > À propos, sur les trois systèmes.
+                    // Même fenêtre que Aide > À propos.
                     &MenuItem::with_id(app, "a_propos", l("about", "About {0}"), true, None::<&str>)?,
                     &sep()?,
-                    // Sans raccourci : ⌘, met en indice, comme dans Google Docs.
+                    // Sans raccourci : ⌘, est utilisé pour l'indice.
                     &MenuItem::with_id(app, "reglages", l("settings", "Settings…"), true, None::<&str>)?,
                     &sep()?,
                     &PredefinedMenuItem::services(app, Some(l("services", "Services").as_str()))?,
@@ -484,7 +466,7 @@ fn mac_menu(
                     &PredefinedMenuItem::cut(app, Some(l("cut", "Cut").as_str()))?,
                     &PredefinedMenuItem::copy(app, Some(l("copy", "Copy").as_str()))?,
                     &PredefinedMenuItem::paste(app, Some(l("paste", "Paste").as_str()))?,
-                    // Sans raccourci ici : l'éditeur s'occupe de ⇧⌘V.
+                    // Sans raccourci : ⇧⌘V est géré par l'éditeur.
                     &MenuItem::with_id(app, "coller_texte", l("paste_plain", "Paste Without Formatting"), true, None::<&str>)?,
                     &PredefinedMenuItem::select_all(app, Some(l("select_all", "Select All").as_str()))?,
                 ],
@@ -503,7 +485,7 @@ fn mac_menu(
                     &PredefinedMenuItem::minimize(app, Some(l("minimize", "Minimize").as_str()))?,
                     &PredefinedMenuItem::maximize(app, Some(l("maximize", "Zoom").as_str()))?,
                     &sep()?,
-                    // Sans raccourci : ⌘W ferme le document (menu Fichier).
+                    // Sans raccourci : ⌘W ferme le document.
                     &MenuItem::with_id(app, "fermer_fenetre", l("close_window", "Close Window"), true, None::<&str>)?,
                 ],
             )?,
@@ -511,8 +493,8 @@ fn mac_menu(
     )
 }
 
-/// Met le menu du Mac dans la langue de l'interface (appelé par l'éditeur au
-/// démarrage). Sous Windows et Linux, il n'y a pas de menu système : rien à faire.
+/// Traduit le menu du Mac (appelé par l'éditeur au démarrage). Sans effet sous
+/// Windows et Linux.
 #[tauri::command]
 fn traduire_menu(app: AppHandle, textes: std::collections::HashMap<String, String>) -> Result<(), String> {
     #[cfg(target_os = "macos")]
@@ -525,17 +507,16 @@ fn traduire_menu(app: AppHandle, textes: std::collections::HashMap<String, Strin
     Ok(())
 }
 
-// --- Fichiers ouverts d'un double-clic --------------------------------------
+// --- Fichiers ouverts depuis le système ---------------------------------------
 //
-// Windows et Linux passent le fichier en argument au lancement ; macOS
-// l'envoie par un événement (au lancement comme quand l'app tourne déjà).
-// Les chemins attendent ici que l'éditeur les prenne (`take_opened_files`),
-// et l'événement « open-files » le prévient quand il en arrive de nouveaux.
+// Windows et Linux passent le fichier en argument au lancement ; macOS envoie
+// un événement, au lancement ou ensuite. Les chemins sont mis en attente
+// jusqu'à l'appel de `take_opened_files` ; « open-files » signale les nouveaux.
 
 #[derive(Default)]
 struct OpenedFiles(Mutex<Vec<String>>);
 
-/// Les arguments qui sont des fichiers que Text Machine sait ouvrir.
+/// Arguments correspondant à des fichiers pris en charge.
 fn openable_files(args: impl IntoIterator<Item = String>) -> Vec<String> {
     args.into_iter()
         .filter(|a| !a.starts_with('-'))
@@ -564,18 +545,14 @@ fn take_opened_files(opened: tauri::State<OpenedFiles>) -> Vec<String> {
     std::mem::take(&mut *opened.0.lock().unwrap())
 }
 
-/// Démarre l'application (appelé par `main.rs`). On assemble l'application
-/// pièce par pièce avec un « builder » : chaque `.plugin(…)` ajoute un
-/// module de Tauri (boîtes de dialogue, mises à jour…), `.manage(…)` range
-/// une donnée partagée, `.invoke_handler(…)` liste les commandes, puis
-/// `.build(…)` lit `tauri.conf.json` et `.run(…)` ouvre la fenêtre et
-/// tourne jusqu'à ce qu'on quitte.
+/// Démarre l'application (appelé par `main.rs`) : plugins, états partagés et
+/// commandes.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let at_launch = openable_files(std::env::args().skip(1));
     let builder = tauri::Builder::default();
-    // Un seul Text Machine à la fois : un double-clic sur un
-    // fichier alors que l'app tourne déjà l'envoie à celle qui est ouverte.
+    // Instance unique : un fichier ouvert depuis le système est transmis à
+    // l'instance en cours.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
         deliver(app, openable_files(args.into_iter().skip(1)));
@@ -583,8 +560,7 @@ pub fn run() {
             let _ = window.set_focus();
         }
     }));
-    // La fenêtre se rouvre à la taille et à la place où on l'a laissée (pas en
-    // plein écran : on en sort en quittant).
+    // Restaure la taille et la position de la fenêtre, sans le plein écran.
     #[cfg(desktop)]
     let builder = {
         use tauri_plugin_window_state::StateFlags;
@@ -623,7 +599,7 @@ pub fn run() {
                 "a_propos" => fenetres::prevenir(app, "menu-about"),
                 "fermer" => fenetres::prevenir(app, "menu-close-document"),
                 "fermer_fenetre" => {
-                    // Passe par `CloseRequested` : on enregistre avant.
+                    // Passe par `CloseRequested`, pour enregistrer avant.
                     if let Some(window) = fenetres::courante(app) {
                         let _ = window.close();
                     }
@@ -714,8 +690,8 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("erreur au lancement de Text Machine")
-        // Appelé pour chaque événement de l'application. Sur Mac, ouvrir un
-        // fichier depuis le Finder arrive ici (`RunEvent::Opened`).
+        // Événements de l'application, dont l'ouverture d'un fichier depuis le
+        // Finder (`RunEvent::Opened`).
         .run(|_app, _event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = _event {

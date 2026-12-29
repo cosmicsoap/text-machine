@@ -1,15 +1,12 @@
-// Documents ouverts : la rangée d'onglets tout en haut de la fenêtre, un par
-// document, comme les onglets d'un navigateur. (Les onglets *dans* un
-// document, eux, sont dans le panneau de gauche : voir tabs.ts.)
+// Onglets des documents ouverts, en haut de la fenêtre. Les onglets internes à
+// un document sont dans tabs.ts.
 //
-// Un seul éditeur sert pour tous les documents. Celui qu'on voit est dans
-// l'éditeur ; les autres sont « rangés » (`parked`) avec tout ce qu'il faut
-// pour les remettre à l'écran tels quels, l'historique d'annulation compris.
-// Au lancement, seul le document affiché est lu : les autres le seront quand
-// on cliquera sur leur onglet.
+// Un seul éditeur sert à tous les documents : les documents non affichés sont
+// conservés dans `parked`, historique d'annulation compris. Au lancement, seul
+// le document affiché est lu ; les autres le sont à leur premier affichage.
 //
-// Ce fichier dessine la rangée d'onglets. Passer d'un document à l'autre,
-// ouvrir et fermer se passent dans main.ts (« Documents ouverts »).
+// Ce fichier gère l'affichage des onglets ; l'ouverture, la fermeture et le
+// changement de document sont dans main.ts (« Documents ouverts »).
 
 import type { TabNode } from "./tabs";
 import type { PageSetup } from "./extensions/pagination";
@@ -17,12 +14,12 @@ import type { StyleSheet } from "./stylesheet";
 import { shortcutLabel } from "./platform";
 import { t } from "./i18n";
 
-/** Un document rangé pendant qu'on en regarde un autre. */
+/** État d'un document non affiché. */
 export interface Parked {
   tabs: { roots: TabNode[]; activeId: string };
   page: PageSetup;
   styles: StyleSheet;
-  /** Modifications pas encore écrites (l'enregistrement a échoué). */
+  /** Modifications non enregistrées (échec d'enregistrement). */
   dirty: boolean;
   edits: number;
   conflict: boolean;
@@ -31,14 +28,20 @@ export interface Parked {
 }
 
 export interface OpenDoc {
-  /** Repère du document pendant qu'il est ouvert ; sans titre, c'est aussi le nom de son brouillon. */
+  /**
+   * Identifiant du document pendant qu'il est ouvert ; pour un document sans
+   * titre, nom de son brouillon.
+   */
   id: string;
   path: string | null;
-  /** Le guide intégré : jamais enregistré. */
+  /** Guide intégré : jamais enregistré. */
   guide: boolean;
-  /** `null` : c'est le document affiché, ou il n'a pas encore été lu. */
+  /** `null` : document affiché ou pas encore lu. */
   parked: Parked | null;
-  /** Rang de la dernière visite : en fermant un document, on revient au précédent. */
+  /**
+   * Rang de la dernière visite : à la fermeture, le document visité
+   * précédemment est affiché.
+   */
   visit: number;
 }
 
@@ -47,15 +50,15 @@ export function newDoc(path: string | null = null, id = Math.random().toString(3
 }
 
 /**
- * La clé d'un document pour ses versions et sa place à l'écran : son chemin,
- * ou son brouillon. `null` : l'ancien brouillon unique.
+ * Clé du document pour ses versions et sa position : chemin ou brouillon.
+ * `null` : ancien brouillon unique.
  */
 export const docKey = (doc: OpenDoc): string | null => doc.path ?? (doc.id ? `brouillon:${doc.id}` : null);
 
 const baseName = (path: string) => path.split(/[\\/]/).pop()!;
 const folderName = (path: string) => path.split(/[\\/]/).at(-2) ?? "";
 
-/** Le nom de chaque onglet ; deux fichiers du même nom montrent aussi leur dossier. */
+/** Libellés des onglets ; les fichiers homonymes affichent aussi leur dossier. */
 export function docLabels(docs: OpenDoc[]): string[] {
   let untitled = 0;
   return docs.map((doc) => {
@@ -73,7 +76,7 @@ interface Options {
   show: (doc: OpenDoc) => void;
   close: (doc: OpenDoc) => void;
   create: () => void;
-  /** L'ordre a changé (glisser-déposer). */
+  /** Appelé après un changement d'ordre par glisser-déposer. */
   moved: () => void;
   menu: (doc: OpenDoc, tab: HTMLElement) => void;
 }
@@ -85,11 +88,11 @@ export class DocBar {
 
   constructor(private options: Options) {
     document.querySelector("#doc-new")!.addEventListener("click", () => options.create());
-    // La molette fait défiler la rangée quand il y a beaucoup d'onglets.
+    // La molette fait défiler les onglets horizontalement.
     this.list.addEventListener("wheel", (e) => {
       if (!e.deltaX) this.list.scrollLeft += e.deltaY;
     }, { passive: true });
-    // Clavier : flèches pour passer d'un onglet à l'autre, Suppr pour fermer.
+    // Clavier : flèches pour changer d'onglet, Suppr pour fermer.
     this.list.addEventListener("keydown", (e) => {
       const tabs = [...this.list.querySelectorAll<HTMLElement>(".doc-tab")];
       const index = tabs.indexOf((e.target as HTMLElement).closest(".doc-tab") as HTMLElement);
@@ -109,7 +112,7 @@ export class DocBar {
     const docs = this.options.docs();
     const current = this.options.current();
     const labels = docLabels(docs);
-    // Rien de nouveau : on ne redessine pas (un enregistrement passe par ici).
+    // Rien n'a changé : pas de nouveau rendu (appelé à chaque enregistrement).
     const key = JSON.stringify([current.id, docs.map((d, i) => [d.id, d.path, labels[i], !!d.parked?.dirty])]);
     if (key === this.shown) return;
     this.shown = key;
@@ -143,7 +146,7 @@ export class DocBar {
     tab.append(name, close);
 
     tab.addEventListener("click", () => this.options.show(doc));
-    // Clic du milieu : fermer, comme dans un navigateur.
+    // Clic du milieu : fermer.
     tab.addEventListener("mousedown", (e) => e.button === 1 && e.preventDefault());
     tab.addEventListener("auxclick", (e) => e.button === 1 && this.options.close(doc));
     tab.addEventListener("contextmenu", (e) => {

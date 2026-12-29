@@ -1,13 +1,7 @@
-//! Opérations sur le document et historique annuler / rétablir.
+//! Opérations sur les blocs de premier niveau et historique d'annulation.
+//! Chaque opération produit son inverse lorsqu'elle est appliquée.
 //!
-//! Chaque opération sait s'appliquer et produire son inverse : annuler
-//! revient à appliquer l'inverse. Pour l'instant les opérations travaillent
-//! au niveau des blocs de premier niveau ; des opérations plus fines
-//! (insertion de texte, mise en forme d'une plage) viendront ensuite.
-//!
-//! Ce crate n'est pas encore utilisé par l'application : dans l'éditeur web,
-//! annuler / rétablir est géré par TipTap. Il servira à une future
-//! interface entièrement en Rust.
+//! Crate non utilisé par l'application : l'annulation y est gérée par TipTap.
 
 use tm_model::{Block, Document};
 
@@ -17,7 +11,7 @@ pub enum OpError {
     OutOfBounds { index: usize, len: usize },
 }
 
-/// Une modification élémentaire du document.
+/// Modification élémentaire du document.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Op {
     /// Insère `block` à la position `index`.
@@ -59,7 +53,7 @@ impl Op {
     }
 }
 
-/// Un document accompagné de son historique.
+/// Document et son historique.
 #[derive(Debug, Default)]
 pub struct Editor {
     doc: Document,
@@ -79,8 +73,7 @@ impl Editor {
         &self.doc
     }
 
-    /// Applique une opération. Elle pourra être annulée ; ce qui avait été
-    /// annulé ne peut plus être rétabli.
+    /// Applique une opération annulable et vide l'historique de rétablissement.
     pub fn apply(&mut self, op: Op) -> Result<(), OpError> {
         let inverse = op.apply(&mut self.doc)?;
         self.undo.push(inverse);

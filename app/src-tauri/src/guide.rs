@@ -1,17 +1,12 @@
-//! Le guide intégré (Aide > Guide de Text Machine) : un document Text
-//! Machine écrit en Markdown, avec un onglet de présentation (et ses
-//! sous-onglets) et un onglet « Nouveautés ».
+//! Guide intégré (Aide > Guide de Text Machine), construit à partir de
+//! Markdown.
 //!
-//! - `docs/guide.md` : la présentation de l'application.
-//! - `CHANGELOG.md` : les nouveautés, version par version. À compléter à
-//!   chaque changement visible : l'onglet « Nouveautés » le reprend tel quel.
+//! - `docs/guide.md` : présentation et ses sous-onglets.
+//! - `CHANGELOG.md` : onglet « Nouveautés ».
+//! - Sous-onglet « Licences » : textes fournis par les crates.
 //!
-//! Le sous-onglet « Licences » est ajouté ici, à partir des textes de
-//! licence fournis par le crate `tm-export-pdf`.
-//!
-//! Les fichiers sont inclus dans l'application à la compilation : le
-//! guide n'est jamais lu ni écrit sur le disque, il ne peut donc remplacer
-//! aucun document de l'utilisateur.
+//! Ces fichiers sont inclus à la compilation : le guide n'est ni lu ni écrit
+//! sur le disque.
 
 use tm_io_native::NativeFile;
 use tm_model::{PageSetup, StyleSheet};
@@ -19,12 +14,12 @@ use tm_model::{PageSetup, StyleSheet};
 const GUIDE: &str = include_str!("../../../docs/guide.md");
 const CHANGELOG: &str = include_str!("../../../CHANGELOG.md");
 
-/// Titre de l'onglet des nouveautés (l'interface l'ouvre après une mise à jour).
+/// Titre de l'onglet des nouveautés, ouvert après une mise à jour.
 pub const NEWS_TAB: &str = "Nouveautés";
 
-/// Le guide complet, en Markdown, pour la version `version` de l'application.
+/// Guide complet en Markdown, pour la version `version`.
 pub fn markdown(version: &str) -> String {
-    // Le titre « # Nouveautés » du fichier devient le titre de l'onglet.
+    // Le titre « # Nouveautés » du fichier est remplacé par celui de l'onglet.
     let changelog = CHANGELOG
         .trim_start()
         .strip_prefix("# ")
@@ -39,15 +34,14 @@ pub fn markdown(version: &str) -> String {
     )
 }
 
-/// Sous-onglet « Licences » : les logiciels et polices libres inclus dans
-/// Text Machine, avec le texte complet de leur licence (obligatoire pour
-/// les redistribuer).
+/// Sous-onglet « Licences » : texte complet des licences des logiciels et
+/// polices inclus, obligatoire pour les redistribuer.
 fn licences() -> String {
     let mut md = String::from(
         "<!-- text-machine:onglet niveau=2 -->\n## Licences\n\n\
          Text Machine inclut ces logiciels et polices libres :\n\n",
     );
-    // Typst et sa police, puis les modules téléchargés à part (dictée, correcteur).
+    // Typst et sa police, puis les modules téléchargés (dictée, correcteur).
     let toutes = tm_export_pdf::LICENCES.iter().chain(tm_dictee::LICENCES).chain(tm_correcteur::LICENCES);
     for (name, summary, _) in toutes.clone() {
         md.push_str(&format!("- **{name}** : {summary}\n"));
@@ -86,8 +80,8 @@ mod tests {
         assert!(news.contains("novembre 2026"), "{news}");
     }
 
-    /// Sur Windows, git peut extraire les fichiers avec des fins de ligne
-    /// \r\n : le guide doit être découpé de la même façon.
+    /// Sous Windows, git peut extraire les fichiers avec des fins de ligne
+    /// \r\n : le découpage doit être identique.
     #[test]
     fn fins_de_ligne_windows() {
         let md = markdown("1").replace('\n', "\r\n");

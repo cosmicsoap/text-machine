@@ -1,14 +1,11 @@
 // Dictée vocale (Outils > Dictée vocale, bouton micro, ⌥⌘P).
 //
-// Le travail se fait côté Rust (app/src-tauri/src/dictee.rs et le crate
-// tm-dictee) : ici, on ne fait que
-// - la fenêtre des réglages : installer ou désinstaller le module (moteur +
-//   modèle, environ 680 Mo à télécharger), vocabulaire personnel ;
-// - le bandeau « Dictée en cours », avec le volume du micro et « Arrêter » ;
-// - l'écriture du texte reconnu à l'endroit du curseur.
-//
-// Le module n'est pas dans l'application : tant qu'on ne l'installe pas,
-// la dictée ne prend aucune place.
+// La capture et la transcription sont faites par Rust
+// (app/src-tauri/src/dictee.rs, crate tm-dictee). Ce fichier gère :
+// - les réglages : installation du module optionnel (environ 680 Mo),
+//   vocabulaire personnel ;
+// - le bandeau « Dictée en cours » ;
+// - l'insertion du texte reconnu au curseur.
 
 import type { Editor } from "@tiptap/core";
 import { invoke } from "@tauri-apps/api/core";
@@ -49,25 +46,31 @@ function size(bytes: number) {
 }
 
 export class Dictation {
-  /** « arret », « chargement », « ecoute » ou « fin » (dernière phrase en cours). */
+  /**
+   * « arret », « chargement », « ecoute » ou « fin » (dernière phrase en cours
+   * de transcription).
+   */
   private phase = "arret";
   private state: State | null = null;
   private dialog = $<HTMLDialogElement>("#dictation-dialog");
   private bar = $<HTMLElement>("#dictation-bar");
   private vocabularyLoaded = "";
-  /** La dernière phrase écrite finissait par une virgule (ou ; : «) dite à voix haute. */
+  /**
+   * La dernière phrase finissait par une ponctuation dictée sans fin de phrase
+   * (virgule, ; : «).
+   */
   private softEnd = false;
 
   constructor(
     private getEditor: () => Editor,
     private onChange: () => void,
-    /** Message discret (à côté du nom du fichier). */
+    /** Message discret, à côté du nom du fichier. */
     private notify: (text: string) => void,
-    /** Message d'erreur (fenêtre). */
+    /** Message d'erreur, dans une fenêtre. */
     private fail: (text: string) => void,
   ) {
-    // Ces messages vont à toutes les fenêtres : seule celle où la dictée a
-    // été lancée écrit le texte.
+    // Événements reçus par toutes les fenêtres : seule celle qui a lancé la
+    // dictée écrit le texte.
     void listen<string>("dictee-texte", (e) => this.listening && this.write(e.payload));
     void listen<{ etat: string }>("dictee-etat", (e) => this.listening && this.setPhase(e.payload.etat));
     void listen<number>("dictee-niveau", (e) => {
@@ -97,7 +100,7 @@ export class Dictation {
     return !!this.state?.installe;
   }
 
-  /** Bouton, menu ou raccourci : commence ou arrête. */
+  /** Démarre ou arrête la dictée. */
   async toggle() {
     if (this.listening) this.stop();
     else await this.start();
@@ -150,30 +153,30 @@ export class Dictation {
 
   // --- Écriture du texte reconnu ------------------------------------------------
 
-  /** Écrit une phrase à l'endroit du curseur, avec une espace devant si besoin. */
+  /** Insère une phrase au curseur, précédée d'une espace si nécessaire. */
   private write(text: string) {
     const editor = this.getEditor();
     const { state } = editor;
     const { from } = state.selection;
     const before = from > 1 ? state.doc.textBetween(from - 1, from, "\n", "\n") : "";
     let t = text;
-    // Commande « virgule » au début : elle remplace le point mis par le
-    // modèle à la fin de la phrase précédente.
+    // Commande « virgule » en début de phrase : remplace le point ajouté par le
+    // modèle à la phrase précédente.
     let replaceBefore = false;
     if (/^[,;:.!?…]/.test(t.replace(/^\u00a0/, "")) && /[.,;:!?]/.test(before)) replaceBefore = true;
-    // Après une virgule dite à voix haute, pas de majuscule.
+    // Pas de majuscule après une virgule dictée.
     if (this.softEnd && /^\p{Lu}\p{Ll}/u.test(t)) t = t[0].toLowerCase() + t.slice(1);
     this.softEnd = /[,;:]\s*$/.test(t);
     if (before && !replaceBefore && !/^[\u00a0,.)…\n]/.test(t) && !/[\s(«“"'’[-]$/.test(before)) t = " " + t;
-    // Un remplacement peut contenir un retour à la ligne : nouveau paragraphe.
+    // Un remplacement contenant un retour à la ligne crée un paragraphe.
     const parts = t.split("\n");
     let chain = editor.chain().focus();
     if (replaceBefore) chain = chain.deleteRange({ from: from - 1, to: from });
     parts.forEach((part, i) => {
       if (i > 0) chain = chain.splitBlock();
       const clean = i > 0 ? part.replace(/^\s+/, "") : part;
-      // Comme une frappe au clavier : le texte prend la mise en forme du
-      // curseur (police, taille, gras…), et pas celle par défaut.
+      // Insertion équivalente à une frappe : le texte prend la mise en forme du
+      // curseur.
       if (clean)
         chain = chain.command(({ tr }) => {
           tr.insertText(clean);
@@ -283,7 +286,7 @@ export class Dictation {
       .value.split("\n")
       .map((l) => l.split(/\s*(?:→|->|=>)\s*/))
       .filter((p) => p.length === 2 && p[0].trim())
-      // « \n » dans le texte voulu : un retour à la ligne.
+      // « \n » dans le texte de remplacement : retour à la ligne.
       .map(([de, vers]) => ({ de: de.trim(), vers: vers.trim().replace(/\\n/g, "\n") }));
     return { commandes: $<HTMLInputElement>("#dictation-commands").checked, mots, remplacements };
   }
@@ -303,7 +306,7 @@ export class Dictation {
         table.append(row);
       }
     } catch {
-      /* pas grave : la liste reste vide */
+      /* non bloquant : la liste reste vide */
     }
   }
 

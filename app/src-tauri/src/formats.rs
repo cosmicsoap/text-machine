@@ -1,19 +1,16 @@
-//! Choix du format d'après l'extension du fichier.
+//! Lecture et écriture selon l'extension du fichier.
 //!
-//! Word, Markdown et texte ne connaissent pas les onglets : ils y sont mis
-//! à la suite, chacun précédé de son titre (style Word « TM Onglet »,
-//! commentaire Markdown), et redécoupés à l'ouverture.
+//! Word, Markdown et le texte brut n'ont pas d'onglets : ceux-ci sont écrits à
+//! la suite, chacun précédé de son titre (style Word « TM Onglet », commentaire
+//! Markdown), et redécoupés à l'ouverture.
 //!
-//! - `.docx` : format principal (Word), lu et écrit.
-//! - `.odt` : LibreOffice (OpenDocument), lu et écrit (`tm_io_odt`).
-//! - `.md` / `.markdown` : Markdown, lu et écrit (sans couleurs ni polices).
-//!   Les images sont enregistrées à côté, dans un dossier
-//!   « <nom>_images », comme le font les autres éditeurs Markdown.
-//!   Les blocs qui n'ont pas changé depuis l'ouverture sont réécrits mot pour
-//!   mot (voir `SOURCES`) : un wiki Markdown reste tel quel.
+//! - `.docx` : format par défaut (`tm_io_docx`).
+//! - `.odt` : OpenDocument (`tm_io_odt`).
+//! - `.md` / `.markdown` : sans couleurs ni polices. Images enregistrées dans
+//!   « <nom>_images ». Les blocs inchangés sont réécrits à l'identique (voir
+//!   `SOURCES`).
 //! - `.txt` : texte brut.
-//! - `.tmd` : ancien format de Text Machine, encore lu et écrit (il sert
-//!   aussi au brouillon, car il garde tout sans aucune perte).
+//! - `.tmd` : format interne sans perte, utilisé pour les brouillons.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -24,7 +21,7 @@ use base64::Engine;
 use tm_io_native::NativeFile;
 use tm_model::{PageSetup, StyleSheet};
 
-/// Texte d'origine de chaque fichier Markdown ouvert (par chemin) : à
+/// Texte d'origine des fichiers Markdown ouverts, par chemin : à
 /// l'enregistrement, les blocs inchangés reprennent leur texte exact.
 static SOURCES: Mutex<BTreeMap<String, tm_io_markdown::Source>> = Mutex::new(BTreeMap::new());
 
@@ -60,12 +57,10 @@ impl Format {
     }
 }
 
-/// Lit un fichier et le transforme en document Text Machine. Chaque format
-/// a son crate (`tm_io_docx`, `tm_io_markdown`, `tm_io_native`) ; ici, on
-/// ne fait qu'aiguiller. `from_flat` redécoupe le document en onglets.
+/// Lit un fichier au format donné par son extension. `from_flat` redécoupe le
+/// document en onglets.
 pub fn read(path: &str) -> Result<NativeFile, String> {
-    // Un fichier abîmé ne doit jamais fermer l'application : si un lecteur
-    // s'arrête net (panique), on le dit comme une erreur ordinaire.
+    // Une panique d'un lecteur sur un fichier abîmé est convertie en erreur.
     std::panic::catch_unwind(|| read_unchecked(path)).unwrap_or_else(|_| {
         Err(format!(
             "Ce fichier semble abîmé : Text Machine n'a pas pu le lire ({}).",
@@ -74,8 +69,8 @@ pub fn read(path: &str) -> Result<NativeFile, String> {
     })
 }
 
-/// Lit un fichier sans en faire le document ouvert (comparaison…) : le texte
-/// d'origine retenu pour un Markdown ouvert reste celui d'avant.
+/// Lit un fichier sans en faire le document ouvert (comparaison…) : `SOURCES`
+/// n'est pas modifié.
 pub fn read_aside(path: &str) -> Result<NativeFile, String> {
     let before = SOURCES.lock().ok().and_then(|s| s.get(path).cloned());
     let file = read(path);
@@ -100,7 +95,7 @@ fn read_unchecked(path: &str) -> Result<NativeFile, String> {
         }
         Format::Markdown | Format::Text => {
             let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-            // UTF-8, ou à défaut l'ancien encodage de Windows (accents gardés).
+            // UTF-8, sinon Windows-1252.
             let text = crate::wiki::decode(&bytes).0;
             let document = if Format::of(path) == Format::Markdown {
                 let (mut doc, source) = tm_io_markdown::import_with_source(&text);
@@ -121,8 +116,7 @@ fn read_unchecked(path: &str) -> Result<NativeFile, String> {
 }
 
 /// Écrit le document dans `path`, au format donné par son extension.
-/// `flattened()` met tous les onglets à la suite dans un seul document,
-/// pour les formats qui ne connaissent pas les onglets.
+/// `flattened()` réunit les onglets pour les formats qui n'en ont pas.
 pub fn write(path: &str, file: &NativeFile) -> Result<(), String> {
     std::panic::catch_unwind(|| write_unchecked(path, file))
         .unwrap_or_else(|_| Err("Erreur inattendue pendant l'enregistrement : le fichier n'a pas été modifié.".into()))
@@ -143,14 +137,14 @@ fn write_unchecked(path: &str, file: &NativeFile) -> Result<(), String> {
                 .and_then(|s| s.get(path).cloned())
                 .unwrap_or_default();
             let text = tm_io_markdown::export_with_source(&doc, &source);
-            // Ce qui vient d'être écrit devient le nouveau texte d'origine.
+            // Le texte écrit devient le nouveau texte d'origine.
             remember_source(path, tm_io_markdown::import_with_source(&text).1);
             text.into_bytes()
         }
         Format::Text => tm_io_markdown::export_plain_text(&file.flattened()).into_bytes(),
         Format::Native => return tm_io_native::save(path, file).map_err(|e| e.to_string()),
     };
-    // Fichier temporaire puis renommage : jamais de fichier à moitié écrit.
+    // Fichier temporaire puis renommage : évite un fichier partiellement écrit.
     let tmp = format!("{path}.tm-tmp");
     std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, path).map_err(|e| e.to_string())
@@ -171,8 +165,8 @@ fn images_dir(md_path: &str) -> (PathBuf, String) {
     (path.with_file_name(&name), name)
 }
 
-/// Les images du document (gardées en `data:` dans l'éditeur) sont écrites
-/// en fichiers à côté du Markdown, qui les cite par un chemin relatif.
+/// Écrit les images `data:` du document dans des fichiers à côté du Markdown,
+/// cités par un chemin relatif.
 fn save_images(md_path: &str, doc: &mut tm_model::Document) -> Result<(), String> {
     let (dir, dir_name) = images_dir(md_path);
     let mut count = 0;
@@ -200,14 +194,13 @@ fn save_images(md_path: &str, doc: &mut tm_model::Document) -> Result<(), String
     error.map_or(Ok(()), Err)
 }
 
-/// À l'ouverture, les images citées par un chemin relatif sont relues et
-/// remises dans le document.
+/// Recharge en `data:` les images citées par un chemin relatif.
 fn load_images(md_path: &str, doc: &mut tm_model::Document) {
     let base = Path::new(md_path).parent().unwrap_or(Path::new("."));
     doc.for_each_image_mut(|image| {
         let src = image.src.replace("%20", " ");
         if src.contains(':') || src.starts_with('/') {
-            return; // adresse web, data: ou chemin absolu : on la laisse.
+            return; // adresse web, data: ou chemin absolu : inchangé
         }
         let file = base.join(&src);
         let Ok(bytes) = std::fs::read(&file) else {
@@ -300,7 +293,7 @@ mod tests {
         let mut file = read(&path).unwrap();
         write(&path, &file).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
-        // Un paragraphe ajouté : le reste ne bouge pas.
+        // Ajout d'un paragraphe : le reste est inchangé.
         file.tabs[0].document.content.push(Block::paragraph("Fin"));
         write(&path, &file).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();

@@ -1,44 +1,36 @@
-// Éditeur web : TipTap s'occupe de la saisie et de l'affichage, le cœur
-// Rust (via les commandes Tauri) s'occupe du document, des fichiers et des
-// calculs comme le nombre de mots.
+// Point d'entrée de l'interface : crée l'éditeur TipTap et relie les éléments
+// de index.html aux modules et aux commandes Rust (fichiers, comptage, export).
 //
-// L'interface s'inspire de Google Docs : menus, barre d'outils arrondie,
-// panneau des onglets et du plan à gauche, pages au centre.
+// Sections (« // --- Titre --- »), dans l'ordre :
 //
-// Ce fichier est le chef d'orchestre : il crée l'éditeur, puis relie chaque
-// bouton, menu et boîte de dialogue de `index.html` aux fonctions qui font
-// le travail (souvent rangées dans d'autres fichiers). Pour s'y retrouver,
-// il est découpé en parties qui commencent par « // --- Titre --- » :
+// (début)                        préférences, création de l'éditeur
+// Onglets                        liaison entre TabTree (tabs.ts) et l'éditeur
+// Panneau de gauche              liste des onglets et plan du document
+// Feuille de styles              styles intégrés et styles créés
+// Majuscules / minuscules        changement de casse
+// Rechercher / remplacer         barre de recherche (⌘F)
+// Pages, …, zoom                 feuilles à l'écran, mode sans pagination
+// Images                         insertion depuis un fichier
+// Nombre de mots …               compteur (calculé par Rust)
+// Objectifs d'écriture           par onglet et par jour, sessions (goals.ts)
+// Statistiques d'écriture        séries, temps, graphiques (stats.ts)
+// Dossier wiki                   pages Markdown d'un dossier (wiki.ts)
+// Fichiers                       ouverture, enregistrement, brouillons
+// Impression, PDF, export        impression et autres formats
+// Guide intégré                  Aide > Guide de Text Machine
+// À propos                       version, licences
+// Barre de menus                 contenu des menus
+// Correcteur orthographique      correcteur du système
+// Barre d'outils                 boutons, police, couleurs, liens, mise en page
+// Commentaires …                 commentaires, mode sans distraction
+// Notes de bas de page
+// Notes de travail               notes exclues des exports
+// Petite fenêtre « nom »         saisie d'un texte court
+// Mode suggestion                accepter, refuser les modifications
+// Versions et comparaison        Fichier > Versions
+// Démarrage                      initialisation de l'application
 //
-//   (début)                        réglages, préférences, création de l'éditeur
-//   Onglets                        relie TabTree (tabs.ts) à l'éditeur
-//   Panneau de gauche              liste des onglets et plan du document
-//   Feuille de styles              Texte normal, Titre 1… et styles créés
-//   Majuscules / minuscules        Format > Majuscules, date du jour
-//   Rechercher / remplacer         la barre ⌘F
-//   Pages, …, zoom                 feuilles à l'écran, mode sans pagination
-//   Images                         insérer une image depuis un fichier
-//   Nombre de mots …               compteur (calculé par le cœur Rust)
-//   Objectifs d'écriture           objectif par onglet et par jour, sessions (goals.ts)
-//   Statistiques d'écriture        série, temps passé, graphiques (stats.ts)
-//   Dossier wiki                   pages Markdown d'un dossier, ⌘P (wiki.ts)
-//   Fichiers                       ouvrir, enregistrer, brouillon, enregistrement auto
-//   Impression, PDF, export        impression et copies dans d'autres formats
-//   Guide intégré                  Aide > Guide de Text Machine
-//   À propos                       Aide > À propos (version, licences)
-//   Barre de menus                 le contenu de chaque menu (Fichier, Édition…)
-//   Correcteur orthographique
-//   Barre d'outils                 boutons, police, taille, couleurs, liens, mise en page
-//   Commentaires …                 commentaires dans la marge, mode sans distraction
-//   Notes de bas de page
-//   Notes de travail               notes gardées pour soi, jamais exportées
-//   Petite fenêtre « nom »         demander un texte (nom de version, auteur)
-//   Mode suggestion                proposer des modifications, accepter / refuser
-//   Versions et comparaison        Fichier > Versions, vue côte à côte
-//   Démarrage                      ce qui se passe à l'ouverture de l'application
-//
-// Le voyage d'une frappe jusqu'au fichier enregistré est raconté dans
-// LIRE-LE-CODE.md, à la racine du projet.
+// Architecture générale : LIRE-LE-CODE.md.
 
 import { Editor, createDocument, type JSONContent } from "@tiptap/core";
 import FileHandler from "@tiptap/extension-file-handler";
@@ -149,11 +141,11 @@ import {
   translateStatic,
 } from "./i18n";
 
-// Mode sombre : appliqué tout de suite, avant de dessiner l'éditeur.
+// Thème appliqué avant la création de l'éditeur, pour éviter un flash.
 initTheme();
 initSounds();
 
-/** Formats que l'application ouvre et enregistre directement. */
+/** Formats ouverts et enregistrés directement. */
 const OPEN_FILTERS = [
   { name: t("Documents"), extensions: ["docx", "odt", "md", "markdown", "txt", "tmd"] },
 ];
@@ -165,9 +157,8 @@ const SAVE_FILTERS = [
 ];
 
 /**
- * Sous Windows, si l'on retape le nom dans la fenêtre « Enregistrer », le
- * fichier peut revenir sans extension : Windows ne sait alors plus avec
- * quoi l'ouvrir. On ajoute l'extension attendue quand elle manque.
+ * Ajoute l'extension si elle manque : la fenêtre « Enregistrer » de Windows
+ * peut renvoyer un nom sans extension.
  */
 function withExtension(path: string, ext: string, known: string[] = [ext]): string {
   const current = path.match(/\.([^.\\/]+)$/)?.[1]?.toLowerCase();
@@ -175,13 +166,12 @@ function withExtension(path: string, ext: string, known: string[] = [ext]): stri
 }
 
 /**
- * Raccourci pour trouver un élément de la page : `$("#toolbar")` renvoie
- * l'élément de `index.html` qui a `id="toolbar"`. Le `!` final dit à
- * TypeScript « il existe forcément » (il est écrit dans index.html).
+ * Raccourci de querySelector, pour les éléments toujours présents dans
+ * index.html.
  */
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
-/** Préférences de l'interface (pas du document), gardées par la fenêtre. */
+/** Préférences de l'interface (localStorage). */
 const prefs = {
   get(key: string, fallback: string) {
     try {
@@ -194,37 +184,40 @@ const prefs = {
     try {
       localStorage.setItem(`tm.${key}`, value);
     } catch {
-      /* pas grave */
+      /* non bloquant */
     }
   },
 };
 
 /**
- * Cette fenêtre. Il peut y en avoir plusieurs, chacune avec ses documents
- * (src-tauri/src/fenetres.rs) ; la première s'appelle « main ».
+ * Fenêtre courante. La première s'appelle « main » ; voir
+ * src-tauri/src/fenetres.rs.
  */
 const appWindow = getCurrentWebviewWindow();
 const isMainWindow = appWindow.label === "main";
-/** Écoute un message envoyé à cette fenêtre (ou à toutes), pas aux autres. */
+/** Écoute un événement adressé à cette fenêtre ou à toutes. */
 const onMessage = <T>(name: string, handle: (payload: T) => unknown) =>
   void appWindow.listen<T>(name, (e) => void handle(e.payload)).catch(() => {});
 
-/** Documents ouverts : un onglet en haut de la fenêtre pour chacun (documents.ts). */
+/** Documents ouverts, un onglet chacun (documents.ts). */
 const docs: OpenDoc[] = [newDoc()];
-/** Celui qui est à l'écran. */
+/** Document affiché. */
 let currentDoc: OpenDoc = docs[0];
-/** Son fichier (`null` : pas encore de nom, ou le guide). */
+/** Son fichier (`null` : sans nom, ou guide). */
 let currentPath: string | null = null;
-/** Dossier wiki ouvert dans le panneau (créé au démarrage, voir « Dossier wiki »). */
+/** Dossier wiki ouvert dans le panneau (voir « Dossier wiki »). */
 let wiki: Wiki | null = null;
 
 /**
- * Dossier où s'ouvrent « Enregistrer sous », les exports et « Ouvrir »
- * (vide : celui que propose le système, souvent le dernier utilisé).
+ * Dossier par défaut d'« Enregistrer sous », des exports et d'« Ouvrir »
+ * (vide : choix du système).
  */
 const saveFolder = () => prefs.get("saveFolder", "");
 
-/** Chemin proposé pour un nouveau fichier : dans le dossier choisi, s'il y en a un. */
+/**
+ * Chemin proposé pour un nouveau fichier, dans le dossier par défaut s'il
+ * existe.
+ */
 function inSaveFolder(name: string) {
   const dir = saveFolder();
   if (!dir) return name;
@@ -235,28 +228,28 @@ let pageSetup: PageSetup = structuredClone(DEFAULT_PAGE_SETUP);
 let styles: StyleSheet = structuredClone(DEFAULT_STYLES);
 /** Styles des nouveaux documents (« Enregistrer comme styles par défaut »). */
 let defaultStyles: StyleSheet | null = null;
-/** Pendant un export PDF ou une impression d'un document sans pagination. */
+/** Vrai pendant un export PDF ou une impression d'un document sans pagination. */
 let forcePaged = false;
-/** Pendant un export PDF : l'éditeur montre un document temporaire. */
+/** Vrai pendant un export PDF : l'éditeur affiche un document temporaire. */
 let busy = false;
 
-// Textes de la fenêtre (index.html) dans la langue choisie (voir i18n.ts).
+// Traduction des textes de index.html (i18n.ts).
 translateStatic();
 
-// Icônes : chaque `data-icon` reçoit son dessin.
+// Insère l'icône de chaque élément `data-icon`.
 for (const el of document.querySelectorAll<HTMLElement>("[data-icon]")) {
   el.insertAdjacentHTML("afterbegin", ICONS[el.dataset.icon!] ?? "");
 }
 
-/** Mode suggestion : les modifications sont proposées, pas appliquées. */
+/** Mode suggestion : les modifications sont proposées au lieu d'être appliquées. */
 let suggesting = false;
 /** Typographie automatique (Outils > Guillemets et tirets automatiques). */
 let typographyOn = prefs.get("typography", "1") === "1";
 const savedQuotes = prefs.get("quotes", "");
 let quoteStyle: QuoteStyle = savedQuotes in QUOTE_STYLES ? (savedQuotes as QuoteStyle) : defaultQuotes(LANG);
-/** Nom affiché sur les suggestions. */
+/** Auteur des suggestions. */
 let authorName = prefs.get("author", t("Moi"));
-/** Niveau de révision des nouvelles suggestions (couleurs, comme Scrivener). */
+/** Niveau de révision des nouvelles suggestions (couleur). */
 let revisionLevel = Number(prefs.get("revisionLevel", "1")) || 1;
 let notesView: NotesView | null = null;
 let dictation: Dictation | null = null;
@@ -267,7 +260,7 @@ let commentsView: CommentsView | null = null;
 let focusMode: FocusMode | null = null;
 let links: Links | null = null;
 
-/** Numéro de page d'une position (tables des matières), null sans pages. */
+/** Numéro de page d'une position (tables des matières) ; null sans pagination. */
 function pageOf(ed: Editor, pos: number): number | null {
   if (isPageless()) return null;
   const dom = ed.view.nodeDOM(pos) as HTMLElement | null;
@@ -279,19 +272,17 @@ function pageOf(ed: Editor, pos: number): number | null {
   return Math.max(0, Math.floor(top / (height + SCREEN_GAP_PX))) + (pageSetup.firstPageNumber ?? 1);
 }
 
-// L'éditeur TipTap lui-même : la zone où l'on écrit. Il reçoit la liste de
-// ses extensions (ce qu'un document peut contenir, et les comportements en
-// plus), et des fonctions à appeler quand quelque chose change :
-// - onUpdate : le texte a changé → à enregistrer, mots à recompter…
-// - onSelectionUpdate : le curseur a bougé → boutons gras, italique… à jour ;
-// - onTransaction : n'importe quel changement (texte, curseur, réglage).
+// Éditeur TipTap.
+// - onUpdate : le texte a changé (enregistrement, comptage) ;
+// - onSelectionUpdate : la sélection a changé (état des boutons) ;
+// - onTransaction : tout changement d'état.
 const editor = new Editor({
   element: $("#editor"),
   extensions: [
     ...documentExtensions({ pageOf }),
     Suggestions.configure({ isOn: () => suggesting, author: () => authorName, level: () => revisionLevel }),
     CommentFocus,
-    // Guillemets, apostrophes et tirets pendant la frappe (Outils).
+    // Guillemets, apostrophes et tirets pendant la frappe.
     Typography.configure({ isOn: () => typographyOn, quotes: () => quoteStyle }),
     LinkCheck.configure({ isBroken: (href) => links?.isBroken(href) ?? false }),
     FocusParagraph.configure({ isOn: () => !!focusMode?.on && focusMode.paragraph }),
@@ -319,11 +310,12 @@ const editor = new Editor({
         commentsView?.schedule();
         notesView?.setPages(notePages);
       },
-      // Les numéros de page se lisent à l'écran : après la mise en place.
+      // Les numéros de page dépendent de l'affichage : mise à jour après la
+      // pagination.
       onPlaced: refreshTocs,
       noteHeight: (content, index) => notesView?.height(content, index) ?? 0,
     }),
-    // Images collées (⌘V) ou glissées dans la page.
+    // Images collées ou déposées dans la page.
     FileHandler.configure({
       allowedMimeTypes: ["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"],
       onPaste: (ed, files) => files.forEach((f) => insertImageFile(f, ed.state.selection.from)),
@@ -332,7 +324,7 @@ const editor = new Editor({
   ],
   content:
     t("<h1>Bienvenue dans Text Machine</h1><p>Commencez à écrire ici. Les onglets du document sont dans le panneau de gauche.</p>"),
-  // Correcteur orthographique du système (macOS), en français.
+  // Correcteur orthographique du système.
   editorProps: { attributes: { spellcheck: "true", lang: LANG } },
   onUpdate: () => {
     if (busy) return;
@@ -364,10 +356,7 @@ const editor = new Editor({
   },
 });
 
-/**
- * Point de départ d'une commande TipTap, qui remet d'abord le curseur dans
- * le texte : `chain().toggleBold().run()` met en gras la sélection.
- */
+/** Commence une chaîne de commandes TipTap en rendant le focus au texte. */
 const chain = () => editor.chain().focus();
 
 // --- Onglets -------------------------------------------------------------------
@@ -375,8 +364,8 @@ const chain = () => editor.chain().focus();
 const tabs = new TabTree(
   editor,
   () => {
-    // Un autre onglet est affiché.
-    // (Après coup : au démarrage, la suite du fichier n'est pas encore prête.)
+    // Changement d'onglet. Différé : au démarrage, la suite du module n'est pas
+    // encore initialisée.
     queueMicrotask(applyBoardMode);
     closeFind();
     refreshToolbar();
@@ -391,7 +380,7 @@ const tabs = new TabTree(
     markDirty();
     goalWords.clear();
     renderPanel();
-    // Un onglet renommé : les liens vers lui changent peut-être d'état.
+    // Un onglet renommé peut changer l'état des liens qui le visent.
     links?.recheck();
   },
 );
@@ -404,7 +393,7 @@ const places = new Places({
   current: () => (guide || busy || loading || compare?.isOpen ? null : (docKey(currentDoc) ?? "")),
 });
 
-// Liens : bulle sous le lien, ⌘ + clic, bouton « Retour » (links.ts).
+// Liens : bulle, ⌘ + clic, bouton « Retour » (links.ts).
 links = new Links({
   editor,
   tabs,
@@ -443,7 +432,7 @@ function schedulePanel() {
   panelTimer = window.setTimeout(renderPanel, 250);
 }
 
-/** Panneau masqué tout seul parce que la fenêtre est étroite (voir fitPanel). */
+/** Panneau masqué automatiquement dans une fenêtre étroite (voir fitPanel). */
 let panelAutoHidden = false;
 
 function setPanelVisible(visible: boolean) {
@@ -454,7 +443,7 @@ function setPanelVisible(visible: boolean) {
   if (visible) renderPanel();
 }
 
-/** Les titres de l'onglet ouvert, affichés sous lui comme dans Google Docs. */
+/** Titres de l'onglet ouvert, affichés sous lui. */
 function outlineItems(): HTMLLIElement[] {
   const items: HTMLLIElement[] = [];
   editor.state.doc.descendants((node, pos) => {
@@ -473,7 +462,7 @@ function outlineItems(): HTMLLIElement[] {
   return items;
 }
 
-/** Onglet en cours de glisser-déposer. */
+/** Onglet en cours de déplacement. */
 let draggedTab: string | null = null;
 
 function clearDropMarks() {
@@ -489,7 +478,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
   row.className = "tab-row";
   row.classList.toggle("active", node.id === tabs.activeId);
   row.style.paddingLeft = `${8 + depth * 16}px`;
-  // Pour le trait du glisser-déposer, au niveau de l'onglet.
+  // Retrait de l'indicateur de dépôt, au niveau de l'onglet.
   row.style.setProperty("--indent", `${8 + depth * 16}px`);
   row.title = node.title;
 
@@ -531,8 +520,8 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
   });
   row.addEventListener("dblclick", () => renameTab(node));
 
-  // Glisser-déposer : en haut de la ligne = avant, en bas = après, au
-  // milieu = comme sous-onglet (comme le classeur de Scrivener).
+  // Glisser-déposer : haut de la ligne = avant, bas = après,
+  // milieu = sous-onglet.
   row.draggable = true;
   row.addEventListener("dragstart", (e) => {
     draggedTab = node.id;
@@ -551,7 +540,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
     const y = (e.clientY - r.top) / r.height;
     const wanted = y < 0.3 ? "before" : y > 0.7 ? "after" : "inside";
     if (tabs.canMoveTo(draggedTab, node.id, wanted)) return wanted;
-    // Trop profond pour « dans » : on se rabat sur avant / après.
+    // Profondeur maximale atteinte : dépôt avant ou après.
     const fallback = y < 0.5 ? "before" : "after";
     return tabs.canMoveTo(draggedTab, node.id, fallback) ? fallback : null;
   };
@@ -602,7 +591,7 @@ function tabRow(node: TabNode, depth: number): HTMLLIElement {
   return li;
 }
 
-/** Nouvel onglet Post-it, le curseur dans son premier post-it. */
+/** Nouvel onglet Post-it, avec le curseur dans son premier post-it. */
 function addPostitTab(options: { afterId?: string } = {}) {
   if (tabs.add({ ...options, postits: true })) editor.commands.focus("start");
 }
@@ -674,7 +663,7 @@ sidePanel.addEventListener("click", (event) => {
   const action = (event.target as HTMLElement).closest<HTMLElement>("[data-panel]")?.dataset.panel;
   if (action === "hide") setPanelVisible(false);
   else if (action === "add") {
-    // « + » : un onglet de texte, ou un onglet Post-it.
+    // « + » : onglet de texte ou onglet Post-it.
     const button = (event.target as HTMLElement).closest<HTMLElement>("[data-panel]")!;
     popup(button, [
       { label: t("Onglet de texte"), action: () => tabs.add() },
@@ -691,17 +680,17 @@ const styleElement = document.head.appendChild(document.createElement("style"));
 function setStyles(next: StyleSheet, dirty = true) {
   styles = normalizeStyles(next);
   styleElement.textContent = stylesToCss(styles) + "\n" + stylesToCss(styles, ":is(#compare-editor, #target-editor) .tiptap");
-  // Les notes de bas de page prennent la police du texte normal.
+  // Les notes de bas de page utilisent la police du texte normal.
   document.documentElement.style.setProperty("--tm-font", getComputedStyle(editor.view.dom).fontFamily);
   notesView?.invalidate();
   renderStyleSelect();
   if (dirty) markDirty();
   refreshToolbar();
-  // Les hauteurs changent : on recalcule les pages.
+  // Les hauteurs changent : recalcul des pages.
   refreshPagination(editor.view);
 }
 
-/** Style du paragraphe où se trouve le curseur. */
+/** Style du paragraphe sous le curseur. */
 function currentStyleKey(): StyleRef {
   if (editor.isActive("codeBlock")) return "code";
   const level = [1, 2, 3, 4, 5, 6].find((l) => editor.isActive("heading", { level: l }));
@@ -711,7 +700,7 @@ function currentStyleKey(): StyleRef {
   return editor.isActive("blockquote") ? "quote" : "normal";
 }
 
-/** Style de caractère du texte au curseur. */
+/** Style de caractère sous le curseur. */
 function currentCharStyle(): string | null {
   return editor.getAttributes("charStyle").id ?? null;
 }
@@ -724,8 +713,8 @@ function applyStyle(ref: StyleRef) {
     return;
   }
   if (custom) return void chain().setCustomParagraphStyle(custom.id).run();
-  // Citation et code sont d'autres types de blocs : on en sort d'abord pour
-  // tout autre style (un titre dans une citation n'a pas de sens).
+  // Citation et code sont des types de blocs distincts : ils sont retirés avant
+  // d'appliquer un autre style.
   if (ref === "code") return void chain().setCodeBlock().run();
   if (ref === "quote") {
     const c = chain().setParagraph().setCustomParagraphStyle(null);
@@ -745,7 +734,7 @@ function withStyle(sheet: StyleSheet, ref: StyleRef, style: ParagraphStyle): Sty
   return { ...sheet, custom: sheet.custom.map((c) => (c.id === id ? { ...c, style } : c)) };
 }
 
-/** La mise en forme du texte au curseur, vue comme un style. */
+/** Convertit la mise en forme sous le curseur en style. */
 function styleFromSelection(base: ParagraphStyle, withBlock: boolean): ParagraphStyle {
   const style = { ...base };
   const text = editor.getAttributes("textStyle");
@@ -769,9 +758,9 @@ function styleFromSelection(base: ParagraphStyle, withBlock: boolean): Paragraph
 }
 
 /**
- * « Mettre à jour le style selon la sélection » : le style prend la mise en
- * forme du paragraphe où est le curseur, qui perd alors sa mise en forme
- * directe (elle vient maintenant du style).
+ * « Mettre à jour le style selon la sélection » : le style reprend la mise en
+ * forme du paragraphe courant, dont la mise en forme directe est ensuite
+ * retirée.
  */
 function updateStyleFromSelection() {
   const key = currentStyleKey();
@@ -799,7 +788,7 @@ function updateStyleFromSelection() {
   setSaveStatus(t("Style « {0} » mis à jour", styleName(styles, key)));
 }
 
-/** Nouveau style, d'après la mise en forme du texte au curseur. */
+/** Crée un style à partir de la mise en forme sous le curseur. */
 function createStyle(kind: CustomStyle["kind"], openDialog = true) {
   const n = styles.custom.filter((c) => c.kind === kind).length + 1;
   const base = getStyle(styles, currentStyleKey());
@@ -848,7 +837,7 @@ const styleFont = $<HTMLButtonElement>("#style-font");
 const styleFontName = $<HTMLElement>("#style-font-name");
 const styleFontInherit = $<HTMLButtonElement>("#style-font-inherit");
 
-/** Les graisses proposées pour une police (celles qu'elle possède). */
+/** Graisses disponibles pour une police. */
 function weightOptions(select: HTMLSelectElement, font: string, current: number) {
   const weights = new Set(facesOf(font).map((f) => f.weight));
   if (weights.size < 2) [400, 700].forEach((w) => weights.add(w));
@@ -901,7 +890,7 @@ function renderStyleDialog() {
   const builtin = !custom || isBuiltinCustom(custom.id);
   $("#style-delete").hidden = builtin;
   $("#style-reset").hidden = !builtin;
-  // Police : celle du style, ou héritée (texte normal, ou paragraphe).
+  // Police du style, ou héritée (texte normal ou paragraphe).
   const inherited = character ? t("Celle du paragraphe") : t("Comme le texte normal ({0})", fontOf(styles, "normal"));
   const font = editingStyle === "normal" ? fontOf(styles, "normal") : s.fontFamily;
   styleFontName.textContent = font ?? inherited;
@@ -940,7 +929,7 @@ function readStyleForm(event: Event) {
   const color = styleField("color").value;
   const weight = Number(styleField("fontWeight").value) || weightOf(s);
   const target = (event.target as HTMLElement).getAttribute("name");
-  // Choisir une couleur de surlignage coche la case.
+  // Choisir une couleur de surlignage active l'option.
   if (target === "highlight") styleField("hasHighlight").checked = true;
   const opt = (v: number) => (v ? v : null);
   let next = withStyle(styles, editingStyle, {
@@ -971,7 +960,7 @@ function readStyleForm(event: Event) {
     next = { ...next, custom: next.custom.map((c) => (c.id === id ? { ...c, name } : c)) };
   }
   setStyles(next);
-  // Seule la liste change (le formulaire garde le champ en cours de saisie).
+  // Seule la liste est mise à jour, pour conserver le champ en cours de saisie.
   for (const li of styleList.querySelectorAll<HTMLElement>("li[data-ref]")) {
     const ref = li.dataset.ref as StyleRef;
     li.setAttribute("style", previewCss(styles, ref));
@@ -981,7 +970,7 @@ function readStyleForm(event: Event) {
 
 styleForm.addEventListener("input", readStyleForm);
 
-/** Police d'un style, choisie dans le sélecteur (avec sa graisse). */
+/** Applique la police et la graisse choisies à un style. */
 function setStyleFont(choice: FontChoice | null) {
   const s = getStyle(styles, editingStyle);
   const style: ParagraphStyle = { ...s, fontFamily: choice?.family ?? null };
@@ -1005,7 +994,7 @@ $("#style-reset").addEventListener("click", () => {
   const origin = normalizeStyles(defaultStyles ?? DEFAULT_STYLES);
   const id = customId(editingStyle);
   if (id) {
-    // Style proposé d'office (Sous-titre…) : réglages et nom d'origine.
+    // Style fourni par défaut (Sous-titre…) : réglages et nom d'origine.
     const first = origin.custom.find((c) => c.id === id);
     if (first) setStyles({ ...styles, custom: styles.custom.map((c) => (c.id === id ? structuredClone(first) : c)) });
   } else {
@@ -1084,16 +1073,14 @@ function styleMenu(): MenuItem[] {
   ];
 }
 
-/** Les styles de paragraphe créés par l'utilisateur (sans ceux d'office). */
+/** Styles de paragraphe créés par l'utilisateur, hors styles fournis. */
 function userParagraphStyles(): StyleRef[] {
   return styles.custom.filter((c) => c.kind === "paragraph" && !isBuiltinCustom(c.id)).map((c) => customRef(c.id));
 }
 
 /**
- * Le menu « Style » de la barre d'outils, comme dans Google Docs : chaque
- * style montré avec sa mise en forme, et des filets sur toute la largeur
- * entre le texte, les titres, les blocs particuliers, vos styles et les
- * commandes.
+ * Menu « Style » de la barre d'outils : chaque style est affiché avec sa mise
+ * en forme, par groupes séparés.
  */
 function toolbarStyleMenu(): MenuItem[] {
   const current = blockButton.dataset.value as StyleRef | undefined;
@@ -1120,7 +1107,7 @@ function toolbarStyleMenu(): MenuItem[] {
   ];
 }
 
-/** Le nom du style au curseur, sur le bouton « Style ». */
+/** Nom du style courant, sur le bouton « Style ». */
 function renderStyleSelect() {
   const ref = blockButton.dataset.value as StyleRef | undefined;
   blockButtonName.textContent = ref ? styleName(styles, ref) : t("Texte normal");
@@ -1154,12 +1141,12 @@ function changeCase(mode: CaseMode) {
     if (out !== text) pieces.push({ from: start, to: end, text: out, marks: node.marks });
     return false;
   });
-  // De la fin vers le début : les positions restent justes.
+  // De la fin vers le début, pour ne pas décaler les positions.
   for (const p of pieces.reverse()) {
     tr.replaceWith(p.from, p.to, schema.text(p.text, p.marks as any));
   }
   if (tr.docChanged) {
-    // La sélection garde le texte transformé.
+    // La sélection couvre le texte transformé.
     tr.setSelection(TextSelection.create(tr.doc, from, tr.mapping.map(to)));
     editor.view.dispatch(tr);
   }
@@ -1201,7 +1188,7 @@ function runSearch() {
   findAll.run();
 }
 
-// Case « Tous les onglets » : la liste des résultats de tous les onglets (find-all.ts).
+// Case « Tous les onglets » (find-all.ts).
 const findAll = new FindAll(
   editor,
   tabs,
@@ -1250,7 +1237,7 @@ findBar.addEventListener("click", (event) => {
   else if (action === "replaceAll") editor.commands.replaceAll(replaceInput.value);
   else if (action === "close") return closeFind();
   refreshFindCount();
-  // Après un remplacement dans l'onglet, la liste de tous les onglets change.
+  // Un remplacement dans l'onglet modifie aussi la liste globale.
   if (action === "replace" || action === "replaceAll") findAll.run();
 });
 
@@ -1263,10 +1250,10 @@ const printStyle = document.head.appendChild(document.createElement("style"));
 let zoom = Number(prefs.get("zoom", "1")) || 1;
 let pageCount = 1;
 
-// Sans distraction : toujours sans pagination (le texte seul, en continu).
+// Le mode sans distraction est toujours sans pagination.
 const isPageless = () => (pageSetup.pageless || !!focusMode?.on || boardActive()) && !forcePaged;
 
-// Onglet Post-it : pas de pages, la grille de post-it en continu.
+// Onglet Post-it : grille continue, sans pages.
 function boardActive(): boolean {
   return isBoardDoc(editor.state.doc);
 }
@@ -1281,7 +1268,7 @@ function applyBoardMode() {
   refreshPagination(editor.view);
 }
 
-// En-têtes et pieds de page, modifiables directement dans les marges.
+// En-têtes et pieds de page, modifiables dans les marges.
 marginsView = new MarginsView(paper, {
   setup: () => pageSetup,
   isPageless,
@@ -1295,19 +1282,20 @@ marginsView = new MarginsView(paper, {
 /** Insertion > En-tête / Pied de page. */
 function editMargin(part: "header" | "footer") {
   if (!isPageless() && marginsView?.focus(part, desk.getBoundingClientRect().top + desk.clientHeight / 2)) return;
-  // Sans pagination (ou sur une page de titre seule) : par la mise en page.
+  // Zone absente (sans pagination, page de titre seule) : ouvre la mise en
+  // page.
   openPageDialog();
   requestAnimationFrame(() => field(part).focus());
 }
 
-/** Applique le format de page : taille de la feuille et marges. */
+/** Applique le format de page : dimensions et marges. */
 function applyPageSetup() {
   const { width, height } = pageSizePx(pageSetup);
   const m = pageSetup.margins;
   paper.style.setProperty("--page-w", `${width}px`);
   paper.style.setProperty("--page-h", `${height}px`);
   paper.style.setProperty("--page-gap", `${SCREEN_GAP_PX}px`);
-  // Taille du papier à l'impression (et donc du PDF).
+  // Taille du papier à l'impression.
   printStyle.textContent = `@page { size: ${width}px ${height}px; margin: 0; }`;
   paper.style.setProperty("--m-top", `${mmToPx(m.top)}px`);
   paper.style.setProperty("--m-bottom", `${mmToPx(m.bottom)}px`);
@@ -1319,7 +1307,7 @@ function applyPageSetup() {
 }
 
 let lastPages = -1;
-/** Dessine une feuille blanche (avec son numéro) par page. */
+/** Dessine une feuille numérotée par page. */
 function drawSheets(pages: number) {
   const key = isPageless() ? 0 : pages;
   if (key === lastPages) return;
@@ -1350,7 +1338,7 @@ function setPageless(pageless: boolean) {
   setPageSetup({ ...pageSetup, pageless });
 }
 
-/** Le temps que la mise en page (et le découpage en pages) se refasse. */
+/** Attend la fin de la mise en page et de la pagination. */
 const waitForLayout = () =>
   new Promise<void>((resolve) => {
     let n = 0;
@@ -1358,7 +1346,7 @@ const waitForLayout = () =>
     requestAnimationFrame(tick);
   });
 
-/** Passe en mode page le temps d'un export ou d'une impression. */
+/** Active le mode page pendant un export ou une impression. */
 async function withPages<T>(run: () => Promise<T>): Promise<T> {
   if (!pageSetup.pageless) return run();
   forcePaged = true;
@@ -1379,14 +1367,17 @@ function leavePages() {
   refreshPagination(editor.view);
 }
 
-/** En comparaison, les deux pages doivent tenir côte à côte : zoom réduit si besoin. */
+/**
+ * En comparaison, le zoom est réduit si nécessaire pour afficher les deux
+ * pages.
+ */
 function shownZoom() {
   if (compare?.isOpen) {
     const available = (desk.clientWidth - 32) / pageSizePx(pageSetup).width;
     return Math.max(0.3, Math.min(zoom, Math.floor(available * 20) / 20));
   }
-  // Avec des commentaires, la page garde sa taille, comme dans Google Docs :
-  // si la fenêtre est trop étroite, on fait défiler de côté.
+  // Avec des commentaires, le zoom est conservé : le bureau défile
+  // horizontalement si la fenêtre est trop étroite.
   return zoom;
 }
 
@@ -1405,7 +1396,10 @@ function setZoom(value: number) {
 
 const ZOOM_STEPS = [0.5, 0.75, 0.9, 1, 1.25, 1.5, 2];
 
-/** ⌘+ et ⌘- : cran suivant ou précédent ; ⌘0 : 100 %. On reste au même passage. */
+/**
+ * ⌘+ et ⌘- : cran suivant ou précédent ; ⌘0 : 100 %. La position dans le texte
+ * est conservée.
+ */
 function stepZoom(direction: 1 | -1 | 0) {
   const next =
     direction === 0
@@ -1427,15 +1421,15 @@ $<HTMLSelectElement>("#zoom").addEventListener("change", (e) => {
 
 // --- Images ----------------------------------------------------------------
 
-// Un fichier lâché à côté de la page ne doit pas remplacer l'application
-// (le navigateur l'ouvrirait) : seule la page accepte les images.
+// Hors de la page, un fichier déposé est ignoré : le moteur web l'ouvrirait à
+// la place de l'application.
 for (const type of ["dragover", "drop"] as const) {
   window.addEventListener(type, (event) => {
     if (!(event.target as HTMLElement).closest?.(".tiptap")) event.preventDefault();
   });
 }
 
-/** Les images sont gardées dans le document (adresse `data:` en base64). */
+/** Images stockées dans le document (`data:` en base64). */
 function insertImageFile(file: File, pos?: number) {
   const reader = new FileReader();
   reader.onload = () => {
@@ -1447,7 +1441,7 @@ function insertImageFile(file: File, pos?: number) {
   reader.readAsDataURL(file);
 }
 
-// --- Nombre de mots et de signes, calculés par le cœur Rust -----------------------
+// --- Nombre de mots et de signes ------------------------------------------------
 
 interface TextStats {
   words: number;
@@ -1461,9 +1455,8 @@ let tabStats: TextStats = { words: 0, characters: 0, charactersNoSpaces: 0 };
 let selectionStats: TextStats | null = null;
 let countTimer: number | undefined;
 /**
- * Le texte déjà compté dans `tabStats`. Quand seul le curseur ou la
- * sélection a bougé, le texte est le même : inutile de renvoyer tout
- * l'onglet au cœur Rust pour le recompter (c'était lent sur un long texte).
+ * Document correspondant à `tabStats` : évite un nouveau comptage quand seule
+ * la sélection change.
  */
 let countedDoc: typeof editor.state.doc | null = null;
 
@@ -1476,7 +1469,7 @@ function selectionDoc(): JSONContent | null {
   return editor.state.doc.cut(from, to).toJSON();
 }
 
-/** Tous les onglets à la suite (pour compter tout le document). */
+/** Contenu de tous les onglets, pour compter le document entier. */
 function allTabsDoc(): JSONContent {
   return {
     type: "doc",
@@ -1492,7 +1485,7 @@ function scheduleCounts() {
 async function updateCounts() {
   if (busy) return;
   const sel = selectionDoc();
-  // Pour l'historique d'écriture : quel onglet de quel fichier on compte.
+  // Document compté, pour l'historique d'écriture.
   const counted = currentDoc;
   const key = `${docKey(counted) ?? ""}#${tabs.activeId}`;
   const tabId = tabs.activeId;
@@ -1503,7 +1496,7 @@ async function updateCounts() {
     sameText ? tabStats : stats(doc.toJSON()),
     sel ? stats(sel) : null,
   ]);
-  // Un autre document est arrivé pendant le calcul : il fera le sien.
+  // Un autre document a été affiché pendant le calcul : résultat ignoré.
   if (counted !== currentDoc) return;
   countedDoc = doc;
   goalWords.set(tabId, tabStats.words);
@@ -1522,7 +1515,7 @@ const plural = (n: number, word: "mot" | "signe" | "page") =>
 function renderWordBox() {
   const tabGoal = tabs.find(tabs.activeId)?.node.goal ?? 0;
   const dayGoal = guide ? 0 : writingLog.dailyGoal;
-  // Un objectif fait apparaître la boîte, même si le compteur est masqué.
+  // Un objectif affiche le compteur même s'il est masqué.
   wordBox.hidden = !showWordBox && !tabGoal && !dayGoal;
   if (wordBox.hidden) return;
   const s = selectionStats ?? tabStats;
@@ -1542,7 +1535,7 @@ function renderWordBox() {
   wordBox.innerHTML = lines.filter((l) => l !== "<span></span>").join("");
 }
 
-/** Une ligne « Onglet 1 200 / 2 000 » avec sa barre de progression. */
+/** Ligne « Onglet 1 200 / 2 000 » avec sa barre de progression. */
 function goalLine(label: string, words: number, goal: number) {
   const p = percent(words, goal);
   return `<span class="goal-line${p >= 100 ? " done" : ""}"><span class="goal-label">${label}</span>
@@ -1594,9 +1587,8 @@ wordBox.addEventListener("click", openCountDialog);
 
 // --- Objectifs d'écriture ---------------------------------------------------------
 //
-// Objectif de mots de chaque onglet (enregistré dans le document), objectif
-// du jour et carnet des sessions d'écriture (gardés sur l'ordinateur, voir
-// goals.ts).
+// Objectif de chaque onglet (enregistré dans le document), objectif quotidien
+// et sessions d'écriture (conservés localement, voir goals.ts).
 
 const writingLog = new WritingLog();
 const statsView = new StatsView({
@@ -1604,9 +1596,9 @@ const statsView = new StatsView({
   time: () => writingLog.timeByDay(),
   goal: () => writingLog.dailyGoal,
 });
-/** Nombre de mots des onglets qui ont un objectif (pour le panneau de gauche). */
+/** Nombre de mots des onglets ayant un objectif (panneau de gauche). */
 const goalWords = new Map<string, number>();
-/** Jour où l'on a déjà fêté l'objectif du jour (pour ne le dire qu'une fois). */
+/** Jour où l'objectif quotidien a déjà été annoncé. */
 let dayGoalCelebrated = "";
 
 function noteWriting(key: string, words: number) {
@@ -1621,7 +1613,7 @@ function noteWriting(key: string, words: number) {
   if (goalsDialog.open) renderGoalsDialog();
 }
 
-/** Petite barre sous le nom d'un onglet qui a un objectif. */
+/** Barre de progression sous un onglet ayant un objectif. */
 function tabGoalBar(node: TabNode): HTMLElement {
   const bar = document.createElement("span");
   bar.className = "tab-goal";
@@ -1646,7 +1638,7 @@ function tabGoalBar(node: TabNode): HTMLElement {
 const goalsDialog = $<HTMLDialogElement>("#goals-dialog");
 const tabGoalInput = $<HTMLInputElement>("#goal-tab");
 const dayGoalInput = $<HTMLInputElement>("#goal-day");
-/** Onglet dont on règle l'objectif dans la fenêtre. */
+/** Onglet dont l'objectif est en cours de réglage. */
 let goalTab: TabNode | null = null;
 
 function openGoalsDialog(node?: TabNode) {
@@ -1679,7 +1671,7 @@ function renderGoalsDialog() {
   $("#goal-tab-progress").innerHTML = progress(tabWords, tabGoal);
   $("#goal-day-progress").innerHTML = progress(writingLog.today(), dayGoal);
 
-  // Les 14 derniers jours, en petites colonnes.
+  // Histogramme des 14 derniers jours.
   const days = writingLog.lastDays(14);
   const max = Math.max(dayGoal, ...days.map((d) => d.words), 1);
   $("#goal-days").innerHTML = days
@@ -1730,7 +1722,7 @@ goalsDialog.addEventListener("close", () => {
 
 // --- Dossier wiki ------------------------------------------------------------------
 //
-// Un dossier de pages Markdown, listées dans le panneau de gauche (wiki.ts).
+// Pages Markdown d'un dossier, listées dans le panneau de gauche (wiki.ts).
 
 async function openWikiFolder() {
   const folder = await open({ directory: true, multiple: false, defaultPath: wiki?.folder ?? (saveFolder() || undefined) });
@@ -1739,9 +1731,8 @@ async function openWikiFolder() {
 
 // --- Fichiers ---------------------------------------------------------------
 
-// Ce qui part vers le cœur Rust à l'enregistrement et en revient à
-// l'ouverture. La même forme existe en Rust (`NativeFile` dans
-// crates/tm-io-native) : Tauri passe de l'une à l'autre en JSON.
+// Document échangé avec Rust à l'enregistrement et à l'ouverture. Structure
+// identique à `NativeFile` (crates/tm-io-native).
 interface NativeFile {
   tabs: TabData[];
   page: PageSetup;
@@ -1752,34 +1743,30 @@ interface Session {
   recent: string[];
   lastFile: string | null;
   defaultStyles: StyleSheet | null;
-  /** Le dernier fichier, s'il est introuvable au lancement. */
+  /** Dernier fichier, s'il est introuvable au lancement. */
   missingFile?: string | null;
-  /** Documents ouverts la dernière fois, par fenêtre. */
+  /** Documents de la session précédente, par fenêtre. */
   windows?: Record<string, { docs: { path?: string; draft?: string }[]; active: number }>;
 }
 
-/** Modifications pas encore écrites sur le disque. */
+/** Modifications non enregistrées. */
 let dirty = false;
 /**
- * Compteur de modifications : un enregistrement ne vaut que pour celles
- * faites avant qu'il commence. Ce qu'on tape pendant qu'il écrit reste
- * « non enregistré » et part au suivant.
+ * Compteur de modifications : distingue celles faites pendant un
+ * enregistrement, qui restent à enregistrer.
  */
 let edits = 0;
-/**
- * Le guide intégré est à l'écran (Aide > Guide de Text Machine), dans son
- * propre onglet : rien n'y est enregistré.
- */
+/** Le guide intégré est affiché ; il n'est jamais enregistré. */
 let guide = false;
 const GUIDE_STATUS = t("Guide : les modifications ne sont pas enregistrées");
-/** Vrai pendant le chargement d'un document (ce n'est pas une modification). */
+/** Vrai pendant le chargement d'un document, qui n'est pas une modification. */
 let loading = false;
 let autosaveTimer: number | undefined;
 const AUTOSAVE_DELAY_MS = 1500;
 const fileName = (path: string) => path.split(/[\\/]/).pop()!;
 let recentFiles: string[] = [];
 
-/** Tout le document (onglets, format de page, styles), prêt à être enregistré. */
+/** Document complet (onglets, format de page, styles), prêt à être enregistré. */
 function fileData(): NativeFile {
   return { tabs: tabs.toData(), page: pageSetup, styles };
 }
@@ -1791,7 +1778,7 @@ function setPath(path: string | null) {
   $("#file-name").textContent = name;
   $("#file-name").title = path ? `${path}\n${t("Cliquer pour renommer")}` : t("Document pas encore enregistré");
   document.title = `${name} — Text Machine`;
-  // Le nom dans la barre de la fenêtre : utile quand il y en a plusieurs.
+  // Titre de la fenêtre, utile quand il y en a plusieurs.
   void appWindow.setTitle(document.title).catch(() => {});
   docsChanged();
   wiki?.render();
@@ -1813,20 +1800,20 @@ function markDirty() {
 }
 
 /**
- * Enregistrement automatique : dans le fichier s'il a un nom, sinon dans un
- * brouillon que l'application rouvre au prochain lancement.
+ * Enregistrement automatique : dans le fichier, ou dans un brouillon pour un
+ * document sans titre.
  */
 async function autosave() {
   if (!dirty) return;
   if (guide) {
-    // Le guide n'est jamais enregistré (ni dans un fichier, ni dans le brouillon).
+    // Le guide n'est jamais enregistré.
     dirty = false;
     setSaveStatus(GUIDE_STATUS);
     return;
   }
   if (conflict) return setSaveStatus(conflictStatus());
   if (busy) {
-    // Un export est en cours : l'éditeur montre un document temporaire.
+    // Export en cours : l'éditeur affiche un document temporaire.
     window.clearTimeout(autosaveTimer);
     autosaveTimer = window.setTimeout(autosave, AUTOSAVE_DELAY_MS);
     return;
@@ -1846,10 +1833,9 @@ async function autosave() {
 }
 
 /**
- * Après un enregistrement de `doc` commencé au compteur `at` : s'il y a eu
- * des modifications pendant qu'il écrivait, elles restent à enregistrer (et
- * un nouvel enregistrement est prévu). Renvoie vrai dans ce cas, ou si un
- * autre document est maintenant à l'écran : il n'y a rien à y afficher.
+ * Appelé après un enregistrement de `doc` commencé au compteur `at`. Renvoie
+ * vrai si des modifications restent à enregistrer (un nouvel enregistrement est
+ * alors planifié) ou si un autre document est affiché.
  */
 function stillDirty(at: number, doc: OpenDoc) {
   if (doc !== currentDoc) {
@@ -1867,20 +1853,17 @@ function stillDirty(at: number, doc: OpenDoc) {
 }
 
 /**
- * Écrit le document dans `path`. Le vrai travail (Word, Markdown…) est fait
- * par la commande Rust `save_document` (app/src-tauri/src/lib.rs) : `invoke`
- * lui envoie le document et attend qu'elle ait fini (`await`).
- *
- * Pendant cette attente, un autre document a pu venir à l'écran : on
- * travaille donc sur `doc`, celui du départ, pas sur « celui qu'on voit ».
+ * Enregistre le document dans `path` avec la commande `save_document`. Un autre
+ * document peut être affiché pendant l'attente : utiliser `doc`, pas
+ * `currentDoc`.
  */
 async function writeFile(path: string, force = false) {
   setSaveStatus(t("Enregistrement…"));
   const at = edits;
   const doc = currentDoc;
   try {
-    // Un autre nom que celui du document ouvert : « Enregistrer sous » a déjà
-    // demandé s'il fallait remplacer un fichier existant.
+    // Nouveau chemin : « Enregistrer sous » a déjà demandé confirmation avant
+    // de remplacer un fichier.
     await invoke("save_document", { path, file: fileData(), force: force || path !== doc.path });
   } catch (e) {
     if (String(e) !== FILE_CHANGED) throw e;
@@ -1891,13 +1874,12 @@ async function writeFile(path: string, force = false) {
   if (doc === currentDoc) conflict = false;
   else if (doc.parked) doc.parked.conflict = false;
   if (doc.guide) {
-    // « Enregistrer sous » depuis le guide : c'en est une copie, qui devient
-    // un document comme un autre.
+    // « Enregistrer sous » depuis le guide : la copie devient un document
+    // ordinaire.
     doc.guide = false;
     if (doc === currentDoc) setGuide(false);
   } else if (path !== doc.path) {
-    // Nouveau nom (premier enregistrement, « Enregistrer sous ») : les
-    // versions suivent le document.
+    // Nouveau chemin : les versions suivent le document.
     await invoke("copy_versions", { from: docKey(doc), to: path }).catch(() => {});
     if (!doc.path) forgetDraft(doc);
     window.setTimeout(refreshVersions, 0);
@@ -1906,31 +1888,30 @@ async function writeFile(path: string, force = false) {
   if (doc === currentDoc) setPath(path);
   if (!stillDirty(at, doc)) setSaveStatus(savedLabel(path));
   refreshRecent();
-  // Copie de sécurité dans le dossier des sauvegardes (une par jour).
+  // Sauvegarde de sécurité quotidienne.
   backups.afterSave(path);
-  // Le titre de la page a peut-être changé : la liste du wiki suit.
+  // Le titre de la page a pu changer : mise à jour de la liste du wiki.
   if (wiki?.contains(path)) wiki.scheduleRefresh();
 }
 
 // --- Fichier modifié par un autre programme ---
 //
-// Si Word, Nextcloud… a changé le fichier ouvert, Text Machine ne l'écrase
-// pas : il s'arrête d'enregistrer et demande quoi garder. L'autre texte va
-// dans l'historique des versions, donc rien n'est perdu quel que soit le choix.
-// (La comparaison est faite en Rust : src-tauri/src/empreinte.rs.)
+// L'enregistrement est suspendu et l'utilisateur choisit le texte à garder ;
+// l'autre est conservé dans l'historique des versions. Détection :
+// src-tauri/src/empreinte.rs.
 
 const FILE_CHANGED = "TM_FICHIER_MODIFIE_AILLEURS";
-/** Le fichier a changé ailleurs, et l'utilisateur n'a pas encore choisi. */
+/** Conflit en attente de réponse. */
 let conflict = false;
-/** L'application se ferme : plus de question possible. */
+/** Fermeture en cours : aucune question ne peut être posée. */
 let closing = false;
 let conflictQuestion: Promise<void> | null = null;
 const conflictDialog = $<HTMLDialogElement>("#conflict-dialog");
 const conflictStatus = () => t("Pas enregistré : le fichier a été modifié ailleurs ({0} pour choisir)", shortcutLabel("⌘S"));
 
 /**
- * Après une fenêtre : le curseur revient dans le texte. « blur » d'abord, car
- * en se fermant la fenêtre a rendu le focus au texte, mais pas le curseur.
+ * Rend le curseur au texte après une boîte de dialogue. « blur » est
+ * nécessaire : à sa fermeture, le texte récupère le focus mais pas le curseur.
  */
 function focusText() {
   setTimeout(() => {
@@ -1939,7 +1920,7 @@ function focusText() {
   });
 }
 
-/** Pose la question (une seule fois à la fois) et applique la réponse. */
+/** Affiche la question (une seule à la fois) et applique la réponse. */
 function askConflict(): Promise<void> {
   conflict = true;
   setSaveStatus(conflictStatus());
@@ -1960,20 +1941,20 @@ function askConflict(): Promise<void> {
       alert(tMessage(e));
     }
     if (conflict) setSaveStatus(conflictStatus());
-    // Comme les autres fenêtres : le curseur revient dans le texte.
+    // Rend le curseur au texte.
     focusText();
   })().finally(() => (conflictQuestion = null));
   return conflictQuestion;
 }
 
-/** Garde un texte dans l'historique des versions du document `path`. */
+/** Ajoute un texte à l'historique des versions de `path`. */
 async function keepAsVersion(path: string, name: string, data: TabData[]) {
   await invoke("save_version", { path, name, date: new Date().toISOString(), tabs: data });
 }
 
-/** Prendre le texte du fichier ; celui de l'écran devient une version. */
+/** Recharge le fichier ; le texte affiché devient une version. */
 async function reloadFromDisk(path: string) {
-  // La version d'abord : si elle ne peut pas être gardée, rien ne change.
+  // Version enregistrée en premier : en cas d'échec, rien ne change.
   await keepAsVersion(path, t("Avant rechargement ({0})", versionDate(new Date().toISOString())), tabs.toData());
   const file = await invoke<NativeFile>("open_document", { path });
   places.save();
@@ -1981,7 +1962,7 @@ async function reloadFromDisk(path: string) {
   setSaveStatus(t("Fichier rechargé. Votre texte d'avant est dans l'historique des versions."));
 }
 
-/** Garder le texte de l'écran ; celui du fichier devient une version. */
+/** Garde le texte affiché ; celui du fichier devient une version. */
 async function keepMine(path: string) {
   const other = await invoke<NativeFile>("open_document", { path, aside: true }).catch(() => null);
   if (other) await keepAsVersion(path, t("Modifié ailleurs ({0})", versionDate(new Date().toISOString())), other.tabs);
@@ -1990,15 +1971,15 @@ async function keepMine(path: string) {
 }
 
 /**
- * Avant de remplacer le document à l'écran : s'il reste des modifications
- * qu'un conflit empêche d'enregistrer, on demande. Faux : on reste.
+ * Règle un conflit en attente avant de changer de document. Faux : le document
+ * reste affiché.
  */
 async function settleConflict() {
   if (conflict && dirty) await askConflict();
   return !(conflict && dirty);
 }
 
-/** En revenant dans la fenêtre : le fichier a-t-il changé pendant ce temps ? */
+/** Au retour dans la fenêtre : vérifie si le fichier a changé. */
 async function checkFileChanged() {
   if (!currentPath || guide || busy || conflict || closing) return;
   const path = currentPath;
@@ -2008,22 +1989,21 @@ async function checkFileChanged() {
 window.addEventListener("focus", () => void checkFileChanged());
 
 /**
- * Dernier enregistrement avant de quitter. En cas de conflit pas encore
- * réglé, le texte part dans l'historique des versions, et on le dira au
- * prochain lancement.
+ * Dernier enregistrement avant de quitter. Un conflit non réglé est conservé
+ * dans l'historique des versions et signalé au prochain lancement.
  */
 async function saveBeforeExit() {
   closing = true;
   try {
     await flush();
-    // Tapé pendant l'enregistrement : encore une fois.
+    // Modifications faites pendant l'enregistrement : second passage.
     if (dirty) await flush();
     if (conflict && dirty && currentPath) {
       const name = t("Pas enregistré à la fermeture ({0})", versionDate(new Date().toISOString()));
       await keepAsVersion(currentPath, name, tabs.toData());
       prefs.set("conflictNotice", currentPath);
     }
-    // Un document d'un autre onglet qui n'avait pas pu être enregistré.
+    // Documents d'autres onglets dont l'enregistrement avait échoué.
     for (const doc of docs) {
       await saveParked(doc);
       if (!doc.parked?.dirty || !doc.path) continue;
@@ -2039,7 +2019,10 @@ async function saveBeforeExit() {
   }
 }
 
-/** Markdown et texte ne gardent pas toute la mise en forme : on le rappelle. */
+/**
+ * Message d'enregistrement ; rappelle que Markdown et le texte brut ne gardent
+ * pas toute la mise en forme.
+ */
 function savedLabel(path: string) {
   if (/\.(md|markdown)$/i.test(path)) return t("Enregistré en Markdown (sans couleurs, polices ni styles)");
   if (/\.txt$/i.test(path)) return t("Enregistré en texte brut (sans mise en forme)");
@@ -2047,10 +2030,9 @@ function savedLabel(path: string) {
 }
 
 /**
- * Les styles d'un fichier ouvert. Un fichier Markdown ou texte n'a pas de
- * styles : il prend les styles par défaut de l'utilisateur. Un fichier sans
- * police pour le texte normal, ou avec l'ancienne police par défaut
- * (Georgia), prend la police des styles par défaut (Lexend d'origine).
+ * Styles d'un fichier ouvert. Markdown et texte brut : styles par défaut de
+ * l'utilisateur. Sans police pour le texte normal, ou avec Georgia (ancienne
+ * valeur par défaut) : police des styles par défaut.
  */
 function stylesForFile(file: NativeFile, path: string | null): StyleSheet {
   const fallback = defaultStyles ?? DEFAULT_STYLES;
@@ -2069,8 +2051,8 @@ function stylesForFile(file: NativeFile, path: string | null): StyleSheet {
 }
 
 /**
- * Affiche un document reçu du cœur Rust (fichier ouvert, brouillon, guide) :
- * ses onglets, ses styles et son format de page remplacent ceux d'avant.
+ * Affiche un document reçu de Rust (fichier, brouillon, guide) : remplace les
+ * onglets, les styles et le format de page.
  */
 function loadFile(file: NativeFile, path: string | null) {
   compare?.close();
@@ -2087,7 +2069,7 @@ function loadFile(file: NativeFile, path: string | null) {
   loading = false;
   dirty = false;
   setPath(path);
-  // Copie du fichier tel qu'il était avant que Text Machine ne le réécrive.
+  // Copie du fichier d'origine, avant toute réécriture.
   if (path) backups.afterOpen(path);
   refreshVersions();
   setSaveStatus(path ? savedLabel(path) : "");
@@ -2099,15 +2081,14 @@ function loadFile(file: NativeFile, path: string | null) {
 
 // --- Documents ouverts ---
 //
-// Les onglets du haut (documents.ts). Un seul document est dans l'éditeur ;
-// quand on en change, celui qu'on quitte est enregistré, puis « rangé » avec
-// son historique d'annulation, et l'autre prend sa place. Entre la dernière
-// attente (`await`) et la fin de l'échange, rien d'autre ne peut s'intercaler :
-// un document ne peut pas s'enregistrer sous le nom d'un autre.
+// Un seul document est dans l'éditeur. Au changement, le document quitté est
+// enregistré puis conservé avec son historique d'annulation (documents.ts).
+// Aucun `await` entre la dernière attente et la fin de l'échange : un document
+// ne peut pas être enregistré sous le nom d'un autre.
 
-/** Le texte d'accueil du tout premier lancement, pas encore modifié. */
+/** Texte d'accueil du premier lancement, non modifié. */
 let welcome = true;
-/** Vrai une fois les documents de la dernière fois retrouvés. */
+/** Vrai une fois la session restaurée. */
 let docsReady = false;
 let savedDocs = "";
 let savingDocs: Promise<void> = Promise.resolve();
@@ -2138,16 +2119,19 @@ const docBar = new DocBar({
     ]),
 });
 
-/** Redessine les onglets du haut et retient les documents ouverts pour le prochain lancement. */
+/**
+ * Met à jour les onglets de documents et enregistre leur liste pour le prochain
+ * lancement.
+ */
 function docsChanged() {
   docBar.render();
   if (!docsReady) return;
-  // L'un après l'autre : le dernier état écrit est toujours le bon.
+  // Écritures en série, pour que la dernière l'emporte.
   savingDocs = savingDocs.then(async () => {
     const kept = docs.filter((d) => !d.guide);
     const open = {
       docs: kept.map((d) => (d.path ? { path: d.path } : { draft: d.id })),
-      // Le guide est affiché : au prochain lancement, le document d'avant.
+      // Guide affiché : la session retient le document précédent.
       active: Math.max(0, kept.indexOf(guide ? recentDocs(kept)[0] : currentDoc)),
     };
     const json = JSON.stringify(open);
@@ -2156,29 +2140,30 @@ function docsChanged() {
   });
 }
 
-/** Des documents, le dernier regardé d'abord. */
+/** Documents, du plus récemment consulté au plus ancien. */
 const recentDocs = (list: OpenDoc[]) => [...list].sort((a, b) => b.visit - a.visit);
 
-/** Un export est en cours (l'éditeur montre un document temporaire) : on attend sa fin. */
+/** Attend la fin d'un export en cours. */
 async function whenIdle() {
   while (busy) await new Promise((resolve) => window.setTimeout(resolve, 100));
 }
 
-/** Enregistre le document affiché avant d'en montrer un autre. Faux : on y reste. */
+/** Enregistre le document affiché avant d'en changer. Faux : il reste affiché. */
 async function leaveCurrent(): Promise<boolean> {
   await whenIdle();
   if (guide) return true;
   await flush();
-  // Tapé pendant l'enregistrement : encore une fois.
+  // Modifications faites pendant l'enregistrement : second passage.
   if (dirty && !conflict) await flush();
   if (!(await settleConflict())) return false;
   await whenIdle();
   return true;
 }
 
-/** Range le document affiché, pour le retrouver tel quel. */
+/** Met de côté le document affiché, avec son état. */
 function park() {
-  // La comparaison d'abord : elle colorie le texte.
+  // Ferme la comparaison en premier : ses surlignages sont dans l'état de
+  // l'éditeur.
   compare?.close();
   places.save();
   window.clearTimeout(autosaveTimer);
@@ -2194,7 +2179,7 @@ function park() {
   void saveParked(currentDoc);
 }
 
-/** Remet un document rangé à l'écran. */
+/** Réaffiche un document mis de côté. */
 function unpark(doc: OpenDoc) {
   const parked = doc.parked!;
   doc.parked = null;
@@ -2225,7 +2210,7 @@ function unpark(doc: OpenDoc) {
   links?.documentChanged();
 }
 
-/** Nouvel essai pour un document rangé dont l'enregistrement avait échoué. */
+/** Nouvel essai pour un document mis de côté dont l'enregistrement a échoué. */
 async function saveParked(doc: OpenDoc) {
   const parked = doc.parked;
   if (!parked?.dirty || parked.conflict) return;
@@ -2240,16 +2225,16 @@ async function saveParked(doc: OpenDoc) {
   docBar.render();
 }
 
-/** Le brouillon d'un document sans titre ne sert plus (il est fermé, ou il a un nom). */
+/** Supprime le brouillon d'un document fermé ou enregistré dans un fichier. */
 function forgetDraft(doc: OpenDoc) {
   void invoke("delete_draft", { id: doc.id }).catch(() => {});
   void invoke("clear_versions", { path: docKey({ ...doc, path: null }) }).catch(() => {});
 }
 
 /**
- * Prépare un onglet pour un document qui arrive (`loadFile` le remplit juste
- * après) : à la place d'une page vide, sinon à droite de l'onglet affiché.
- * `replace` : toujours à la place du document affiché.
+ * Prépare l'onglet d'un document avant `loadFile` : à la place d'une page vide,
+ * sinon à droite de l'onglet affiché. `replace` : toujours à la place du
+ * document affiché.
  */
 function placeNew(replace = false) {
   const old = currentDoc;
@@ -2270,7 +2255,7 @@ function placeNew(replace = false) {
   edits = 0;
 }
 
-/** Le document déjà ouvert pour ce fichier, même si son chemin est écrit autrement. */
+/** Document déjà ouvert pour ce fichier, même si son chemin est écrit autrement. */
 async function findOpen(path: string): Promise<OpenDoc | undefined> {
   const exact = docs.find((d) => d.path === path);
   if (exact) return exact;
@@ -2279,18 +2264,18 @@ async function findOpen(path: string): Promise<OpenDoc | undefined> {
   return typeof rank === "number" ? named[rank] : undefined;
 }
 
-/** Affiche un document ouvert. Faux : on reste où l'on était. */
+/** Affiche un document ouvert. Faux : le document courant reste affiché. */
 async function showDoc(doc: OpenDoc): Promise<boolean> {
   if (doc === currentDoc) return true;
   let file: NativeFile | null = null;
   if (!doc.parked) {
-    // Rouvert au lancement, mais pas encore lu.
+    // Restauré au lancement, mais pas encore lu.
     try {
       if (doc.path) file = await invoke<NativeFile>("open_document", { path: doc.path });
       else file = await invoke<NativeFile | null>("load_draft", { id: doc.id });
       if (!file) throw t("Ce brouillon ne peut pas être lu.");
     } catch (e) {
-      // Un autre clic l'a peut-être déjà retiré.
+      // Un autre clic a pu le retirer entre-temps.
       if (docs.includes(doc) && doc !== currentDoc) {
         docs.splice(docs.indexOf(doc), 1);
         docsChanged();
@@ -2300,7 +2285,7 @@ async function showDoc(doc: OpenDoc): Promise<boolean> {
     }
   }
   if (!(await leaveCurrent())) return false;
-  // Pendant ces attentes, il a pu être affiché ou fermé.
+  // Il a pu être affiché ou fermé pendant l'attente.
   if (doc === currentDoc) return true;
   if (!docs.includes(doc)) return false;
   park();
@@ -2312,7 +2297,7 @@ async function showDoc(doc: OpenDoc): Promise<boolean> {
     loadFile(file!, doc.path);
     if (!doc.path) places.restore(docKey(doc) ?? "");
   }
-  // Modifié par un autre programme pendant qu'on était ailleurs ?
+  // Vérifie s'il a été modifié par un autre programme entre-temps.
   if (conflict) void askConflict();
   else void checkFileChanged();
   return true;
@@ -2325,8 +2310,8 @@ function stepDoc(direction: 1 | -1) {
 }
 
 /**
- * Ferme un document : il est d'abord enregistré. S'il n'a pas de nom, on
- * demande. Faux : l'utilisateur a changé d'avis, il reste ouvert.
+ * Ferme un document après l'avoir enregistré, avec confirmation s'il n'a pas de
+ * nom. Faux : fermeture annulée.
  */
 async function closeDoc(doc: OpenDoc): Promise<boolean> {
   if (!docs.includes(doc)) return true;
@@ -2337,7 +2322,7 @@ async function closeDoc(doc: OpenDoc): Promise<boolean> {
       docsChanged();
       return true;
     }
-    // Il y a une question à poser : on le montre d'abord.
+    // Une question est nécessaire : le document est d'abord affiché.
     if (!(await showDoc(doc))) return false;
   }
   if (!guide) {
@@ -2364,7 +2349,7 @@ async function closeDoc(doc: OpenDoc): Promise<boolean> {
     }
     if (doc !== currentDoc) return false;
   }
-  // Le document regardé juste avant prend la place, sinon un voisin.
+  // Affiche le document consulté juste avant, sinon un voisin.
   const index = docs.indexOf(doc);
   const near = (d: OpenDoc) => Math.abs(docs.indexOf(d) - index);
   const others = docs.filter((d) => d !== doc).sort((a, b) => b.visit - a.visit || near(a) - near(b));
@@ -2387,30 +2372,29 @@ async function closeDoc(doc: OpenDoc): Promise<boolean> {
 
 // --- Deux documents côte à côte ---
 //
-// Chaque côté est une vraie fenêtre, avec ses propres onglets : on peut
-// écrire des deux côtés, ou en mettre une sur un second écran.
+// Chaque côté est une fenêtre indépendante, avec ses propres onglets.
 
-/** Les autres fenêtres ouvertes (tenu à jour en revenant dans celle-ci). */
+/** Nombre d'autres fenêtres, mis à jour quand celle-ci reprend le focus. */
 let otherWindows = 0;
 async function countWindows() {
   otherWindows = (await invoke<number>("autres_fenetres").catch(() => 0)) ?? 0;
 }
 window.addEventListener("focus", () => void countWindows());
 
-/** Ce qu'il faut à l'autre fenêtre pour ouvrir ce document. */
+/** Référence transmise à l'autre fenêtre pour ouvrir ce document. */
 const docRef = (doc: OpenDoc) => (doc.path ? { path: doc.path } : { draft: doc.id });
 
-/** Déplace un document dans l'autre fenêtre, à côté de celle-ci (créée s'il n'y en a pas). */
+/** Déplace un document dans l'autre fenêtre, créée si nécessaire. */
 async function sendBeside(doc: OpenDoc) {
   await countWindows();
   if (doc.guide || !docs.includes(doc) || (docs.length < 2 && !otherWindows)) return;
-  // Pas enregistré, ou une question à régler : on le montre, il reste ici.
+  // Non enregistré ou en conflit : le document est affiché et reste ici.
   if (doc.parked?.dirty || doc.parked?.conflict) return void (await showDoc(doc));
   if (doc === currentDoc) {
     if (!(await leaveCurrent()) || dirty || doc !== currentDoc) return;
     if (!doc.path) await invoke("save_draft", { id: doc.id, file: fileData() });
     if (docs.length === 1) {
-      // Le dernier document de cette fenêtre : elle se ferme.
+      // Dernier document de cette fenêtre : elle se ferme.
       await savingDocs;
       return void (await invoke("close_now", { docs: [docRef(doc)], vides: [] }));
     }
@@ -2421,7 +2405,8 @@ async function sendBeside(doc: OpenDoc) {
   if (index < 0) return;
   docs.splice(index, 1);
   docsChanged();
-  // L'autre fenêtre ne l'ouvre que s'il n'est plus noté dans celle-ci.
+  // L'autre fenêtre n'ouvre le document qu'une fois retiré de la session de
+  // celle-ci.
   await savingDocs;
   await openBeside(docRef(doc)).catch((e) => {
     docs.splice(index, 0, doc);
@@ -2435,7 +2420,7 @@ async function openBeside(doc: { path?: string; draft?: string }) {
   await countWindows();
 }
 
-/** Le bouton à droite des onglets : quel document mettre à côté de celui-ci ? */
+/** Menu du bouton à droite des onglets : document à afficher à côté. */
 async function besideMenu(anchor: HTMLElement) {
   await countWindows();
   const labels = docLabels(docs);
@@ -2475,11 +2460,14 @@ async function besideMenu(anchor: HTMLElement) {
 }
 $("#doc-beside").addEventListener("click", (e) => void besideMenu(e.currentTarget as HTMLElement));
 
-/** Ce fichier est-il ouvert dans une autre fenêtre ? `show` : elle passe devant et le montre. */
+/**
+ * Indique si le fichier est ouvert dans une autre fenêtre. `show` : la met au
+ * premier plan.
+ */
 const openElsewhere = async (path: string, show: boolean) =>
   (await invoke<boolean>("ouvert_ailleurs", { path, montrer: show }).catch(() => false)) === true;
 
-/** Un document arrive d'une autre fenêtre (l'un après l'autre). */
+/** Documents reçus d'une autre fenêtre, traités en série. */
 let adopting: Promise<unknown> = Promise.resolve();
 function adoptDoc({ path, draft }: { path?: string; draft?: string }) {
   adopting = adopting.then(async () => {
@@ -2502,10 +2490,9 @@ async function closeOthers(doc: OpenDoc) {
 }
 
 /**
- * Ouvre un fichier dans un nouvel onglet, ou montre le sien s'il est déjà
- * ouvert : jamais deux copies du même fichier, l'une écraserait l'autre.
- * `follow` : on suit un lien. D'une page du wiki à une autre, la nouvelle
- * prend la place de l'ancienne, comme en naviguant sur un site.
+ * Ouvre un fichier dans un nouvel onglet, ou affiche le sien s'il est déjà
+ * ouvert (deux copies s'écraseraient). `follow` : ouverture par un lien ; entre
+ * deux pages du wiki, la nouvelle remplace l'ancienne.
  */
 async function openPath(path: string, follow = false): Promise<boolean> {
   const known = await findOpen(path);
@@ -2519,13 +2506,13 @@ async function openPath(path: string, follow = false): Promise<boolean> {
     return false;
   }
   if (!(await leaveCurrent())) return false;
-  // Ouvert entre-temps (double-clic trop rapide).
+  // Ouvert entre-temps (double-clic).
   const twin = docs.find((d) => d.path === path);
   if (twin) return showDoc(twin);
   placeNew(follow && !dirty && !!wiki?.contains(currentPath) && wiki.contains(path));
   loadFile(file, path);
   refreshRecent();
-  // Accents abîmés ou ancien encodage : on prévient tout de suite.
+  // Signale un problème d'encodage à l'ouverture.
   if (/\.(md|markdown|txt)$/i.test(path)) {
     const issue = await invoke<string | null>("text_encoding_issue", { path }).catch(() => null);
     if (issue) alert(issue);
@@ -2563,13 +2550,12 @@ async function saveFileAs() {
 }
 
 /**
- * Fichier > Renommer… (ou un clic sur le nom en haut) : le fichier change de
- * nom sur place, sans copie. Ses versions, ses sauvegardes et l'endroit où
- * l'on en était le suivent (src-tauri/src/renommer.rs).
+ * Fichier > Renommer… (ou clic sur le nom) : renomme le fichier avec ses
+ * versions, ses sauvegardes et sa position (src-tauri/src/renommer.rs).
  */
 async function renameDocument() {
   if (guide || busy) return;
-  // Pas encore de fichier : lui donner un nom, c'est l'enregistrer.
+  // Sans fichier : équivaut à « Enregistrer sous ».
   if (!currentPath) return saveFileAs();
   const path = currentPath;
   const [, stem, extension] = /^(.+?)(\.[^.]*)?$/.exec(fileName(path))!;
@@ -2582,7 +2568,7 @@ async function renameDocument() {
   if (!name || name === stem || currentPath !== path || busy) return;
   await flush();
   if (!(await settleConflict()) || currentPath !== path) return;
-  // Pendant le changement de nom, rien ne s'enregistre sous l'ancien.
+  // Bloque l'enregistrement sous l'ancien nom pendant le renommage.
   busy = true;
   try {
     const renamed = await invoke<string>("renommer_document", { path, name, folder: backups.folder() });
@@ -2606,7 +2592,7 @@ async function renameDocument() {
 const revealLabel = () =>
   isMac ? t("Montrer dans le Finder") : isLinux ? t("Montrer dans le gestionnaire de fichiers") : t("Montrer dans l'Explorateur");
 
-/** Ouvre le dossier du document, le fichier sélectionné. */
+/** Ouvre le dossier du document et sélectionne le fichier. */
 function revealDocument() {
   if (currentPath) void invoke("montrer_fichier", { path: currentPath }).catch((e) => alert(tMessage(e)));
 }
@@ -2618,7 +2604,7 @@ $("#file-name").addEventListener("keydown", (e) => {
   void renameDocument();
 });
 
-/** Nom proposé : le premier titre (ou la première ligne) du premier onglet. */
+/** Nom proposé : premier titre ou première ligne du premier onglet. */
 function suggestedName() {
   let text = "";
   try {
@@ -2629,14 +2615,14 @@ function suggestedName() {
   return text.replace(/[\\/:*?"<>|]/g, "").slice(0, 60) || t("Sans titre");
 }
 
-/** Termine un enregistrement automatique en attente avant de changer de document. */
+/** Termine l'enregistrement automatique en attente. */
 async function flush() {
   window.clearTimeout(autosaveTimer);
   places.save();
   await autosave();
 }
 
-/** Le document contient-il du texte, une image… (dans un onglet quelconque) ? */
+/** Indique si un onglet du document a un contenu. */
 function hasText() {
   return tabsHaveText(tabs.toData());
 }
@@ -2650,13 +2636,13 @@ function tabsHaveText(list: TabData[]): boolean {
         return !found;
       });
     } catch {
-      return true; // dans le doute, on ne jette rien
+      return true; // en cas de doute, considéré comme non vide
     }
     return found || tabsHaveText(tab.children ?? []);
   });
 }
 
-/** Une page vide, avec les styles par défaut. */
+/** Page vide, avec les styles par défaut. */
 const emptyFile = (): NativeFile => ({
   tabs: [{ title: t("Onglet 1"), document: { type: "doc", content: [{ type: "paragraph" }] } }],
   page: structuredClone(DEFAULT_PAGE_SETUP),
@@ -2676,7 +2662,7 @@ async function showUntitled(file: NativeFile): Promise<boolean> {
   return true;
 }
 
-/** Fichier > Nouveau à partir d'un modèle… : une copie, le modèle ne change pas. */
+/** Fichier > Nouveau à partir d'un modèle… : ouvre une copie du modèle. */
 const templates = new Templates({
   create: async (list, cursor) => {
     if (await showUntitled({ ...emptyFile(), tabs: list })) editor.commands.focus(cursor);
@@ -2691,7 +2677,7 @@ const templates = new Templates({
   },
 });
 
-/** Fichier > Enregistrer comme modèle… : une copie dans le dossier des modèles. */
+/** Fichier > Enregistrer comme modèle… : copie dans le dossier des modèles. */
 async function saveAsTemplate() {
   if (guide) return;
   const suggestion = currentPath ? fileName(currentPath).replace(/\.[^.]*$/, "") : suggestedName();
@@ -2717,26 +2703,22 @@ async function saveAsTemplate() {
 }
 
 /**
- * Fichier > Fermer (⌘W) : enregistre le document et referme son onglet. Le
- * dernier laisse la place à une page vide.
+ * Fichier > Fermer (⌘W) : enregistre le document et ferme son onglet. Le
+ * dernier est remplacé par une page vide.
  */
 async function closeDocument() {
-  if (docs.length === 1 && !guide && !currentPath && !hasText()) return; // déjà rien d'ouvert
+  if (docs.length === 1 && !guide && !currentPath && !hasText()) return; // aucun document à fermer
   if (await closeDoc(currentDoc)) focusText();
 }
 
-/**
- * Fichier > Quitter (⌘Q) : comme fermer la fenêtre, Text Machine enregistre
- * d'abord ce qui ne l'était pas (voir l'écoute de « before-close »).
- */
+/** Fichier > Quitter (⌘Q) : quitte après enregistrement (voir « before-close »). */
 function quitApp() {
   void invoke("quitter").catch(() => {});
 }
 
 /**
- * Ouvre une sauvegarde de sécurité comme un nouveau document sans nom : le
- * document d'origine n'est pas touché, on garde la copie avec « Enregistrer
- * sous… » (ou on recopie le passage voulu).
+ * Ouvre une sauvegarde de sécurité comme un document sans nom ; le document
+ * d'origine n'est pas modifié.
  */
 async function openBackupCopy(path: string, label: string) {
   try {
@@ -2760,10 +2742,10 @@ const uninstall = new Uninstall({
 
 /** Impression du système ; sur Mac, « PDF > Enregistrer au format PDF ». */
 async function printDocument() {
-  // Pendant la frappe, les pages du bas attendent une pause : on les refait.
+  // Calcul immédiat des pages en attente.
   flushPagination(editor.view);
-  // Les notes de travail ne sont pas imprimées (sauf si on l'a demandé) :
-  // cachées, et les pages refaites sans elles, le temps de l'impression.
+  // Notes de travail masquées pendant l'impression, sauf demande explicite ;
+  // les pages sont recalculées sans elles.
   if (!includeNotes && !document.body.classList.contains("notes-out")) {
     document.body.classList.add("notes-out");
     refreshPagination(editor.view);
@@ -2778,7 +2760,7 @@ async function printDocument() {
     );
   }
   if (pageSetup.pageless) {
-    // Le temps de l'impression, le document est découpé en pages.
+    // Active la pagination pendant l'impression.
     forcePaged = true;
     applyPageSetup();
     refreshPagination(editor.view);
@@ -2799,7 +2781,10 @@ const EXPORTS: Record<"docx" | "odt" | "md" | "txt", { name: string; extensions:
   txt: { name: t("Texte brut"), extensions: ["txt"] },
 };
 
-/** Word, LibreOffice, Markdown et texte : tous les onglets, chacun avec son titre. */
+/**
+ * Export Word, LibreOffice, Markdown ou texte : tous les onglets, avec leur
+ * titre.
+ */
 async function exportAs(kind: keyof typeof EXPORTS) {
   const filter = EXPORTS[kind];
   const chosen = await save({ filters: [filter], defaultPath: inSaveFolder(`${suggestedName()}.${filter.extensions[0]}`) });
@@ -2813,7 +2798,7 @@ async function exportAs(kind: keyof typeof EXPORTS) {
   }
 }
 
-/** Livre numérique : on demande le titre et l'auteur, puis où l'enregistrer. */
+/** Export EPUB : demande le titre et l'auteur, puis l'emplacement. */
 async function exportEpub() {
   const dialog = $<HTMLDialogElement>("#epub-dialog");
   const title = $<HTMLInputElement>("#epub-title");
@@ -2857,7 +2842,7 @@ function printableAllTabs(): JSONContent {
   return { type: "doc", content };
 }
 
-/** Choix du fichier PDF ; null si l'utilisateur annule. */
+/** Choix du fichier PDF ; null en cas d'annulation. */
 async function choosePdfPath(several: boolean): Promise<string | null> {
   const path = await save({
     filters: [{ name: "PDF", extensions: ["pdf"] }],
@@ -2867,10 +2852,8 @@ async function choosePdfPath(several: boolean): Promise<string | null> {
 }
 
 /**
- * Export PDF (choix par défaut, sur Mac, Windows et Linux) : le cœur Rust
- * met le document en pages avec Typst, sans passer par l'écran. En cas
- * d'échec, on refait le PDF à partir de l'écran (Mac, Windows) ou on ouvre
- * la fenêtre d'impression (Linux).
+ * Export PDF avec Typst (par défaut). En cas d'échec : export depuis l'écran
+ * (Mac, Windows) ou fenêtre d'impression (Linux).
  */
 async function exportPdf(allTabs: boolean) {
   const several = allTabs && tabs.count() > 1;
@@ -2898,10 +2881,10 @@ async function exportPdf(allTabs: boolean) {
   }
 }
 
-/** L'ancien export « tel qu'à l'écran » n'existe que sur Mac et Windows. */
+/** L'export « tel qu'à l'écran » n'existe que sur Mac et Windows. */
 const canExportScreenPdf = !isLinux;
 
-/** Export PDF « tel qu'à l'écran » (Mac et Windows) : choix du fichier, puis écriture. */
+/** Export PDF « tel qu'à l'écran » (Mac et Windows). */
 async function exportScreenPdf(allTabs: boolean) {
   const several = allTabs && tabs.count() > 1;
   const path = await choosePdfPath(several);
@@ -2909,13 +2892,13 @@ async function exportScreenPdf(allTabs: boolean) {
 }
 
 /**
- * Les feuilles affichées sont écrites telles quelles dans le PDF par le
- * moteur web. Si ce n'est pas possible, on passe par l'impression.
+ * Écrit les feuilles affichées dans un PDF avec le moteur web. En cas d'échec,
+ * passe par l'impression.
  */
 async function writeScreenPdf(path: string, several: boolean) {
   await flush();
   busy = true;
-  // Sans curseur ni sélection dans le PDF : on les remet après.
+  // Curseur et sélection retirés pendant l'export, puis rétablis.
   const saved = editor.state;
   const selection = saved.selection;
   editor.commands.blur();
@@ -2928,9 +2911,9 @@ async function writeScreenPdf(path: string, several: boolean) {
       editor.view.updateState(EditorState.create({ doc, plugins: saved.plugins }));
     }
     await withPages(async () => {
-      // Mode export : seules les feuilles, collées en haut à gauche (styles.css).
+      // Mode export : feuilles seules, en haut à gauche (styles.css).
       document.body.classList.add("exporting");
-      // Sans les notes de travail, sauf si on a demandé de les inclure.
+      // Notes de travail exclues, sauf demande explicite.
       document.body.classList.toggle("notes-out", !includeNotes);
       refreshPagination(editor.view);
       await waitForLayout();
@@ -2966,7 +2949,7 @@ function exportMenu(): MenuItem[] {
           { label: t("PDF, onglet actuel (.pdf)…"), action: () => exportPdf(false) },
         ]
       : [{ label: t("PDF (.pdf)…"), action: () => exportPdf(false) }]),
-    // En secours : le PDF fait par le moteur web, exactement comme l'écran.
+    // Alternative : PDF produit par le moteur web, identique à l'écran.
     ...(canExportScreenPdf
       ? [{ label: t("PDF tel qu'à l'écran (.pdf)…"), action: () => exportScreenPdf(several) }]
       : []),
@@ -2988,7 +2971,7 @@ function exportMenu(): MenuItem[] {
   ];
 }
 
-// Fichiers récents.
+// Met à jour les fichiers récents.
 async function refreshRecent() {
   const session = await invoke<Session>("load_session").catch(() => null);
   recentFiles = session?.recent ?? [];
@@ -3008,7 +2991,7 @@ function recentMenu(): MenuItem[] {
   ];
 }
 
-/** Fichier > Documents ouverts : les onglets du haut, au clavier. */
+/** Fichier > Documents ouverts. */
 function openDocsMenu(): MenuItem[] {
   const labels = docLabels(docs);
   return [
@@ -3019,23 +3002,26 @@ function openDocsMenu(): MenuItem[] {
   ];
 }
 
-/** Le dossier d'un fichier, le dossier personnel écrit « ~ » : « ~/Documents/Roman ». */
+/** Dossier d'un fichier, abrégé avec « ~ » : « ~/Documents/Roman ». */
 function shortFolder(path: string) {
   const folder = path.slice(0, path.length - fileName(path).length).replace(/(.)[\\/]$/, "$1");
   return folder.replace(/^(\/Users\/[^/]+|\/home\/[^/]+|[A-Za-z]:\\Users\\[^\\]+)(?=[\\/]|$)/, "~");
 }
 
-/** Oublie les fichiers récents (les fichiers eux-mêmes ne sont pas touchés). */
+/** Vide la liste des fichiers récents, sans toucher aux fichiers. */
 async function clearRecent() {
   await invoke("clear_recent").catch((e) => alert(tMessage(e)));
   await refreshRecent();
 }
 
-/** Au lancement : le dernier fichier, s'il a disparu ; ou pourquoi il ne s'ouvre pas. */
+/**
+ * Au lancement : dernier fichier s'il a disparu, ou raison de l'échec
+ * d'ouverture.
+ */
 let missingFile: string | null = null;
 let unreadable: string | null = null;
 
-/** Dit pourquoi le dernier document n'est pas à l'écran, au lieu de se taire. */
+/** Indique pourquoi le dernier document n'est pas affiché. */
 async function explainStart(openedFile: boolean) {
   const notice = prefs.get("conflictNotice", "");
   if (notice) {
@@ -3054,8 +3040,8 @@ async function explainStart(openedFile: boolean) {
 }
 
 /**
- * Au lancement : les documents de la dernière fois retrouvent leur onglet.
- * Seul celui qu'on regardait est lu maintenant.
+ * Au lancement : restaure les onglets de documents. Seul le document affiché
+ * est lu.
  */
 async function restoreSession() {
   try {
@@ -3063,25 +3049,24 @@ async function restoreSession() {
     missingFile = session.missingFile ?? null;
     recentFiles = session.recent ?? [];
     defaultStyles = session.defaultStyles ? normalizeStyles(session.defaultStyles) : null;
-    // Ancienne police par défaut (Georgia) : remplacée par Lexend.
+    // Georgia, ancienne police par défaut, est remplacée par Lexend.
     if (defaultStyles?.normal.fontFamily === OLD_DEFAULT_FONT) defaultStyles.normal.fontFamily = DEFAULT_STYLES.normal.fontFamily;
-    // Décembre 2026 : Lexend Light devient le texte normal par défaut. Une
-    // seule fois, des styles par défaut en Lexend normal passent en Light
-    // (ensuite, un choix « Regular » est respecté).
+    // Migration unique : les styles par défaut en Lexend normal passent en
+    // Lexend Light. Un choix ultérieur de « Regular » est respecté.
     if (!localStorage.getItem("tm.lexendLight")) {
       localStorage.setItem("tm.lexendLight", "1");
       if (defaultStyles?.normal.fontFamily === DEFAULT_FONT && !defaultStyles.normal.fontWeight) {
         defaultStyles.normal.fontWeight = DEFAULT_STYLES.normal.fontWeight;
       }
     }
-    // Pas de question « enregistrer ? » ici : le document d'accueil n'est
-    // pas celui de l'utilisateur.
+    // Pas de confirmation d'enregistrement : le texte d'accueil n'appartient
+    // pas à l'utilisateur.
     const saved = session.windows?.[appWindow.label];
     const opened = (saved?.docs ?? []).map((d) => newDoc(d.path ?? null, d.path ? undefined : (d.draft ?? "")));
     let first: OpenDoc | undefined = opened[saved?.active ?? 0] ?? opened[0];
     if (!saved) {
-      // Première fois depuis les documents multiples (ou premier lancement) :
-      // le dernier fichier, sinon l'ancien brouillon unique.
+      // Session sans liste de documents (ancienne version ou premier
+      // lancement) : dernier fichier, sinon ancien brouillon unique.
       if (session.lastFile) opened.push(newDoc(session.lastFile));
       opened.push(newDoc(null, ""));
       first = opened[0];
@@ -3097,7 +3082,8 @@ async function restoreSession() {
           })
         : await invoke<NativeFile | null>("load_draft", { id: doc.id }).catch(() => null);
       if (file) {
-        // L'ancien brouillon ne sert que s'il n'y a rien d'autre à rouvrir.
+        // L'ancien brouillon n'est utilisé que s'il n'y a rien d'autre à
+        // rouvrir.
         docs.splice(0, docs.length, ...(saved ? opened : [doc]));
         currentDoc = doc;
         doc.visit = ++visits;
@@ -3105,13 +3091,13 @@ async function restoreSession() {
         if (!doc.path) places.restore(docKey(doc) ?? "");
         return;
       }
-      // Fichier déplacé ou supprimé : on montre un autre document.
+      // Fichier déplacé ou supprimé : affiche un autre document.
       opened.splice(opened.indexOf(doc), 1);
       first = opened[0];
     }
     if (defaultStyles) setStyles(defaultStyles, false);
   } catch {
-    // Pas de session (premier lancement) : on garde le document d'accueil.
+    // Aucune session (premier lancement) : garde le texte d'accueil.
   } finally {
     docsReady = true;
     docsChanged();
@@ -3119,8 +3105,8 @@ async function restoreSession() {
 }
 
 /**
- * Fichiers ouverts d'un double-clic (ou « Ouvrir avec » Text Machine) : au
- * lancement, ou pendant que l'app tourne. Chacun a son onglet.
+ * Fichiers ouverts depuis le système, au lancement ou ensuite. Chacun a son
+ * onglet.
  */
 async function openRequestedFiles(): Promise<boolean> {
   const paths = await invoke<string[]>("take_opened_files").catch(() => [] as string[]);
@@ -3145,7 +3131,7 @@ function setGuide(state: boolean) {
   }
 }
 
-/** Ouvre le guide dans son onglet, sur sa présentation ou sur ses nouveautés. */
+/** Ouvre le guide dans son onglet, à la présentation ou aux nouveautés. */
 async function openGuide(news = false) {
   const known = docs.find((d) => d.guide);
   if (known) {
@@ -3163,7 +3149,7 @@ async function openGuide(news = false) {
     loadFile(file, null);
     setGuide(true);
   }
-  // Le panneau des onglets est montré : le guide se lit par ses onglets.
+  // Le guide se consulte par ses onglets : affiche le panneau.
   setPanelVisible(true);
   const target = news
     ? tabs.roots.find((t) => t.title === "Nouveautés")
@@ -3172,14 +3158,14 @@ async function openGuide(news = false) {
   editor.commands.focus("start");
 }
 
-/** Ferme le guide : on revient au document d'avant. */
+/** Ferme le guide et réaffiche le document précédent. */
 async function closeGuide() {
   if (guide && (await closeDoc(currentDoc))) focusText();
 }
 
 /**
- * Au premier lancement, le guide s'ouvre sur sa présentation ; après une
- * mise à jour, sur ses nouveautés. Pas si l'app a été ouverte pour un fichier.
+ * Ouvre le guide au premier lancement, et ses nouveautés après une mise à jour,
+ * sauf si l'application a été ouverte avec un fichier.
  */
 async function showGuideIfNew(openedFile: boolean) {
   if (!("__TAURI_INTERNALS__" in window)) return;
@@ -3193,7 +3179,7 @@ async function showGuideIfNew(openedFile: boolean) {
 
 $("#guide-close").addEventListener("click", () => void closeGuide());
 
-// Fermeture de la fenêtre : on enregistre ce qui ne l'est pas encore.
+// Fermeture de la fenêtre : enregistre les modifications restantes.
 window.addEventListener("beforeunload", () => {
   if (dirty) autosave();
 });
@@ -3201,8 +3187,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") flush();
 });
 
-// Entrée dans un champ d'une fenêtre : le bouton principal (OK, Renommer…).
-// Sans cela, c'est le premier bouton de la fenêtre, donc « Annuler ».
+// Entrée dans un champ valide le bouton principal. Par défaut, ce serait le
+// premier bouton du formulaire, « Annuler ».
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.defaultPrevented || e.isComposing) return;
   const field = e.target as HTMLElement;
@@ -3217,7 +3203,7 @@ document.addEventListener("keydown", (e) => {
 
 const aboutDialog = $<HTMLDialogElement>("#about-dialog");
 
-/** Aide > À propos de Text Machine (et le menu Text Machine du Mac). */
+/** Aide > À propos de Text Machine (et menu de l'application sur Mac). */
 async function openAbout() {
   if (aboutDialog.open) return;
   const version = await getVersion().catch(() => "");
@@ -3243,7 +3229,7 @@ $("#about-project").addEventListener("click", () => {
 const report = new ReportDialog();
 $("#report-dialog").addEventListener("close", focusText);
 
-// --- Coller depuis le menu, liste des raccourcis ----
+// --- Coller depuis le menu, liste des raccourcis ---
 
 function pasteFromMenu(plain: boolean) {
   return paste(editor, plain).catch((e) => setSaveStatus(t("Impossible de coller : {0}", tMessage(e))));
@@ -3252,7 +3238,6 @@ function pasteFromMenu(plain: boolean) {
 const showShortcuts = () => openShortcuts(MENUS);
 $("#shortcuts-dialog").addEventListener("close", focusText);
 
-// --- Barre de menus ----------------------------------------------------------------
 
 const LINE_HEIGHTS: [string, string][] = [
   ["1", t("Simple")],
@@ -3299,8 +3284,8 @@ function tableMenu(): MenuItem[] {
 }
 
 /**
- * « Annuler » veut dire deux choses que les autres langues séparent : défaire
- * (Undo) et renoncer (Cancel). Ici c'est défaire, comme la bulle du bouton.
+ * « Annuler » a deux traductions selon le sens : défaire (Undo) et renoncer
+ * (Cancel). Ici, défaire.
  */
 const QUOTE_LABELS: [QuoteStyle, string][] = [
   ["french", t("Guillemets « français »")],
@@ -3323,6 +3308,8 @@ const specialChars = new SpecialChars(editor);
 $("#chars-dialog").addEventListener("close", focusText);
 $("#templates-dialog").addEventListener("close", focusText);
 
+// « Annuler » a deux traductions selon le sens : défaire (Undo) et renoncer
+// (Cancel). Ici, défaire.
 const UNDO_LABEL = t("Annuler (⌘Z)").replace(/\s*[(（].*$/, "");
 
 const MENUS: { label: string; items: () => MenuItem[] }[] = [
@@ -3610,7 +3597,7 @@ setupMenubar($("#menubar"), MENUS);
 
 // --- Correcteur orthographique --------------------------------------------
 
-/** Le correcteur du système est-il voulu (Outils > Correcteur orthographique) ? */
+/** Correcteur du système activé (Outils > Correcteur orthographique). */
 let nativeSpellcheck = prefs.get("spellcheck", "1") === "1";
 
 function setNativeSpellcheck(on: boolean) {
@@ -3622,21 +3609,27 @@ function spellcheckOn() {
   return nativeSpellcheck;
 }
 
-/** Allume ou éteint le correcteur du système (éteint quand Grammalecte vérifie). */
+/**
+ * Active ou désactive le correcteur du système (désactivé quand Grammalecte est
+ * actif).
+ */
 function applySpellcheck() {
   const dom = editor.view.dom as HTMLElement;
   const on = nativeSpellcheck && !grammar?.enabled;
   toolbar.querySelector('[data-action="spellcheck"]')?.classList.toggle("active", nativeSpellcheck || !!grammar?.enabled);
   if (dom.spellcheck === on) return;
   dom.spellcheck = on;
-  // Force le navigateur à revérifier (ou effacer) les soulignements.
+  // Force le moteur web à recalculer les soulignements.
   if (editor.isFocused) {
     dom.blur();
     editor.commands.focus();
   }
 }
 
-/** Bouton « ABC » : avec Grammalecte installé, il l'allume ou l'éteint. */
+/**
+ * Bouton « ABC » : bascule Grammalecte s'il est installé, sinon le correcteur
+ * du système.
+ */
 function toggleSpellcheck() {
   if (grammar?.installed) grammar.setEnabled(!grammar.enabled);
   else setNativeSpellcheck(!nativeSpellcheck);
@@ -3663,7 +3656,7 @@ setupToolbarOverflow(toolbar);
 const blockAttrs = () =>
   editor.isActive("heading") ? editor.getAttributes("heading") : editor.getAttributes("paragraph");
 
-/** Taille du texte au curseur, en points (celle du style si rien n'est choisi). */
+/** Taille du texte sous le curseur, en points (celle du style par défaut). */
 function currentFontSize() {
   const size = parseFloat(editor.getAttributes("textStyle").fontSize ?? "");
   if (Number.isFinite(size)) return size;
@@ -3673,8 +3666,8 @@ function currentFontSize() {
 }
 
 /**
- * Efface la mise en forme de tout l'onglet affiché, ou de tous les onglets.
- * Chaque onglet peut être rétabli avec Annuler (⌘Z) dans cet onglet.
+ * Efface la mise en forme de l'onglet affiché ou de tous les onglets. Annulable
+ * onglet par onglet.
  */
 async function clearDocumentFormat(allTabs: boolean) {
   const what = allTabs ? t("de tous les onglets") : t("de tout l'onglet");
@@ -3707,7 +3700,8 @@ const actions: Record<string, () => unknown> = {
   superscript: () => chain().unsetSubscript().toggleSuperscript().run(),
   subscript: () => chain().unsetSuperscript().toggleSubscript().run(),
   link: openLinkDialog,
-  // Les liens, commentaires, notes de travail et suggestions restent (clear-format.ts).
+  // Conserve les liens, commentaires, notes de travail et suggestions
+  // (clear-format.ts).
   clearFormat: () => chain().command(({ tr, state }) => clearSelectionFormatting(state, tr)).run(),
   comment: () => commentsView?.start(),
   note: () => toggleNote(),
@@ -3736,11 +3730,11 @@ const pageForm = pageDialog.querySelector("form")!;
 const field = (name: string) => pageForm.elements.namedItem(name) as HTMLInputElement;
 const SIDES = ["top", "bottom", "left", "right"] as const;
 
-/** Marges proposées pour chaque format (cm) : plus petites pour un livre. */
+/** Marges par défaut de chaque format (cm). */
 const usualMargin = (size: string) => (size === "Pocket" ? "1.5" : ["A5", "Digest", "Trade"].includes(size) ? "2" : "2.54");
 let sizeBefore = "";
 
-/** Montre la largeur et la hauteur (format personnalisé) ou l'orientation. */
+/** Affiche les dimensions (format personnalisé) ou l'orientation. */
 function showPageSizeFields() {
   const custom = field("size").value === "Custom";
   $("#page-custom").hidden = !custom;
@@ -3749,7 +3743,7 @@ function showPageSizeFields() {
 
 field("size").addEventListener("change", () => {
   const size = field("size").value;
-  // Marges jamais touchées : elles suivent le format. Sinon on les garde.
+  // Les marges suivent le format tant qu'elles n'ont pas été modifiées.
   if (size !== "Custom" && SIDES.every((s) => field(s).value === usualMargin(sizeBefore))) {
     for (const side of SIDES) field(side).value = usualMargin(size);
   }
@@ -3757,7 +3751,7 @@ field("size").addEventListener("change", () => {
   showPageSizeFields();
 });
 
-/** Un nombre écrit avec une virgule ou un point, ou `fallback`. */
+/** Lit un nombre avec virgule ou point ; `fallback` s'il est invalide. */
 function numberIn(name: string, fallback: number) {
   const value = parseFloat(field(name).value.replace(",", "."));
   return Number.isFinite(value) ? value : fallback;
@@ -3766,7 +3760,7 @@ function numberIn(name: string, fallback: number) {
 function openPageDialog() {
   field("size").value = pageSetup.size;
   sizeBefore = pageSetup.size;
-  // Taille de la page actuelle, comme point de départ du format personnalisé.
+  // Le format personnalisé part des dimensions actuelles.
   const mm = pageSizeMm(pageSetup);
   field("customWidth").value = String(+(mm.width / 10).toFixed(2));
   field("customHeight").value = String(+(mm.height / 10).toFixed(2));
@@ -3791,8 +3785,8 @@ pageDialog.addEventListener("close", () => {
   focusText();
   if (pageDialog.returnValue !== "ok") return;
   const size = field("size").value as PageSetup["size"];
-  // Format personnalisé : le petit côté d'abord, et « paysage » si la page
-  // est plus large que haute, comme pour les autres formats.
+  // Format personnalisé : petit côté en premier, orientation paysage si la page
+  // est plus large que haute.
   const now = pageSizeMm(pageSetup);
   const width = clampSide(numberIn("customWidth", now.width / 10) * 10);
   const height = clampSide(numberIn("customHeight", now.height / 10) * 10);
@@ -3805,8 +3799,8 @@ pageDialog.addEventListener("close", () => {
       ? width > height
       : pageForm.querySelector<HTMLInputElement>('[name="orientation"]:checked')?.value === "landscape",
   };
-  // Marges entre 0 et 10 cm (une case vide garde l'ancienne valeur), en
-  // laissant toujours au moins 3 cm au texte.
+  // Marges de 0 à 10 cm (champ vide : valeur inchangée), en laissant au moins 3
+  // cm au texte.
   const page = pageSizeMm(format);
   const pair = (a: (typeof SIDES)[number], b: (typeof SIDES)[number], side: number) => {
     const read = (s: (typeof SIDES)[number]) => Math.min(100, Math.max(0, numberIn(s, pageSetup.margins[s] / 10) * 10));
@@ -3855,7 +3849,7 @@ blockButton.addEventListener("mousedown", (e) => {
   popup(blockButton, toolbarStyleMenu(), { root: blockButton, className: "style-menu" });
 });
 
-/** La police et la graisse que donne le style au texte du curseur. */
+/** Police et graisse du style sous le curseur. */
 function styleFontAt(): FontChoice {
   const key = currentStyleKey();
   const char = currentCharStyle();
@@ -3867,7 +3861,7 @@ function styleFontAt(): FontChoice {
   };
 }
 
-/** La police du texte au curseur, avec sa graisse. */
+/** Police et graisse du texte sous le curseur. */
 function currentFont(): FontChoice {
   const style = editor.getAttributes("textStyle");
   const fromStyle = styleFontAt();
@@ -3876,11 +3870,11 @@ function currentFont(): FontChoice {
   return { family, weight, italic: editor.isActive("italic") };
 }
 
-/** Applique une police (et peut-être une graisse) au texte sélectionné. */
+/** Applique une police et une graisse éventuelle à la sélection. */
 function chooseFont(choice: FontChoice) {
   const fromStyle = styleFontAt();
   let c = chain();
-  // La police du style : on retire la police choisie à la main.
+  // Police identique à celle du style : retire la mise en forme directe.
   c = choice.family === fromStyle.family ? c.unsetFontFamily() : c.setFontFamily(choice.family);
   if (choice.weight) {
     c = c.unsetBold().setFontWeight(choice.weight === fromStyle.weight ? null : String(choice.weight));
@@ -3912,15 +3906,14 @@ highlightColor.addEventListener("change", () =>
   chain().setHighlight({ color: highlightColor.value }).run(),
 );
 
-// Liens : une petite fenêtre pour saisir l'adresse, ou choisir un onglet,
-// un titre, un autre document ; et, si l'on veut, l'afficher comme une
-// étiquette colorée. Ce que fait un clic sur un lien est dans links.ts.
+// Fenêtre « Lien » : adresse, ou choix d'un onglet, d'un titre, d'un document ;
+// affichage en étiquette en option. L'ouverture des liens est dans links.ts.
 const linkTarget = $<HTMLSelectElement>("#link-target");
 const linkHint = $<HTMLElement>("#link-hint");
 const linkChip = $<HTMLInputElement>("#link-chip");
 const linkColors = $<HTMLElement>("#link-colors");
 let linkChipColor = chipColor(prefs.get("chipColor", "")) ?? CHIP_COLORS[6][0];
-/** Texte du lien si rien n'est sélectionné : nom de l'onglet, du titre, du fichier. */
+/** Texte inséré sans sélection : nom de l'onglet, du titre ou du fichier. */
 let linkLabel = "";
 
 function renderChipColors() {
@@ -3964,7 +3957,7 @@ function markLinkChip() {
 }
 linkChip.addEventListener("change", markLinkChip);
 
-/** Liste « Aller à un onglet ou un titre… » : onglets et titres du document. */
+/** Liste « Aller à un onglet ou un titre… ». */
 function renderLinkTargets() {
   linkTarget.replaceChildren(new Option(t("Aller à un onglet ou un titre…"), ""));
   const several = tabs.count() > 1;
@@ -3979,7 +3972,7 @@ function renderLinkTargets() {
   linkTarget.disabled = linkTarget.options.length === 1;
 }
 
-/** Sous l'adresse : où mène le lien, en mots. */
+/** Description de la cible, sous l'adresse. */
 function refreshLinkHint() {
   const href = normalizeTyped(linkUrl.value);
   if (!href) {
@@ -4034,13 +4027,13 @@ function openLinkDialog() {
   linkUrl.select();
 }
 
-// Le navigateur rend le focus au bouton après la fermeture : on attend
-// qu'il l'ait fait avant de revenir dans le texte.
+// Le moteur web rend le focus au bouton après la fermeture : attendre avant de
+// revenir au texte.
 linkDialog.addEventListener("close", () => setTimeout(applyLinkDialog));
 
 function applyLinkDialog() {
   const choice = linkDialog.returnValue;
-  // « exemple.fr » devient « https://exemple.fr » ; un nom de fichier reste tel quel.
+  // Complète l'adresse : « exemple.fr » → « https://exemple.fr ».
   const href = normalizeTyped(linkUrl.value);
   const chip = linkChip.checked ? chipColor(linkChipColor) : null;
   if (chip) prefs.set("chipColor", chip);
@@ -4084,7 +4077,7 @@ function refreshToolbar() {
   toolbar.querySelector('[data-action="redo"]')?.toggleAttribute("disabled", !editor.can().redo());
 
   const key = currentStyleKey();
-  // Un style de caractère au curseur passe avant le style du paragraphe.
+  // Un style de caractère est prioritaire sur le style du paragraphe.
   const char = currentCharStyle();
   const shown: StyleRef = char && styles.custom.some((c) => c.id === char) ? customRef(char) : key;
   if (blockButton.dataset.value !== shown) {
@@ -4102,18 +4095,17 @@ function refreshToolbar() {
 
 window.addEventListener("keydown", (event) => {
   if (!(event.metaKey || event.ctrlKey)) return;
-  // Sous Windows, AltGr compte comme Ctrl+Alt : AltGr+0 (@), AltGr+3 (#)…
-  // doivent écrire le caractère, pas changer de style.
+  // Sous Windows, AltGr équivaut à Ctrl+Alt : AltGr+0 (@), AltGr+3 (#)… doivent
+  // insérer le caractère.
   if (event.getModifierState("AltGraph")) return;
-  // ⌃⇥ : le document suivant, comme les onglets d'un navigateur.
+  // ⌃⇥ : document suivant.
   if (event.key === "Tab" && event.ctrlKey && !event.altKey && !event.metaKey) {
     event.preventDefault();
     if (docs.length > 1 && !document.querySelector("dialog[open]")) stepDoc(event.shiftKey ? -1 : 1);
     return;
   }
   const key = event.key.toLowerCase();
-  // ⌘⌥0 : texte normal ; ⌘⌥1 à 5 : titres 1 à 5 (comme Google Docs) ;
-  // ⌘⌥6 : « Titre » (le titre du document).
+  // ⌘⌥0 : texte normal ; ⌘⌥1 à 5 : titres 1 à 5 ; ⌘⌥6 : « Titre ».
   if (event.altKey && /^Digit[0-6]$/.test(event.code)) {
     event.preventDefault();
     const n = Number(event.code.slice(5));
@@ -4135,7 +4127,7 @@ window.addEventListener("keydown", (event) => {
     toggleNote();
     return;
   }
-  // ⌥⌘P : commencer ou arrêter la dictée vocale.
+  // ⌥⌘P : démarre ou arrête la dictée.
   if (event.code === "KeyP" && event.altKey && !event.shiftKey) {
     event.preventDefault();
     void dictation?.toggle();
@@ -4151,13 +4143,13 @@ window.addEventListener("keydown", (event) => {
     void focusMode?.toggle();
     return;
   }
-  // ⌃⌘F : plein écran (comme les autres applications du Mac).
+  // ⌃⌘F : plein écran.
   if (event.code === "KeyF" && event.ctrlKey && event.metaKey) {
     event.preventDefault();
     void toggleFullscreen();
     return;
   }
-  // ⌥⌘S : enregistrer une version tout de suite ; ⌥⇧⌘H : historique des versions.
+  // ⌥⌘S : enregistre une version ; ⌥⇧⌘H : historique des versions.
   if (event.code === "KeyS" && event.altKey && !event.shiftKey) {
     event.preventDefault();
     void saveVersionNow();
@@ -4168,8 +4160,8 @@ window.addEventListener("keydown", (event) => {
     setHistoryVisible(historyPanel.hidden);
     return;
   }
-  // Zoom. La touche « 0 » se reconnaît à sa place : sur un clavier français,
-  // elle donne « à ». « = » : la touche « + » sans Maj.
+  // Zoom. « 0 » est identifié par sa position (« à » sur un clavier français).
+  // « = » : touche « + » sans Maj.
   if (!event.altKey) {
     const step = key === "+" || key === "=" ? 1 : key === "-" ? -1 : !event.shiftKey && /^(Digit|Numpad)0$/.test(event.code) ? 0 : null;
     if (step !== null) {
@@ -4184,14 +4176,14 @@ window.addEventListener("keydown", (event) => {
     else saveFile();
   } else if (key === "p" && !event.shiftKey) {
     event.preventDefault();
-    // Dans un dossier wiki, ⌘P cherche une page (comme Obsidian ou VS Code).
+    // ⌘P dans un dossier wiki : recherche d'une page.
     if (wiki?.folder) wiki.quickOpen();
     else printDocument();
   } else if (key === "n" && !event.shiftKey) {
     event.preventDefault();
     newFile();
   } else if (key === "w" && !event.shiftKey) {
-    // Sur Mac, ⌘W et ⌘Q passent par le menu du haut (voir src-tauri/src/lib.rs).
+    // Sur Mac, ⌘W et ⌘Q sont gérés par le menu système (src-tauri/src/lib.rs).
     event.preventDefault();
     void closeDocument();
   } else if (key === "q" && !event.shiftKey) {
@@ -4204,7 +4196,7 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
     openFile();
   } else if (key === "f" && event.shiftKey && wiki?.folder) {
-    // ⇧⌘F dans un dossier wiki : chercher dans toutes les pages.
+    // ⇧⌘F dans un dossier wiki : recherche dans toutes les pages.
     event.preventDefault();
     wiki.searchFolder();
   } else if (key === "f") {
@@ -4234,7 +4226,7 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
-// Un clic sur le bureau gris (sous la dernière page) remet le curseur à la fin.
+// Un clic sous la dernière page place le curseur à la fin.
 desk.addEventListener("mousedown", (event) => {
   if (event.target === desk) {
     event.preventDefault();
@@ -4253,7 +4245,7 @@ window.addEventListener("keydown", (event) => {
     void toggleFullscreen();
   }
 });
-// Sortie du plein écran par le bouton vert ou Échap : la coche suit.
+// Met à jour la coche après une sortie du plein écran par le système.
 window.addEventListener("resize", () =>
   void isFullscreen().then((on) => document.body.classList.toggle("fullscreen", on)),
 );
@@ -4262,7 +4254,7 @@ window.addEventListener("resize", () =>
 
 commentsView = new CommentsView(editor, paper, desk, {
   author: () => authorName,
-  // La marge des commentaires apparaît ou disparaît : le zoom affiché peut changer.
+  // La marge des commentaires apparaît ou disparaît : recalcul du zoom affiché.
   onLayoutChange: () => setZoom(zoom),
 });
 
@@ -4289,9 +4281,8 @@ focusMode = new FocusMode({
 
 notesView = new NotesView(editor, paper, isPageless);
 
-// Correcteur Grammalecte (module à installer, voir grammar.ts). Quand il est
-// allumé, le correcteur du système se tait : deux soulignements à la fois
-// seraient illisibles.
+// Correcteur Grammalecte (module optionnel, grammar.ts). Son activation
+// désactive le correcteur du système, pour éviter un double soulignement.
 grammar = new Grammar(
   () => editor,
   () => applySpellcheck(),
@@ -4299,7 +4290,7 @@ grammar = new Grammar(
 grammar.bindDialog();
 void grammar.init();
 
-// Dictée vocale (module à installer, voir dictation.ts).
+// Dictée vocale (module optionnel, dictation.ts).
 dictation = new Dictation(
   () => editor,
   () => refreshToolbar(),
@@ -4310,19 +4301,18 @@ dictation = new Dictation(
 function insertFootnote() {
   const before = collectNotes(editor.state.doc).length;
   chain().insertFootnote().run();
-  // La nouvelle note : celle dont le numéro est juste avant le curseur.
+  // Nouvelle note : celle dont le numéro précède le curseur.
   const pos = editor.state.selection.from - 1;
   const index = collectNotes(editor.state.doc).findIndex((n) => n.pos === pos);
   notesView?.focus(index >= 0 ? index : before);
 }
 
 // --- Notes de travail ---------------------------------------------------------------
-// Du texte gardé pour soi dans le document (extensions/annotations.ts). Il
-// reste à l'écran mais ne sort jamais : ni export, ni PDF, ni impression, ni
-// nombre de mots, sauf si « Inclure les notes » est coché.
+// Texte privé dans le document (extensions/annotations.ts), exclu des exports,
+// de l'impression et du comptage, sauf si « Inclure les notes » est coché.
 
 let showNotes = prefs.get("showNotes", "1") === "1";
-/** Pas gardé d'une fois sur l'autre : par défaut, les notes ne sortent jamais. */
+/** Non mémorisé : les notes sont exclues par défaut à chaque lancement. */
 let includeNotes = false;
 document.body.classList.toggle("notes-hidden", !showNotes);
 
@@ -4333,7 +4323,10 @@ function setShowNotes(on: boolean) {
   refreshPagination(editor.view);
 }
 
-/** Crée une note (sélection, ou ce qui sera tapé), ou rend la note sous le curseur au texte. */
+/**
+ * Crée une note (sélection ou texte à venir), ou convertit la note sous le
+ * curseur en texte.
+ */
 function toggleNote() {
   if (!showNotes) setShowNotes(true);
   chain().toggleAnnotation().run();
@@ -4344,7 +4337,7 @@ function goToNote(from: number, to: number) {
   editor.chain().setTextSelection({ from, to }).scrollIntoView().focus().run();
 }
 
-/** Le texte d'une note, raccourci pour tenir dans un menu. */
+/** Texte d'une note, tronqué pour un menu. */
 const noteLabel = (text: string) => {
   const clean = text.replace(/\s+/g, " ").trim();
   return clean.length > 48 ? `${clean.slice(0, 47)}…` : clean || "(note vide)";
@@ -4436,7 +4429,7 @@ function setRevisionLevel(level: number) {
   if (!suggesting) setSuggesting(true);
 }
 
-/** Les niveaux de révision présents dans l'onglet. */
+/** Niveaux de révision présents dans l'onglet. */
 function levelsIn() {
   return [...new Set(listChanges(editor.state.doc).map((c) => c.level))].sort();
 }
@@ -4478,7 +4471,7 @@ function suggestionsMenu(): MenuItem[] {
   ];
 }
 
-// Bulle « Accepter / Refuser » quand le curseur est dans une suggestion.
+// Bulle « Accepter / Refuser » de la suggestion sous le curseur.
 const DATE_FORMAT = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function refreshChangeBubble() {
@@ -4530,9 +4523,8 @@ window.addEventListener("resize", () => {
 });
 
 /**
- * Comme dans Google Docs : quand la fenêtre devient trop étroite pour la page,
- * le panneau des onglets se replie (sans changer le réglage), puis revient
- * quand la fenêtre s'élargit.
+ * Masque le panneau des onglets quand la fenêtre est trop étroite, sans changer
+ * la préférence, puis le réaffiche.
  */
 let panelNarrow: boolean | undefined;
 function fitPanel() {
@@ -4604,16 +4596,16 @@ compare = new CompareView({
 const versionDate = (iso: string) =>
   new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 
-/** Nom d'une version dans les menus, suivi de sa date (sauf si le nom la contient déjà). */
+/** Nom d'une version suivi de sa date, sauf si le nom la contient déjà. */
 const versionLabel = (v: VersionInfo) =>
   v.name.includes(versionDate(v.date)) ? v.name : `${v.name} — ${versionDate(v.date)}`;
 
 async function refreshVersions() {
-  // Le guide n'a pas de versions (celles du brouillon ne le concernent pas).
+  // Le guide n'a pas de versions.
   if (guide) return (versionList = []);
   const doc = currentDoc;
   const list = await invoke<VersionInfo[]>("list_versions", { path: docKey(doc) }).catch(() => []);
-  // Un autre document est arrivé à l'écran pendant ce temps : il a les siennes.
+  // Un autre document a été affiché pendant l'attente : résultat ignoré.
   if (doc !== currentDoc || guide) return versionList;
   versionList = list;
   renderHistory();
@@ -4655,7 +4647,7 @@ async function compareWithVersion(version: VersionInfo) {
   }
 }
 
-/** Comparer deux versions : `version` à droite, à la place du texte en cours (null : le texte en cours). */
+/** Affiche `version` à droite, ou le texte en cours (null). */
 async function showVersionOnRight(version: VersionInfo | null) {
   if (!compare?.isOpen) return;
   if (!version) return compare.setTarget(null);
@@ -4678,7 +4670,7 @@ async function compareWithFile() {
   }
 }
 
-/** « Original » : la première version, ou une nouvelle si aucune n'existe. */
+/** « Original » : première version, créée si aucune n'existe. */
 async function compareWithOriginal() {
   if (guide) return void (await saveVersion());
   const list = await refreshVersions();
@@ -4738,7 +4730,7 @@ function renderCompareSelect() {
   }
 }
 
-/** À droite : « Texte en cours » ou une autre version (pour comparer deux versions). */
+/** Contenu de droite : « Texte en cours » ou une autre version. */
 function renderTargetSelect() {
   compareTarget.replaceChildren(
     new Option(t("Texte en cours"), ""),
@@ -4750,14 +4742,17 @@ compareTarget.addEventListener("change", () => {
   void showVersionOnRight(versionList.find((v) => v.id === compareTarget.value) ?? null);
 });
 
-// --- Historique des versions (panneau de droite, comme dans Google Docs) ------------
+// --- Historique des versions (panneau de droite) ------------------------------------
 
 function setHistoryVisible(visible: boolean) {
   historyPanel.hidden = !visible;
   if (visible) void refreshVersions();
 }
 
-/** La liste des versions, la plus récente en haut, et ce qui est comparé. */
+/**
+ * Liste des versions, de la plus récente à la plus ancienne, et versions
+ * comparées.
+ */
 function renderHistory() {
   if (historyPanel.hidden) return;
   const left = compare?.source?.versionId;
@@ -4791,7 +4786,7 @@ function renderHistory() {
     return { li, open };
   };
   const rows: HTMLElement[] = [];
-  // En haut, comme « Version actuelle » dans Google Docs : le texte en cours.
+  // En tête de liste : le texte en cours.
   const current = item(t("Texte en cours"), "", comparing && !right ? t("À droite") : "", comparing && !right ? ["right"] : []);
   current.open.title = right ? t("Montrer de nouveau le texte en cours à droite") : t("Le document tel qu'il est maintenant");
   current.open.addEventListener("click", () => {
@@ -4804,7 +4799,8 @@ function renderHistory() {
     const original = i === versionList.length - 1 ? t("La plus ancienne") : "";
     const row = item(
       v.name,
-      // « Version du 2 déc. 2026, 14:49 » porte déjà sa date : on ne la répète pas.
+      // La date n'est pas répétée si le nom la contient (« Version du 2 déc.
+      // 2026, 14:49 »).
       [v.name.includes(versionDate(v.date)) ? "" : versionDate(v.date), original].filter(Boolean).join(" · "),
       isLeft ? t("À gauche") : isRight ? t("À droite") : "",
       isLeft ? ["left"] : isRight ? ["right"] : [],
@@ -4827,7 +4823,7 @@ function renderHistory() {
 $("#history-close").addEventListener("click", () => setHistoryVisible(false));
 $("#history-save").addEventListener("click", () => void saveVersion());
 
-/** ⌥⌘S : figer une version tout de suite, avec un nom automatique. */
+/** ⌥⌘S : enregistre une version avec un nom automatique. */
 function saveVersionNow() {
   return saveVersion(t("Version du {0}", versionDate(new Date().toISOString())));
 }
@@ -4850,7 +4846,7 @@ compareMode.addEventListener("change", () => {
   prefs.set("compareMode", compareMode.value);
   compare?.setMode(compareMode.value as "original" | "both");
 });
-// Disposition : côte à côte, ou la version en haut et le texte corrigé en bas.
+// Disposition : côte à côte ou superposée (version en haut).
 const compareLayout = $<HTMLSelectElement>("#compare-layout");
 compareLayout.value = prefs.get("compareLayout", "side") === "stacked" ? "stacked" : "side";
 document.body.classList.toggle("compare-stacked", compareLayout.value === "stacked");
@@ -4859,7 +4855,7 @@ compareLayout.addEventListener("change", () => {
   document.body.classList.toggle("compare-stacked", compareLayout.value === "stacked");
   requestAnimationFrame(() => compare?.align());
 });
-// Défilement lié des deux côtés (coché par défaut).
+// Défilement lié (activé par défaut).
 const compareLinked = $<HTMLInputElement>("#compare-linked");
 compareLinked.checked = prefs.get("compareLinked", "1") !== "0";
 compare.linked = compareLinked.checked;
@@ -4868,7 +4864,7 @@ compareLinked.addEventListener("change", () => {
   compare!.linked = compareLinked.checked;
   if (compareLinked.checked) compare!.align();
 });
-// Couleurs des corrections : en couleur ou non, et lesquelles.
+// Couleurs des corrections.
 const DIFF_COLORS = { del: "#a50e0e", ins: "#0d652d" };
 const diffColorsDialog = $<HTMLDialogElement>("#diff-colors-dialog");
 const diffColored = $<HTMLInputElement>("#diff-colored");
@@ -4899,7 +4895,7 @@ $("#diff-colors-reset").addEventListener("click", () => {
   prefs.set("diffIns", DIFF_COLORS.ins);
   applyDiffColors();
 });
-// Dossier d'enregistrement : choisi une fois, proposé ensuite partout.
+// Dossier d'enregistrement par défaut.
 const folderDialog = $<HTMLDialogElement>("#folder-dialog");
 function showFolder() {
   const dir = saveFolder();
@@ -4962,8 +4958,8 @@ function versionsMenu(): MenuItem[] {
 }
 
 // --- Réglages ---
-// Fichier > Réglages… : les options des menus, réunies dans une fenêtre
-// (settings.ts). Les menus et cette fenêtre lisent et changent les mêmes.
+// Fichier > Réglages… (settings.ts) : regroupe les options des menus, qui
+// partagent le même état.
 
 const settingsView = new SettingsView(() => [
   {
@@ -5016,8 +5012,8 @@ const openSettings = () => settingsView.open();
 $("#settings-dialog").addEventListener("close", focusText);
 
 // --- Langue de l'interface ---
-// Affichage > Langue. Les textes sont traduits au démarrage (i18n.ts) :
-// après un changement, on propose de redémarrer (le document est enregistré).
+// Affichage > Langue. Les textes sont traduits au démarrage (i18n.ts) : un
+// changement demande un redémarrage.
 
 function languageMenu(): MenuItem[] {
   const choice = languageChoice();
@@ -5035,7 +5031,7 @@ function languageMenu(): MenuItem[] {
 async function chooseLanguage(choice: string) {
   if (choice === languageChoice()) return;
   setLanguageChoice(choice);
-  // La question est posée dans la nouvelle langue : c'est celle qu'on lit.
+  // Question posée dans la nouvelle langue.
   const lang = choice === "auto" ? systemLanguage() : choice;
   if (!("__TAURI_INTERNALS__" in window)) return location.reload();
   const [question, okLabel, cancelLabel] = await Promise.all([
@@ -5049,7 +5045,7 @@ async function chooseLanguage(choice: string) {
   await relaunch();
 }
 
-/** Avant de redémarrer : tout est enregistré, dans toutes les fenêtres. */
+/** Enregistre les documents de toutes les fenêtres avant un redémarrage. */
 async function saveEverything() {
   await flush();
   await settleConflict();
@@ -5061,7 +5057,7 @@ async function saveEverything() {
 }
 onMessage<string>("save-now", (from) => from !== appWindow.label && saveBeforeExit());
 
-/** Recherche (et installe) une nouvelle version de l'application. */
+/** Recherche et installe une nouvelle version de l'application. */
 function updateApp(manual: boolean) {
   return checkForUpdates({
     manual,
@@ -5072,10 +5068,8 @@ function updateApp(manual: boolean) {
 
 // --- Démarrage -----------------------------------------------------------------------
 //
-// Tout ce qui précède ne fait que préparer des fonctions. Ici, l'application
-// s'allume vraiment : premier onglet, styles, zoom, puis reprise du dernier
-// document (restoreSession), des fichiers ouverts d'un double-clic, et du
-// guide après une mise à jour.
+// Initialisation : premier onglet, styles, zoom, puis restauration de la
+// session, fichiers ouverts depuis le système, et guide après une mise à jour.
 
 tabs.load([{ title: t("Onglet 1"), document: editor.getJSON() }]);
 localizeShortcutTitles();
@@ -5083,13 +5077,13 @@ setStyles(styles, false);
 applyPageSetup();
 setZoom(zoom);
 setPanelVisible(prefs.get("panel", "1") === "1");
-// Fenêtre étroite (deux documents côte à côte) : la page d'abord.
+// Fenêtre étroite : le panneau est masqué au profit de la page.
 panelNarrow = undefined;
 fitPanel();
 refreshToolbar();
 applySpellcheck();
 updateCounts();
-// Le menu du Mac (Text Machine, Édition, Fenêtre…) dans la langue choisie.
+// Traduit le menu système du Mac.
 void invoke("traduire_menu", {
   textes: {
     about: t("À propos de {0}"),
@@ -5118,13 +5112,13 @@ void invoke("traduire_menu", {
 }).catch(() => {});
 onMessage("open-files", () => openRequestedFiles());
 onMessage("adopt-document", adoptDoc);
-// Le menu du haut sur Mac (Rust l'envoie à la fenêtre utilisée).
+// Menu système du Mac : événements émis par Rust vers la fenêtre active.
 onMessage("menu-paste-plain", () => pasteFromMenu(true));
 onMessage("menu-settings", () => openSettings());
 onMessage("menu-about", () => openAbout());
 onMessage("menu-close-document", () => closeDocument());
-// Fermeture de la fenêtre ou ⌘Q : Text Machine attend qu'on ait enregistré
-// les dernières modifications (voir src-tauri/src/fenetres.rs).
+// Fermeture de la fenêtre ou ⌘Q : enregistre avant de répondre
+// (src-tauri/src/fenetres.rs).
 onMessage("before-close", async () => {
   try {
     await saveBeforeExit();
@@ -5154,7 +5148,7 @@ wiki = new Wiki({
   },
 });
 void wiki.restore();
-// Curseur prêt à écrire, avant de reprendre un document (qui le déplacera).
+// Focus dans le texte avant la restauration, qui déplacera le curseur.
 editor.commands.focus("end");
 const restored = restoreSession();
 void restored
@@ -5165,7 +5159,7 @@ void restored
     await explainStart(openedFile);
     await showGuideIfNew(openedFile);
   });
-// Un peu après le lancement, pour ne pas ralentir l'ouverture du document.
+// Différé, pour ne pas ralentir l'ouverture du document.
 if (isMainWindow) setTimeout(() => updateApp(false), 3000);
 // Une autre fenêtre a pu ouvrir des fichiers.
 window.addEventListener("focus", () => void refreshRecent());
@@ -5175,7 +5169,7 @@ onFontsChange(() => {
 });
 initFonts();
 
-// En développement, l'éditeur est accessible depuis la console (`editor`).
+// En développement : `editor` accessible depuis la console.
 if (import.meta.env.DEV) (window as unknown as { editor: Editor; tabs: TabTree }).editor = editor;
 if (import.meta.env.DEV) (window as unknown as { tabs: TabTree }).tabs = tabs;
 if (import.meta.env.DEV) (window as unknown as { __compare: CompareView }).__compare = compare;

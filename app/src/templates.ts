@@ -1,7 +1,7 @@
-// Fichier > Nouveau à partir d'un modèle… : une fenêtre avec les modèles
-// proposés d'office (écrits ici, dans la langue de l'interface) et ceux de
-// l'utilisateur, de simples documents dans « Documents/Text Machine/Modèles »
-// (src-tauri/src/modeles.rs). On travaille toujours sur une copie sans nom.
+// Fichier > Nouveau à partir d'un modèle… : modèles intégrés (définis ici,
+// traduits) et modèles de l'utilisateur, stockés dans « Documents/Text
+// Machine/Modèles » (src-tauri/src/modeles.rs). Un modèle est toujours ouvert
+// comme une copie sans nom.
 
 import type { JSONContent } from "@tiptap/core";
 import { invoke } from "@tauri-apps/api/core";
@@ -9,11 +9,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { LOCALE, t, tMessage } from "./i18n";
 import type { TabData } from "./tabs";
 
-// --- Petites briques pour écrire un document -----------------------------------
+// --- Construction du contenu ----------------------------------------------------
 
 const text = (s: string): JSONContent[] => (s ? [{ type: "text", text: s }] : []);
 const p = (s = "", attrs: Record<string, unknown> = {}): JSONContent => ({ type: "paragraph", attrs, content: text(s) });
-/** Niveau 1 : le titre du document ; 2 : « Titre 1 » ; 3 : « Titre 2 ». */
+/** Niveau 1 : titre du document ; 2 : « Titre 1 » ; 3 : « Titre 2 ». */
 const h = (level: number, s: string): JSONContent => ({ type: "heading", attrs: { level }, content: text(s) });
 const subtitle = (s: string) => p(s, { customStyle: "sous-titre" });
 const right = (s: string) => p(s, { textAlign: "right" });
@@ -39,7 +39,7 @@ interface Template {
   name: string;
   detail: string;
   tabs: () => TabData[];
-  /** Où placer le curseur dans le premier onglet (« start » sinon). */
+  /** Position du curseur dans le premier onglet (début par défaut). */
   cursor?: "end";
 }
 
@@ -139,12 +139,12 @@ const BUILTIN: Template[] = [
   },
 ];
 
-// --- La fenêtre ------------------------------------------------------------------
+// --- Fenêtre --------------------------------------------------------------------
 
 interface Options {
-  /** Commence un document sans nom avec ces onglets. */
+  /** Crée un document sans nom avec ces onglets. */
   create: (tabs: TabData[], cursor: "start" | "end") => Promise<void>;
-  /** Commence un document sans nom, copie du modèle `path`. */
+  /** Crée un document sans nom, copie du modèle `path`. */
   openCopy: (path: string) => Promise<void>;
 }
 
@@ -164,7 +164,7 @@ export class Templates {
         alert(tMessage(e));
       }
     });
-    // De retour du Finder, où l'on a pu ajouter ou retirer un modèle.
+    // Des modèles ont pu être ajoutés ou retirés entre-temps.
     window.addEventListener("focus", () => {
       if (this.dialog.open) void this.renderOwn();
     });
@@ -189,8 +189,8 @@ export class Templates {
     return button;
   }
 
-  // Le dossier n'est lu qu'ici : sur Mac, le premier accès à « Documents »
-  // demande l'autorisation, autant que ce soit au moment où l'on en a besoin.
+  // Dossier lu à l'ouverture de la fenêtre seulement : sur Mac, le premier
+  // accès à « Documents » déclenche une demande d'autorisation.
   private async renderOwn() {
     const own = await invoke<{ name: string; path: string }[]>("modeles_liste").catch(() => null);
     $("#templates-own").replaceChildren(

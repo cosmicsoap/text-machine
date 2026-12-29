@@ -1,11 +1,10 @@
-// Affichage et saisie des notes de bas de page (voir extensions/footnote.ts).
+// Affichage et saisie des notes de bas de page (extensions/footnote.ts).
 //
-// - En mode page : chaque note est en bas de la page où elle est appelée
-//   (la pagination lui réserve la place), sous un petit trait.
-// - Sans pagination : toutes les notes à la fin du document.
+// - En mode page : en bas de la page qui contient l'appel, dans l'espace
+//   réservé par la pagination.
+// - Sans pagination : à la fin du document.
 //
-// Le texte d'une note se modifie directement à sa place ; il est rangé dans
-// l'attribut `content` de son numéro.
+// Le texte est modifié sur place et stocké dans l'attribut `content` du numéro.
 
 import type { Editor } from "@tiptap/core";
 import { collectNotes } from "./extensions/footnote";
@@ -36,7 +35,7 @@ export class NotesView {
     paper.append(this.layer, this.end, this.measure);
   }
 
-  /** Hauteur d'une note telle qu'elle sera affichée (pour la pagination). */
+  /** Hauteur affichée d'une note, pour la pagination. */
   height(content: string, index: number): number {
     const width = this.paper.style.getPropertyValue("--page-w");
     const key = `${width}|${index + 1}|${content}`;
@@ -49,7 +48,7 @@ export class NotesView {
     return h;
   }
 
-  /** Après un changement de styles ou de format : on remesure. */
+  /** Invalide les mesures après un changement de styles ou de format. */
   invalidate() {
     this.cache.clear();
   }
@@ -76,7 +75,7 @@ export class NotesView {
       text.dataset.placeholder = t("Texte de la note");
       text.addEventListener("input", () => this.write(index, text.innerText.replace(/\n$/, "")));
       text.addEventListener("keydown", (e) => {
-        // Échap ou ↩ en fin de note : retour au texte, juste après le numéro.
+        // Échap, ou ↩ en fin de note : retour au texte, après le numéro.
         if (e.key === "Escape") {
           e.preventDefault();
           this.backToText(index);
@@ -104,7 +103,7 @@ export class NotesView {
     this.editor.chain().focus().setTextSelection(note.pos + 1).scrollIntoView().run();
   }
 
-  /** Met le curseur dans le texte de la note `index` (après l'avoir créée). */
+  /** Place le curseur dans la note `index`. */
   focus(index: number, now = false) {
     const wait = (run: () => void) =>
       now ? run() : requestAnimationFrame(() => requestAnimationFrame(run));
@@ -138,8 +137,8 @@ export class NotesView {
     const editing = active?.classList.contains("note-text") ? Number(active.dataset.index) : -1;
 
     if (structure === this.structure) {
-      // Même place pour chaque note : on ne change que les textes (sans
-      // toucher à la note en cours de saisie, le curseur sauterait).
+      // Positions inchangées : seuls les textes sont mis à jour, sauf celui de
+      // la note en cours de saisie, pour ne pas déplacer le curseur.
       this.rows.forEach((row, i) => {
         const text = row.lastElementChild as HTMLElement;
         if (i !== editing && text.textContent !== notes[i].content) text.textContent = notes[i].content;
@@ -174,7 +173,7 @@ export class NotesView {
       this.end.replaceChildren();
       this.layer.replaceChildren(...byPage.values());
     }
-    // La note en cours de saisie a changé de page : on y remet le curseur.
+    // La note en cours de saisie a changé de page : rétablit le curseur.
     if (editing >= 0 && this.rows[editing]) this.focus(editing, true);
   }
 }

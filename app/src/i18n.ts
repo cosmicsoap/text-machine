@@ -1,25 +1,23 @@
-// Langue de l'interface (menus, boutons, messages). Le texte du document,
-// lui, n'est jamais traduit.
+// Traduction de l'interface. Le contenu du document n'est pas concerné.
 //
-// Le français reste la langue « source » : dans le code, chaque texte visible
-// est écrit en français et passe par t("…"). Les fichiers locales/*.json
-// donnent, pour chaque phrase française, sa traduction dans une langue :
+// Le français est la langue source : les textes visibles passent par t("…"), et
+// locales/*.json associe chaque phrase française à sa traduction.
 //
-//   t("Enregistrer")                    → « Save » en anglais
-//   t("Version du {0}", date)           → {0}, {1}… sont remplacés dans l'ordre
-//   tp(n, "{0} mot", "{0} mots", n)     → singulier ou pluriel selon n
+// t("Enregistrer")                 → « Save » en anglais
+// t("Version du {0}", date)        → {0}, {1}… remplacés dans l'ordre
+// tp(n, "{0} mot", "{0} mots", n)  → singulier ou pluriel selon n
 //
-// Une phrase absente d'un fichier de langue s'affiche en français (rien ne
-// casse). Le test `npm run test:i18n` liste les phrases qui manquent.
+// Une phrase sans traduction s'affiche en français ; `npm run test:i18n` liste
+// les manques.
 //
-// La langue est choisie dans Affichage > Langue (gardée sous « tm.lang ») ;
-// « Comme le système » prend celle de l'ordinateur si elle est disponible,
-// sinon l'anglais. Le changement prend effet au prochain démarrage.
+// Langue choisie dans Affichage > Langue (« tm.lang »). « Comme le système »
+// utilise la langue du système si elle est disponible, sinon l'anglais. Un
+// changement prend effet au prochain démarrage.
 
 type Entry = string | Partial<Record<Intl.LDMLPluralRule, string>>;
 type Dictionary = Record<string, Entry>;
 
-/** Langues proposées, chacune écrite dans sa propre langue. */
+/** Langues disponibles, avec leur nom natif. */
 export const LANGUAGES: { code: string; name: string; locale: string }[] = [
   { code: "fr", name: "Français", locale: "fr-FR" },
   { code: "en", name: "English", locale: "en-US" },
@@ -32,10 +30,7 @@ export const LANGUAGES: { code: string; name: string; locale: string }[] = [
   { code: "ja", name: "日本語", locale: "ja-JP" },
 ];
 
-/**
- * Les fichiers de langue, chargés à la demande : seule la langue choisie
- * est lue au démarrage (les neuf ensemble pesaient un tiers de l'appli).
- */
+/** Fichiers de langue chargés à la demande, pour limiter la taille au démarrage. */
 const DICTIONARIES = import.meta.glob<Dictionary>("./locales/*.json", { import: "default" });
 
 async function loadDictionary(lang: string): Promise<Dictionary> {
@@ -49,7 +44,7 @@ async function loadDictionary(lang: string): Promise<Dictionary> {
 
 const KEY = "tm.lang";
 
-/** Le choix gardé : "auto" (comme le système) ou un code de langue. */
+/** Préférence : "auto" ou code de langue. */
 export function languageChoice(): string {
   try {
     return localStorage.getItem(KEY) ?? "auto";
@@ -62,11 +57,11 @@ export function setLanguageChoice(choice: string) {
   try {
     localStorage.setItem(KEY, choice);
   } catch {
-    /* pas grave */
+    /* non bloquant */
   }
 }
 
-/** Langue de l'ordinateur, si Text Machine la connaît (sinon l'anglais). */
+/** Langue du système si elle est disponible, sinon l'anglais. */
 export function systemLanguage(): string {
   for (const wanted of navigator.languages ?? [navigator.language]) {
     const code = wanted.toLowerCase().split("-")[0];
@@ -79,9 +74,9 @@ function resolve(choice: string) {
   return LANGUAGES.some((l) => l.code === choice) ? choice : systemLanguage();
 }
 
-/** Langue de l'interface pour toute la durée de cette ouverture de l'appli. */
+/** Langue de l'interface, fixée au démarrage. */
 export const LANG = resolve(languageChoice());
-/** Pour les nombres et les dates : « 1 234 » en français, « 1,234 » en anglais… */
+/** Locale utilisée pour les nombres et les dates. */
 export const LOCALE = LANGUAGES.find((l) => l.code === LANG)!.locale;
 
 const dictionary: Dictionary = await loadDictionary(LANG);
@@ -91,23 +86,26 @@ function fill(text: string, args: unknown[]) {
   return text.replace(/\{(\d+)\}/g, (all, i) => (Number(i) < args.length ? String(args[Number(i)]) : all));
 }
 
-/** Traduit une phrase française ; {0}, {1}… reçoivent les valeurs données. */
+/** Traduit une phrase française ; {0}, {1}… sont remplacés par les arguments. */
 export function t(french: string, ...args: unknown[]): string {
   const entry = dictionary[french];
   const text = typeof entry === "string" && entry ? entry : french;
   return fill(text, args);
 }
 
-/** Traduit dans une autre langue que celle de l'interface (pour annoncer un changement). */
+/**
+ * Traduit dans une autre langue que celle de l'interface (annonce d'un
+ * changement de langue).
+ */
 export async function tIn(lang: string, french: string): Promise<string> {
   const entry = (await loadDictionary(lang))[french];
   return typeof entry === "string" && entry ? entry : french;
 }
 
 /**
- * Singulier ou pluriel selon `n`. La clé dans les fichiers de langue est
- * « singulier|pluriel » ; sa traduction est un objet par forme de la langue
- * (le russe en a quatre : one, few, many, other ; le japonais une seule).
+ * Singulier ou pluriel selon `n`. Clé dans les fichiers de langue :
+ * « singulier|pluriel ». La traduction est un objet indexé par forme plurielle
+ * (one, few, many, other en russe ; other seul en japonais).
  */
 export function tp(n: number, one: string, other: string, ...args: unknown[]): string {
   const entry = dictionary[`${one}|${other}`];
@@ -119,16 +117,16 @@ export function tp(n: number, one: string, other: string, ...args: unknown[]): s
   return fill(text, args);
 }
 
-/** Un nombre écrit à la façon de la langue : 12 345 (fr), 12,345 (en)… */
+/** Formate un nombre selon la langue : 12 345 (fr), 12,345 (en)… */
 export const num = (n: number, options?: Intl.NumberFormatOptions) => n.toLocaleString(LOCALE, options);
 
-// --- Messages venus du cœur Rust ---
-// Ils arrivent en français, parfois avec un morceau variable (un nom de
-// fichier…). Chaque phrase du dictionnaire qui contient {0} sert de modèle.
+// --- Messages du cœur Rust ---
+// Reçus en français, parfois avec une partie variable. Les phrases du
+// dictionnaire contenant {0} servent de modèles.
 
 let patterns: [RegExp, string][] | null = null;
 
-/** Traduit un message d'erreur ou d'avancement venu du cœur Rust. */
+/** Traduit un message d'erreur ou d'avancement reçu de Rust. */
 export function tMessage(message: unknown): string {
   const text = String(message);
   if (LANG === "fr") return text;
@@ -155,10 +153,9 @@ export function tMessage(message: unknown): string {
   return text;
 }
 
-// --- Textes écrits dans index.html ---
-// Au démarrage, chaque texte et chaque bulle d'aide (title, placeholder,
-// aria-label) de la fenêtre est traduit s'il est dans le dictionnaire. Le
-// texte du document (.ProseMirror) n'est jamais touché.
+// --- Textes de index.html ---
+// Traduits au démarrage, attributs compris (title, placeholder, aria-label). Le
+// document (.ProseMirror) est exclu.
 
 const ATTRIBUTES = ["title", "placeholder", "aria-label", "data-placeholder", "label"];
 
@@ -186,7 +183,7 @@ export function walkStatic(root: Element, visit: (text: string, set: (value: str
   }
 }
 
-/** Traduit les textes de index.html dans la langue choisie. */
+/** Traduit les textes de index.html. */
 export function translateStatic(root: Element = document.body) {
   document.documentElement.lang = LANG;
   if (LANG === "fr") return;

@@ -1,24 +1,22 @@
-//! Dictée vocale : le micro, et les commandes appelées par l'éditeur
-//! (`app/src/dictation.ts`).
+//! Dictée vocale : capture du micro et commandes appelées par
+//! `app/src/dictation.ts`.
 //!
-//! Le module (moteur + modèle) n'est pas dans l'application : il se
-//! télécharge à la demande dans le dossier de données de l'application, voir
-//! le crate `tm-dictee`. Une fois installé, tout se passe sur l'ordinateur,
-//! sans Internet.
+//! Le module (moteur et modèle) est téléchargé à la demande dans le dossier de
+//! données de l'application (crate `tm-dictee`) ; la transcription se fait hors
+//! ligne.
 //!
-//! Pendant la dictée, un fil (thread) à part :
-//! 1. charge le modèle (la première fois seulement : il reste en mémoire) ;
-//! 2. ouvre le micro (bibliothèque `cpal`) et reçoit le son par petits morceaux ;
-//! 3. le passe au détecteur de voix, qui rend chaque phrase après une pause ;
-//! 4. transcrit la phrase et l'envoie à l'éditeur (événement « dictee-texte »),
-//!    qui l'écrit à l'endroit du curseur.
+//! Déroulement, dans un thread dédié :
+//! 1. chargement du modèle, conservé en mémoire ensuite ;
+//! 2. capture du micro (`cpal`) ;
+//! 3. détection de voix, qui découpe le son en phrases ;
+//! 4. transcription de chaque phrase, envoyée à l'éditeur (« dictee-texte »).
 //!
-//! Événements envoyés à l'éditeur :
+//! Événements émis :
 //! - « dictee-etat » : `{ etat: "chargement" | "ecoute" | "arret" }` ;
-//! - « dictee-texte » : le texte d'une phrase ;
-//! - « dictee-niveau » : le volume du micro (0 à 1), pour l'indicateur ;
-//! - « dictee-erreur » : un message à afficher ;
-//! - « dictee-progression » : avancée de l'installation.
+//! - « dictee-texte » : texte d'une phrase ;
+//! - « dictee-niveau » : volume du micro (0 à 1) ;
+//! - « dictee-erreur » : message à afficher ;
+//! - « dictee-progression » : avancement de l'installation.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -31,21 +29,21 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tm_dictee::{installation, Dossier, Moteur, Vocabulaire};
 
-/// Ce que l'application garde en mémoire pour la dictée.
+/// État partagé de la dictée.
 #[derive(Default)]
 pub struct Dictee {
-    /// Le modèle chargé (gardé entre deux dictées : le charger prend du temps).
+    /// Modèle chargé, conservé entre deux dictées.
     moteur: Arc<Mutex<Option<Moteur>>>,
-    /// La dictée en cours : son signal d'arrêt.
+    /// Signal d'arrêt de la dictée en cours.
     ecoute: Mutex<Option<Arc<AtomicBool>>>,
-    /// L'installation en cours : son signal d'annulation.
+    /// Signal d'annulation de l'installation en cours.
     installation: Mutex<Option<Arc<AtomicBool>>>,
-    /// Le vocabulaire a changé : recharger le modèle à la prochaine dictée.
+    /// Vocabulaire modifié : le modèle est à recharger à la prochaine dictée.
     perime: Arc<AtomicBool>,
 }
 
 impl Dictee {
-    /// Arrête la dictée et libère le modèle (avant d'effacer ses fichiers).
+    /// Arrête la dictée et libère le modèle, avant suppression de ses fichiers.
     pub fn liberer(&self) {
         if let Some(arret) = self.ecoute.lock().unwrap().as_ref() {
             arret.store(true, Ordering::Relaxed);
@@ -73,7 +71,7 @@ fn vocabulaire(app: &AppHandle) -> Vocabulaire {
 
 #[derive(Serialize)]
 pub struct Etat {
-    /// La dictée existe pour ce type d'ordinateur.
+    /// Dictée prise en charge sur cette plateforme.
     disponible: bool,
     installe: bool,
     /// Place occupée sur le disque (octets).
@@ -98,7 +96,8 @@ pub fn dictee_etat(app: AppHandle, etat: tauri::State<Dictee>) -> Result<Etat, S
     })
 }
 
-/// Télécharge et installe le module. Répond quand c'est fini (ou annulé).
+/// Télécharge et installe le module. Se termine à la fin de l'installation ou à
+/// son annulation.
 #[tauri::command]
 pub async fn dictee_installer(app: AppHandle) -> Result<(), String> {
     let etat = app.state::<Dictee>();
@@ -111,7 +110,8 @@ pub async fn dictee_installer(app: AppHandle) -> Result<(), String> {
         *en_cours = Some(annule.clone());
     }
     let d = dossier(&app)?;
-    // Un ancien modèle chargé utiliserait des fichiers qu'on va remplacer.
+    // Un modèle déjà chargé utiliserait des fichiers sur le point d'être
+    // remplacés.
     *etat.moteur.lock().unwrap() = None;
     let app2 = app.clone();
     let resultat = tauri::async_runtime::spawn_blocking(move || {
@@ -141,12 +141,12 @@ pub fn dictee_desinstaller(app: AppHandle, etat: tauri::State<Dictee>) -> Result
     if etat.ecoute.lock().unwrap().is_some() {
         return Err("arrêtez d'abord la dictée".into());
     }
-    // Libère le modèle et le moteur avant d'effacer leurs fichiers.
+    // Libère le modèle et le moteur avant de supprimer leurs fichiers.
     *etat.moteur.lock().unwrap() = None;
     installation::desinstaller(&dossier(&app)?).map_err(|e| e.to_string())
 }
 
-/// Les commandes vocales, pour les montrer dans les réglages.
+/// Liste des commandes vocales, affichée dans les réglages.
 #[tauri::command]
 pub fn dictee_commandes() -> Vec<(String, String)> {
     tm_dictee::commandes::liste()
@@ -169,7 +169,7 @@ pub fn dictee_enregistrer_vocabulaire(
     }
     let json = serde_json::to_string_pretty(&vocabulaire).map_err(|e| e.to_string())?;
     std::fs::write(chemin, json).map_err(|e| e.to_string())?;
-    // Le modèle sera rechargé avec le nouveau vocabulaire à la prochaine dictée.
+    // Rechargement du modèle à la prochaine dictée.
     etat.perime.store(true, Ordering::Relaxed);
     Ok(())
 }
@@ -179,7 +179,7 @@ struct EtatDictee {
     etat: &'static str,
 }
 
-/// Commence la dictée (le micro s'ouvre une fois le modèle chargé).
+/// Démarre la dictée. Le micro s'ouvre une fois le modèle chargé.
 #[tauri::command]
 pub fn dictee_demarrer(app: AppHandle, etat: tauri::State<Dictee>) -> Result<(), String> {
     let d = dossier(&app)?;
@@ -208,7 +208,7 @@ pub fn dictee_demarrer(app: AppHandle, etat: tauri::State<Dictee>) -> Result<(),
     Ok(())
 }
 
-/// Arrête la dictée : la dernière phrase est encore transcrite.
+/// Arrête la dictée, après transcription de la dernière phrase.
 #[tauri::command]
 pub fn dictee_arreter(etat: tauri::State<Dictee>) {
     if let Some(arret) = etat.ecoute.lock().unwrap().as_ref() {
@@ -216,7 +216,7 @@ pub fn dictee_arreter(etat: tauri::State<Dictee>) {
     }
 }
 
-/// Le travail du fil de la dictée (voir en haut du fichier).
+/// Boucle du thread de dictée (étapes décrites en tête de fichier).
 fn dicter(
     app: &AppHandle,
     d: &Dossier,
@@ -236,7 +236,7 @@ fn dicter(
         return Ok(());
     }
 
-    // Le micro choisi dans les réglages du système.
+    // Micro par défaut du système.
     let micro = cpal::default_host()
         .default_input_device()
         .ok_or("aucun micro trouvé : branchez-en un, ou vérifiez les réglages du son")?;
@@ -247,8 +247,8 @@ fn dicter(
     let erreur = |e: cpal::Error| eprintln!("micro : {e}");
     let config: cpal::StreamConfig = reglage.into();
 
-    // Le son arrive dans le format du micro : on le ramène en nombres à
-    // virgule entre -1 et 1, sur une seule voie (moyenne des voies).
+    // Conversion du format du micro en `f32` entre -1 et 1, mono (moyenne des
+    // canaux).
     macro_rules! flux {
         ($t:ty, $conv:expr) => {{
             let envoi = envoi.clone();
@@ -295,7 +295,7 @@ fn dicter(
             Err(mpsc::RecvTimeoutError::Timeout) => continue,
             Err(mpsc::RecvTimeoutError::Disconnected) => return Err("le micro s'est arrêté".into()),
         };
-        // Volume (pour l'indicateur), envoyé dix fois par seconde au plus.
+        // Volume pour l'indicateur, émis au plus dix fois par seconde.
         let fort = morceau.iter().fold(0f32, |m, x| m.max(x.abs()));
         niveau = niveau.max(fort);
         if dernier_niveau.elapsed() >= Duration::from_millis(100) {
@@ -306,7 +306,7 @@ fn dicter(
         let phrases = detecteur.ecouter(&convertisseur.convertir(&morceau));
         ecrire(phrases);
     }
-    // Arrêt : on ferme le micro, puis on transcrit ce qui reste.
+    // Arrêt : fermeture du micro, puis transcription du son restant.
     drop(flux);
     let mut reste = Vec::new();
     while let Ok(m) = reception.try_recv() {
@@ -318,7 +318,7 @@ fn dicter(
     Ok(())
 }
 
-/// Message clair quand le micro refuse de s'ouvrir.
+/// Message d'erreur quand le micro ne s'ouvre pas.
 fn erreur_micro(debut: &str, e: cpal::Error) -> String {
     if e.kind() == cpal::ErrorKind::PermissionDenied {
         if cfg!(target_os = "macos") {

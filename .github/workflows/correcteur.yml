@@ -1,7 +1,6 @@
-# Essai complet du correcteur Grammalecte : télécharge la vraie extension
-# (7 Mo, depuis le site des extensions de Mozilla), l'installe, puis fait
-# tourner le correcteur sur une phrase pleine de fautes. Lancé seulement
-# quand le code du correcteur change (ou à la main, onglet « Actions »).
+# Test complet du correcteur : télécharge l'extension Grammalecte (7 Mo, site
+# des extensions de Mozilla), l'installe et corrige une phrase d'exemple. Lancé
+# quand le code du correcteur change, ou à la main.
 name: Correcteur
 
 on:

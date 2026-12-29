@@ -1,9 +1,8 @@
-// Table des matières (Insertion > Table des matières) : la liste des titres
-// de l'onglet (« Titre 1 » à « Titre 3 »), avec leur numéro de page en mode
-// page. Elle se met à jour toute seule ; un clic sur une ligne y amène.
+// Table des matières (Insertion > Table des matières) : titres de niveau 1 à 3
+// de l'onglet, avec leur numéro de page en mode page. Un clic mène au titre.
 //
-// Dans le document, ce n'est qu'un bloc vide : son contenu est recalculé à
-// l'affichage (et par Word, à partir du champ « TOC », à l'ouverture).
+// Le document ne contient qu'un bloc vide : le contenu est recalculé à
+// l'affichage, et par Word à partir du champ « TOC ».
 
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 
@@ -20,10 +19,10 @@ export interface TocOptions {
   pageOf: (editor: Editor, pos: number) => number | null;
 }
 
-/** Les vues ouvertes, pour les mettre à jour. */
+/** Vues affichées, à mettre à jour. */
 const views = new Set<() => void>();
 
-/** Recalcule toutes les tables des matières affichées. */
+/** Recalcule les tables des matières affichées. */
 export function refreshTocs() {
   for (const render of views) render();
 }
@@ -100,7 +99,7 @@ export const TableOfContents = Node.create<TocOptions>({
           }
           li.addEventListener("mousedown", (e) => {
             e.preventDefault();
-            // La position a pu changer depuis l'affichage : on cherche le titre.
+            // La position a pu changer depuis l'affichage : recherche du titre.
             let target = -1;
             let index = entries.indexOf(entry);
             editor.state.doc.descendants((node, pos) => {
@@ -124,7 +123,7 @@ export const TableOfContents = Node.create<TocOptions>({
           list.append(empty);
         }
         dom.replaceChildren(title, list);
-        // La hauteur a changé : les pages doivent être recalculées.
+        // Hauteur modifiée : déclenche un recalcul des pages.
         queueMicrotask(() => dom.dispatchEvent(new Event("tm-resize", { bubbles: true })));
       };
 

@@ -1,7 +1,5 @@
-// En-têtes et pieds de page : le même texte en haut et en bas de chaque
-// page, dans les marges (comme Google Docs). Il se modifie directement sur
-// n'importe quelle page ; les autres suivent. Le numéro de page est sous le
-// pied de page.
+// En-têtes et pieds de page, identiques sur toutes les pages et modifiables
+// depuis n'importe laquelle. Le numéro de page est placé sous le pied de page.
 
 import type { PageSetup } from "./extensions/pagination";
 
@@ -18,9 +16,9 @@ export class MarginsView {
     private deps: {
       setup: () => PageSetup;
       isPageless: () => boolean;
-      /** Le texte d'un en-tête ou d'un pied de page a été modifié. */
+      /** Appelé quand le texte d'un en-tête ou d'un pied de page change. */
       onInput: (part: Part, text: string) => void;
-      /** Échap : retour au texte. */
+      /** Appelé sur Échap : retour au texte. */
       onLeave: () => void;
     },
   ) {
@@ -29,7 +27,7 @@ export class MarginsView {
     paper.append(this.layer);
   }
 
-  /** Dessine les en-têtes et pieds de page des `pages` pages. */
+  /** Dessine les en-têtes et pieds de `pages` pages. */
   render(pages: number) {
     const setup = this.deps.setup();
     this.boxes = { header: [], footer: [] };
@@ -90,11 +88,11 @@ export class MarginsView {
     return el;
   }
 
-  /** Met le curseur dans l'en-tête (ou le pied de page) de la page visible. */
+  /** Place le curseur dans l'en-tête ou le pied de la page visible. */
   focus(part: Part, near: number) {
     const list = this.boxes[part];
     if (!list.length) return false;
-    // La boîte la plus proche du milieu de l'écran.
+    // Zone la plus proche du milieu de l'écran.
     let best = list[0];
     let distance = Infinity;
     for (const el of list) {

@@ -1,9 +1,8 @@
-// Onglets du document, comme dans Google Docs : chaque onglet a son propre
-// contenu (et son propre historique annuler / rétablir), et peut avoir des
-// sous-onglets, sur trois niveaux au plus.
+// Onglets du document, sur trois niveaux au plus. Chaque onglet a son contenu
+// et son historique d'annulation.
 //
-// Un seul éditeur sert pour tous les onglets : changer d'onglet remplace son
-// état (le document, la sélection, l'historique) par celui de l'onglet.
+// Un seul éditeur sert à tous les onglets : en changer remplace son état
+// ProseMirror (document, sélection, historique).
 
 import { createDocument, type Editor, type JSONContent } from "@tiptap/core";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
@@ -11,13 +10,13 @@ import { POSTIT_TAB_DOC, isBoardDoc } from "./extensions/postits";
 
 import { t } from "./i18n";
 
-/** Ce qui est enregistré (même forme que `Tab` dans tm-model). */
+/** Données enregistrées (même structure que `Tab` dans tm-model). */
 export interface TabData {
   id?: string;
   title: string;
   document: JSONContent;
   children?: TabData[];
-  /** Objectif de mots de l'onglet (absent = pas d'objectif). */
+  /** Objectif de mots (absent : aucun). */
   goal?: number;
 }
 
@@ -25,19 +24,19 @@ export interface TabNode {
   id: string;
   title: string;
   children: TabNode[];
-  /** État de l'éditeur une fois l'onglet ouvert (avec son historique). */
+  /** État de l'éditeur une fois l'onglet ouvert, historique compris. */
   state: EditorState | null;
-  /** Contenu, tant que l'onglet n'a jamais été ouvert. */
+  /** Contenu, tant que l'onglet n'a pas été ouvert. */
   json: JSONContent;
   /** Sous-onglets affichés dans le panneau. */
   expanded: boolean;
-  /** Objectif de mots (0 = pas d'objectif). */
+  /** Objectif de mots (0 : aucun). */
   goal: number;
 }
 
 export const MAX_TAB_LEVEL = 3;
 
-/** Les onglets tels qu'ils s'enregistrent (par défaut : ceux d'un document rangé). */
+/** Convertit les onglets au format d'enregistrement. */
 export function tabsToData(
   nodes: TabNode[],
   documentOf: (node: TabNode) => JSONContent = (n) => n.state?.doc.toJSON() ?? n.json,
@@ -62,7 +61,7 @@ export class TabTree {
     private editor: Editor,
     /** Appelé quand l'onglet affiché change. */
     private onSwitch: () => void,
-    /** Appelé quand les onglets changent (titre, ordre, ajout…). */
+    /** Appelé quand la liste des onglets change (titre, ordre, ajout…). */
     private onChange: () => void,
   ) {}
 
@@ -88,7 +87,7 @@ export class TabTree {
     return EditorState.create({ doc, plugins: this.editor.state.plugins });
   }
 
-  /** Remplace tous les onglets (ouverture d'un fichier). */
+  /** Remplace tous les onglets, à l'ouverture d'un fichier. */
   load(tabs: TabData[]) {
     this.roots = (tabs.length ? tabs : [{ title: t("Onglet 1"), document: EMPTY_DOC }]).map((t) =>
       this.node(t),
@@ -97,20 +96,20 @@ export class TabTree {
     this.show(this.roots[0]);
   }
 
-  /** Tout le document tel quel (historiques compris), pour le ranger pendant qu'on en montre un autre. */
+  /** État complet du document, historiques compris, pour en afficher un autre. */
   snapshot(): { roots: TabNode[]; activeId: string } {
     this.active().state = this.editor.state;
     return { roots: this.roots, activeId: this.activeId };
   }
 
-  /** Remet un document rangé par `snapshot`. */
+  /** Restaure un état produit par `snapshot`. */
   restore(snapshot: { roots: TabNode[]; activeId: string }) {
     this.roots = snapshot.roots;
     this.activeId = "";
     this.show(this.find(snapshot.activeId)?.node ?? this.roots[0]);
   }
 
-  /** Les onglets tels qu'ils seront enregistrés. */
+  /** Onglets au format d'enregistrement. */
   toData(): TabData[] {
     return tabsToData(this.roots, (n) => this.documentOf(n));
   }
@@ -121,10 +120,9 @@ export class TabTree {
   }
 
   /**
-   * Modifie les onglets qui ne sont pas affichés (l'onglet affiché passe par
-   * l'éditeur). `change` rend la transaction à appliquer, ou `null`. Chaque
-   * onglet garde son propre historique : la modification s'y annule (⌘Z).
-   * Rend le nombre d'onglets modifiés.
+   * Modifie les onglets non affichés. `change` renvoie la transaction à
+   * appliquer, ou `null` ; elle est annulable dans l'historique de l'onglet.
+   * Renvoie le nombre d'onglets modifiés.
    */
   updateHidden(change: (state: EditorState, node: TabNode) => Transaction | null): number {
     let count = 0;
@@ -139,14 +137,14 @@ export class TabTree {
     return count;
   }
 
-  /** L'état d'un onglet, pour le lire (créé et gardé s'il n'a jamais été ouvert). */
+  /** État d'un onglet en lecture, créé s'il n'a jamais été ouvert. */
   stateOf(node: TabNode): EditorState {
     if (node.id === this.activeId) return this.editor.state;
     node.state ??= this.createState(node.json);
     return node.state;
   }
 
-  /** Tous les onglets dans l'ordre du panneau, avec leur niveau (0 = onglet). */
+  /** Onglets dans l'ordre du panneau, avec leur niveau (0 : racine). */
   flat(): { node: TabNode; depth: number }[] {
     const out: { node: TabNode; depth: number }[] = [];
     const walk = (nodes: TabNode[], depth: number) => {
@@ -167,7 +165,7 @@ export class TabTree {
     return this.flat().find((e) => e.node.id === id);
   }
 
-  /** La liste qui contient l'onglet, et sa place dans cette liste. */
+  /** Liste contenant l'onglet, et son rang dans cette liste. */
   private siblings(id: string): { list: TabNode[]; index: number; parent: TabNode | null } | null {
     const search = (list: TabNode[], parent: TabNode | null): ReturnType<TabTree["siblings"]> => {
       const index = list.findIndex((n) => n.id === id);
@@ -186,10 +184,8 @@ export class TabTree {
   }
 
   /**
-   * Affiche un onglet dans l'éditeur. L'« état » ProseMirror (document,
-   * curseur, historique annuler / rétablir) de l'onglet qu'on quitte est
-   * rangé dans son `TabNode`, et celui du nouvel onglet est mis à sa place
-   * (créé à partir de son JSON la première fois qu'on l'ouvre).
+   * Affiche un onglet : enregistre l'état de l'éditeur dans l'onglet quitté et
+   * charge celui du nouveau (créé depuis son JSON à la première ouverture).
    */
   private show(node: TabNode) {
     const current = this.find(this.activeId)?.node;
@@ -207,8 +203,8 @@ export class TabTree {
   }
 
   /**
-   * Nouvel onglet après `afterId` (ou à la fin), ou sous-onglet de
-   * `parentId`. `postits` : un onglet Post-it (une grille de post-it).
+   * Ajoute un onglet après `afterId` (ou à la fin), ou un sous-onglet de
+   * `parentId`. `postits` : onglet Post-it.
    */
   add(options: { parentId?: string; afterId?: string; postits?: boolean } = {}) {
     const node = options.postits
@@ -239,13 +235,13 @@ export class TabTree {
     return `${base} ${n}`;
   }
 
-  /** Est-ce un onglet Post-it ? */
+  /** Indique si l'onglet est un onglet Post-it. */
   isBoard(node: TabNode) {
     if (node.id === this.activeId) return isBoardDoc(this.editor.state.doc);
     return node.state ? isBoardDoc(node.state.doc) : isBoardDoc(node.json);
   }
 
-  /** Change l'objectif de mots d'un onglet (0 = aucun). */
+  /** Change l'objectif de mots d'un onglet (0 : aucun). */
   setGoal(id: string, goal: number) {
     const found = this.find(id);
     if (!found) return;
@@ -261,7 +257,10 @@ export class TabTree {
     this.onChange();
   }
 
-  /** Supprime un onglet et ses sous-onglets (jamais le dernier). */
+  /**
+   * Supprime un onglet et ses sous-onglets. Le dernier onglet ne peut pas
+   * l'être.
+   */
   remove(id: string) {
     const place = this.siblings(id);
     if (!place || this.roots.length === 1 && place.list === this.roots && this.roots[0].id === id) return false;
@@ -270,7 +269,8 @@ export class TabTree {
     const containsActive = !!wasActive && (removed.id === this.activeId || this.flatOf(removed).includes(this.activeId));
     place.list.splice(place.index, 1);
     if (containsActive) {
-      // L'onglet qui prend sa place : le précédent, sinon le parent, sinon le premier.
+      // Onglet affiché ensuite : le précédent, sinon le parent, sinon le
+      // premier.
       const next = place.list[place.index - 1] ?? place.list[place.index] ?? place.parent ?? this.roots[0];
       this.activeId = "";
       this.show(next);
@@ -283,7 +283,7 @@ export class TabTree {
     return node.children.flatMap((c) => [c.id, ...this.flatOf(c)]);
   }
 
-  /** Monte (-1) ou descend (+1) un onglet parmi ses voisins. */
+  /** Déplace un onglet d'un rang vers le haut (-1) ou le bas (+1). */
   move(id: string, delta: -1 | 1) {
     const place = this.siblings(id);
     if (!place) return;
@@ -295,9 +295,8 @@ export class TabTree {
   }
 
   /**
-   * Peut-on poser l'onglet `id` avant, après ou dans `targetId` (glisser-
-   * déposer) ? Pas dans lui-même ni ses sous-onglets, et pas au-delà de trois
-   * niveaux.
+   * Indique si l'onglet `id` peut être déposé avant, après ou dans `targetId` :
+   * exclut ses propres sous-onglets et plus de trois niveaux.
    */
   canMoveTo(id: string, targetId: string, where: "before" | "after" | "inside") {
     const moving = this.find(id);
@@ -308,7 +307,7 @@ export class TabTree {
     return depth + this.height(moving.node) <= MAX_TAB_LEVEL - 1;
   }
 
-  /** Déplace un onglet (avec ses sous-onglets) avant, après ou dans un autre. */
+  /** Déplace un onglet et ses sous-onglets avant, après ou dans un autre. */
   moveTo(id: string, targetId: string, where: "before" | "after" | "inside") {
     if (!this.canMoveTo(id, targetId, where)) return false;
     const from = this.siblings(id)!;
@@ -337,7 +336,7 @@ export class TabTree {
     return node.children.length ? 1 + Math.max(...node.children.map((c) => this.height(c))) : 0;
   }
 
-  /** Devient un sous-onglet de l'onglet du dessus. */
+  /** Transforme en sous-onglet de l'onglet précédent. */
   indent(id: string) {
     if (!this.canIndent(id)) return;
     const place = this.siblings(id)!;
@@ -348,7 +347,7 @@ export class TabTree {
     this.onChange();
   }
 
-  /** Remonte d'un niveau (juste après son parent). */
+  /** Remonte d'un niveau, juste après son parent. */
   outdent(id: string) {
     const place = this.siblings(id);
     if (!place?.parent) return;

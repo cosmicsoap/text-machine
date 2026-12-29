@@ -1,26 +1,19 @@
-//! Lecture et écriture LibreOffice (`.odt`, format OpenDocument) pour Text
-//! Machine.
+//! Lecture et écriture OpenDocument (`.odt`).
 //!
-//! Un fichier `.odt` est un dossier compressé (zip) qui contient surtout :
+//! Contenu de l'archive zip :
+//! - `content.xml` : texte et styles automatiques ;
+//! - `styles.xml` : styles nommés, mise en page, en-tête et pied de page ;
+//! - `Pictures/` : images ;
+//! - `META-INF/manifest.xml` : liste des fichiers.
 //!
-//! - `content.xml` : le texte, avec ses mises en forme « automatiques »
-//!   (gras d'un mot, alignement d'un paragraphe…) ;
-//! - `styles.xml` : les styles nommés (« Titre 1 », « Citation »…), la
-//!   mise en page, l'en-tête et le pied de page ;
-//! - `Pictures/` : les images ;
-//! - `META-INF/manifest.xml` : la liste des fichiers.
+//! Éléments pris en charge : styles (intégrés et personnalisés), mise en forme
+//! des caractères, liens, listes, cases à cocher, tableaux (en-tête répété,
+//! cellules fusionnées, largeurs), images, notes de bas de page, commentaires
+//! et réponses, suggestions, sauts de page, table des matières, onglets,
+//! post-it, format de page, marges, en-tête, pied de page et numéros. Les notes
+//! de travail ne sont jamais écrites.
 //!
-//! Gardé dans les deux sens : styles (texte normal, titre, titres 1 à 5,
-//! citation, code, styles personnalisés), gras/italique/souligné/barré,
-//! exposant et indice, police, taille, couleur, surlignage, liens, listes à
-//! puces et numérotées (imbriquées), cases à cocher, tableaux (ligne d'en-
-//! tête répétée, cases fusionnées, largeur des colonnes), images, notes de
-//! bas de page, commentaires (avec réponses), suggestions (modifications
-//! suivies), sauts de page, table des matières, onglets, post-it, format de
-//! page, marges, en-tête, pied de page et numéros de page. Les notes de
-//! travail ne sont jamais écrites.
-//!
-//! L'écriture est dans ce fichier, la lecture dans `import.rs`.
+//! Écriture : ce fichier ; lecture : `import.rs`.
 
 mod import;
 
@@ -43,21 +36,20 @@ pub enum OdtError {
     Odt(String),
 }
 
-/// Un cran de retrait : 1,27 cm, comme dans l'éditeur.
+/// Un cran de retrait : 1,27 cm.
 pub(crate) const INDENT_STEP_CM: f64 = 1.27;
-/// Styles des titres d'onglet (« TM Onglet 1 », « TM Onglet 2 »…) : ils
-/// permettent de retrouver les onglets à l'ouverture.
+/// Préfixe des styles de titres d'onglet (« TM Onglet 1 »…), qui permettent de
+/// restaurer les onglets.
 pub(crate) const TAB_STYLE: &str = "TM Onglet";
 pub(crate) const POSTIT_STYLE: &str = "TM Post-it";
 /// Préfixe des styles personnalisés de Text Machine (« TM_dialogue »).
 pub(crate) const CUSTOM_PREFIX: &str = "TM_";
 pub(crate) const CHAR_PREFIX: &str = "TMChar_";
-/// Repères des réponses dans le texte d'un commentaire.
+/// Repère des réponses dans le texte d'un commentaire.
 pub(crate) const REPLY_MARK: &str = "\u{2014} ";
 
-/// Graisses nommées dans le nom de la police (« Lexend Light ») : c'est
-/// ainsi que LibreOffice et Word désignent les graisses autres que normal
-/// et gras.
+/// Noms des graisses autres que normal et gras, que LibreOffice et Word
+/// désignent par la police (« Lexend Light »).
 pub(crate) const WEIGHT_NAMES: [(u16, &str); 7] = [
     (100, "Thin"),
     (200, "ExtraLight"),
@@ -68,7 +60,7 @@ pub(crate) const WEIGHT_NAMES: [(u16, &str); 7] = [
     (900, "Black"),
 ];
 
-/// La police d'une famille dans une graisse, et le gras.
+/// Police et gras correspondant à une famille et à une graisse.
 fn named_font(family: &str, weight: u16) -> (String, bool) {
     let rounded = ((weight as f64 / 100.0).round() as u16).clamp(1, 9) * 100;
     match WEIGHT_NAMES.iter().find(|(w, _)| *w == rounded) {
@@ -77,7 +69,7 @@ fn named_font(family: &str, weight: u16) -> (String, bool) {
     }
 }
 
-/// Exporte le document en `.odt` (le contenu du fichier).
+/// Exporte le document au format `.odt`.
 pub fn export(doc: &Document, page: &PageSetup, styles: &StyleSheet) -> Result<Vec<u8>, OdtError> {
     let mut w = Writer::new(page, styles);
     w.headings = tm_model::headings_by_tab(&doc.content);
@@ -87,7 +79,7 @@ pub fn export(doc: &Document, page: &PageSetup, styles: &StyleSheet) -> Result<V
         let style = w.para_style(&BlockStyle::default(), None, true);
         let _ = write!(body, r#"<text:p text:style-name="{style}"/>"#);
     }
-    // Commentaires encore ouverts à la fin.
+    // Commentaires encore ouverts à la fin du document.
     for id in std::mem::take(&mut w.open_comments) {
         let _ = write!(body, r#"<office:annotation-end office:name="{}"/>"#, esc(&id));
     }
@@ -99,7 +91,7 @@ pub fn export(doc: &Document, page: &PageSetup, styles: &StyleSheet) -> Result<V
     let deflated =
         zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     let err = |e: zip::result::ZipError| OdtError::Odt(e.to_string());
-    // Le type du fichier en premier, non compressé (exigé par le format).
+    // `mimetype` en premier et non compressé (imposé par le format).
     zip.start_file("mimetype", stored).map_err(err)?;
     zip.write_all(MIME.as_bytes())?;
     for (name, data) in [
@@ -145,7 +137,7 @@ pub(crate) fn esc(text: &str) -> String {
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
-            // Caractères interdits en XML : retirés.
+            // Caractères interdits en XML.
             c if (c as u32) < 0x20 && !matches!(c, '\t' | '\n' | '\r') => {}
             c => out.push(c),
         }
@@ -181,8 +173,8 @@ fn num(v: f64) -> String {
     }
 }
 
-/// Le nom OpenDocument d'un style personnalisé de Text Machine. « Sous-
-/// titre » et « Légende » prennent les styles habituels de LibreOffice.
+/// Nom OpenDocument d'un style personnalisé. « Sous-titre » et « Légende »
+/// utilisent les styles standard de LibreOffice.
 pub(crate) fn custom_style_name(id: &str) -> String {
     match id {
         "sous-titre" => "Subtitle".into(),
@@ -272,7 +264,7 @@ fn odf_align(align: &str) -> &'static str {
     }
 }
 
-/// Les polices citées, déclarées en tête des fichiers.
+/// Polices utilisées, déclarées en tête des fichiers.
 #[derive(Default)]
 struct Fonts(Vec<String>);
 
@@ -298,14 +290,14 @@ impl Fonts {
     }
 }
 
-/// Ce qui s'applique aux paragraphes selon l'endroit où ils sont.
+/// Contexte appliqué aux paragraphes.
 #[derive(Clone, Default)]
 struct Ctx {
     /// Style nommé imposé (citation, code, cellule d'en-tête…).
     style: Option<String>,
     /// Préfixe d'une case à cocher (☐ ou ☑).
     task: Option<&'static str>,
-    /// Retrait en plus (cases à cocher imbriquées).
+    /// Retrait supplémentaire (cases à cocher imbriquées).
     indent: u8,
 }
 
@@ -320,14 +312,14 @@ struct Writer {
     pictures: Vec<(String, String, Vec<u8>)>,
     notes: usize,
     tables: usize,
-    /// Prochain paragraphe : commence une nouvelle page.
+    /// Le prochain paragraphe commence une nouvelle page.
     pending_break: bool,
     first_block: bool,
     first_page_done: bool,
     open_comments: Vec<String>,
-    /// Commentaires déjà écrits (une plage peut couvrir plusieurs morceaux).
+    /// Commentaires déjà écrits (une plage peut couvrir plusieurs fragments).
     written_comments: std::collections::HashSet<String>,
-    /// Suggestions : les zones modifiées, déclarées en tête du texte.
+    /// Suggestions : zones modifiées, déclarées en tête du texte.
     changes: Vec<String>,
     /// Titres de chaque onglet, pour les tables des matières.
     headings: Vec<Vec<(u8, String)>>,
@@ -360,7 +352,7 @@ impl Writer {
         }
     }
 
-    /// Un style automatique (créé une seule fois pour des propriétés données).
+    /// Crée un style automatique, ou renvoie celui qui a les mêmes propriétés.
     fn auto_style(&mut self, prefix: &'static str, xml_inside: String) -> String {
         if let Some(name) = self.auto.get(&format!("{prefix}|{xml_inside}")) {
             return name.clone();
@@ -373,8 +365,8 @@ impl Writer {
         name
     }
 
-    /// Style d'un paragraphe : son style nommé, plus alignement, interligne,
-    /// retrait et saut de page.
+    /// Style d'un paragraphe : style nommé, alignement, interligne, retrait et
+    /// saut de page.
     fn para_style(&mut self, attrs: &BlockStyle, named: Option<&str>, page_break: bool) -> String {
         let parent = named
             .map(str::to_string)
@@ -393,9 +385,8 @@ impl Writer {
         if page_break {
             props.push_str(r#" fo:break-before="page""#);
         }
-        // Première page sans en-tête ni pied de page : le premier paragraphe
-        // prend la page « First Page ».
-        // Il porte aussi le numéro de la première page, s'il n'est pas 1.
+        // Le premier paragraphe porte la page « First Page » (sans en-tête ni
+        // pied) et le numéro de la première page s'il diffère de 1.
         let first = !std::mem::replace(&mut self.first_page_done, true);
         let first_number = self.page.first_page_number;
         let master = match (first, self.page.different_first_page) {
@@ -416,7 +407,7 @@ impl Writer {
         self.auto_style("P", xml)
     }
 
-    /// Style automatique d'un morceau de texte, d'après ses marques.
+    /// Style automatique d'un fragment de texte, d'après ses marques.
     fn text_style(&mut self, marks: &[Mark]) -> Option<String> {
         let mut props = String::new();
         let mut parent = None;
@@ -552,7 +543,7 @@ impl Writer {
             Block::CodeBlock { content, .. } => {
                 let brk = self.take_break();
                 let style = self.para_style(&BlockStyle::default(), Some("Preformatted_20_Text"), brk);
-                // Tout le bloc dans un paragraphe, une ligne par retour à la ligne.
+                // Bloc entier dans un paragraphe, avec ses retours à la ligne.
                 let mut text = String::new();
                 for i in content {
                     match i {
@@ -574,9 +565,9 @@ impl Writer {
             Block::Table { content } => self.table(content, out),
             Block::TableRow { .. } | Block::TableCell { .. } | Block::TableHeader { .. } => {}
             Block::TabTitle { attrs } => {
-                // Les titres de chaque onglet, pour sa table des matières.
+                // Titres de l'onglet, pour sa table des matières.
                 self.section += 1;
-                // Chaque onglet commence une page (sauf le premier).
+                // Chaque onglet commence une page, sauf le premier.
                 let brk = !self.first_block || self.take_break();
                 self.pending_break = false;
                 let named = style_name(&format!("{TAB_STYLE} {}", attrs.level));
@@ -630,7 +621,8 @@ impl Writer {
                 Block::ListItem { content } => {
                     for b in content {
                         match b {
-                            // Dans un élément de liste : paragraphes et listes seulement.
+                            // Un élément de liste n'accepte que des paragraphes
+                            // et des listes.
                             Block::Paragraph { .. } | Block::BulletList { .. } | Block::OrderedList { .. } => {
                                 self.block(b, out, ctx)
                             }
@@ -643,7 +635,7 @@ impl Writer {
                                 ctx,
                             ),
                             other => {
-                                // Autre chose dans une liste : son texte.
+                                // Autre contenu : texte seul.
                                 let text = Document::new(vec![other.clone()]).plain_text();
                                 out.push_str("<text:p>");
                                 write_text(out, text.trim_end());
@@ -666,7 +658,7 @@ impl Writer {
                 Inline::Text { marks, .. } => marks,
                 _ => &[],
             };
-            // Les notes de travail ne sortent jamais de Text Machine.
+            // Les notes de travail ne sont jamais écrites.
             if annotations::is_note(marks) {
                 continue;
             }
@@ -701,7 +693,7 @@ impl Writer {
                 }
             }
 
-            // Lien : ouvert tant que le même lien continue.
+            // Un lien reste ouvert tant que les fragments ont la même adresse.
             let href = marks.iter().find_map(|m| match m {
                 Mark::Link { attrs } => Some(attrs.href.clone()),
                 _ => None,
@@ -728,8 +720,8 @@ impl Writer {
                         _ => None,
                     });
                     if let Some((false, attrs)) = change {
-                        // Texte retiré : il vit dans la liste des suggestions,
-                        // un repère marque sa place.
+                        // Texte supprimé : stocké dans la liste des
+                        // suggestions, avec un repère dans le texte.
                         let id = self.change(false, attrs, text);
                         let _ = write!(out, r#"<text:change text:change-id="{id}"/>"#);
                         continue;
@@ -772,7 +764,8 @@ impl Writer {
         }
     }
 
-    /// Déclare une suggestion (ajout ou retrait) et renvoie son numéro.
+    /// Déclare une suggestion (ajout ou suppression) et renvoie son
+    /// identifiant.
     fn change(&mut self, insertion: bool, attrs: &ChangeAttrs, deleted: &str) -> String {
         let id = format!("ct{}", self.changes.len() + 1);
         let mut info = format!("<office:change-info><dc:creator>{}</dc:creator>", esc(&attrs.word_author()));
@@ -799,8 +792,8 @@ impl Writer {
         let Ok(reader) = image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format() else {
             return;
         };
-        // PNG, JPEG et GIF tels quels (on ne lit que leur taille) ; le reste
-        // (WebP…) en PNG.
+        // PNG, JPEG et GIF sont conservés tels quels ; les autres formats sont
+        // convertis en PNG.
         let (bytes, mime, ext, (w, h)) = match mime.as_str() {
             "image/png" | "image/jpeg" | "image/jpg" | "image/gif" => {
                 let Ok(size) = reader.into_dimensions() else {
@@ -826,8 +819,8 @@ impl Writer {
         };
         let (w, h) = (w as f64, h as f64);
         let name = format!("Pictures/image{}.{ext}", self.pictures.len() + 1);
-        // Taille affichée (pixels à 96 ppp) : celle réglée dans l'éditeur,
-        // sinon la taille réelle, sans dépasser la largeur du texte.
+        // Taille affichée (pixels à 96 ppp) : celle de l'éditeur, sinon la
+        // taille réelle, limitée à la largeur du texte.
         let mut dw = width.unwrap_or(w) * 2.54 / 96.0;
         let mut dh = height.map(|h| h * 2.54 / 96.0).unwrap_or(dw * h / w.max(1.0));
         if dw > self.content_width_cm {
@@ -867,7 +860,7 @@ impl Writer {
             .map(|r| r.iter().map(|c| attrs_of(c).colspan.max(1) as usize).sum::<usize>())
             .unwrap_or(1)
             .max(1);
-        // Largeur des colonnes : celle réglée à la souris, sinon parts égales.
+        // Largeur des colonnes définie par l'utilisateur, sinon parts égales.
         let mut widths = vec![self.content_width_cm / cols as f64; cols];
         if let Some(first) = rows.first() {
             let px: Vec<Option<u32>> = first
@@ -909,7 +902,7 @@ impl Writer {
                 ),
             )
         };
-        // Lignes d'en-tête : celles du haut faites de cases d'en-tête.
+        // Lignes d'en-tête : premières lignes composées de cellules d'en-tête.
         let header_rows = rows
             .iter()
             .take_while(|r| !r.is_empty() && r.iter().all(|c| matches!(c, Block::TableHeader { .. })))
@@ -987,7 +980,7 @@ impl Writer {
         let entries = self.headings.get(self.section).cloned().unwrap_or_default();
         let mut any = false;
         for (level, text) in entries {
-            // Titres 1 à 3 (niveaux 2 à 4 de Text Machine).
+            // Titres 1 à 3 (niveaux 2 à 4 du modèle).
             if !(2..=4).contains(&level) {
                 continue;
             }
@@ -1127,7 +1120,8 @@ impl Writer {
                 }
             }
         }
-        // Sous-titre et Légende cités sans être dans la feuille : styles simples.
+        // Sous-titre et Légende absents de la feuille de styles : définitions
+        // minimales.
         if !has_subtitle {
             add(&mut named, &mut fonts, "Subtitle", "Sous-titre", Some("Standard"), &ParagraphStyle { font_size: 15.0, color: Some("#666666".into()), ..normal.clone() }, "", None, "chapter");
         }
@@ -1144,7 +1138,8 @@ impl Writer {
         let footer_lines: Vec<&str> = p.footer.lines().filter(|l| !l.trim().is_empty()).collect();
         let has_header = !header_lines.is_empty();
         let has_footer = !footer_lines.is_empty() || p.page_numbers;
-        // Les marges du texte restent celles choisies : l'en-tête est pris dedans.
+        // L'en-tête et le pied sont pris sur les marges, pour conserver la zone
+        // de texte.
         let hf = |show: bool, margin: f64, tag: &str| {
             if show {
                 format!(
@@ -1224,7 +1219,7 @@ impl Writer {
     }
 }
 
-/// Listes à puces et numérotées, sur cinq niveaux d'imbrication.
+/// Listes à puces et numérotées, sur cinq niveaux.
 const LIST_STYLES_NAMED: &str = concat!(
     r#"<text:list-style style:name="TM_Puces" style:display-name="TM Puces">"#,
     r#"<text:list-level-style-bullet text:level="1" text:bullet-char="•"><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="1.27cm" fo:text-indent="-0.635cm" fo:margin-left="1.27cm"/></style:list-level-properties></text:list-level-style-bullet>"#,
@@ -1242,7 +1237,7 @@ const LIST_STYLES_NAMED: &str = concat!(
     r#"</text:list-style>"#,
 );
 
-/// Un commentaire (et ses réponses, une par paragraphe « — Auteur : »).
+/// Écrit un commentaire et ses réponses (un paragraphe « — Auteur : » chacune).
 fn write_annotation(out: &mut String, c: &CommentAttrs) {
     let _ = write!(out, r#"<office:annotation office:name="{}""#, esc(&c.id));
     if c.resolved {
@@ -1273,14 +1268,14 @@ fn write_annotation(out: &mut String, c: &CommentAttrs) {
     out.push_str("</office:annotation>");
 }
 
-/// Du texte, avec les espaces répétées (`<text:s/>`) et les tabulations.
+/// Écrit du texte, avec les espaces répétées (`<text:s/>`) et les tabulations.
 fn write_text(out: &mut String, text: &str) {
     let mut spaces = 0usize;
     let flush = |out: &mut String, spaces: &mut usize, at_start: bool| {
         if *spaces == 0 {
             return;
         }
-        // Une seule espace au milieu du texte s'écrit telle quelle.
+        // Une espace isolée au milieu du texte est écrite telle quelle.
         if *spaces == 1 && !at_start {
             out.push(' ');
         } else if at_start {
@@ -1314,7 +1309,7 @@ fn write_text(out: &mut String, text: &str) {
             }
         }
     }
-    // Espaces à la fin : gardées.
+    // Espaces finales conservées.
     if spaces > 0 {
         if at_start {
             let _ = write!(out, r#"<text:s text:c="{spaces}"/>"#);

@@ -1,9 +1,8 @@
-//! Essai complet avec le vrai module : téléchargement (près de 700 Mo),
-//! chargement du moteur et transcription d'un enregistrement en français.
+//! Test complet avec le vrai module : téléchargement (près de 700 Mo),
+//! chargement du moteur et transcription d'un enregistrement.
 //!
-//! Trop long pour chaque vérification : il ne tourne que si la variable
-//! TM_DICTEE_DOSSIER donne un dossier où installer le module (voir
-//! .github/workflows/dictee.yml).
+//! Exécuté seulement si TM_DICTEE_DOSSIER désigne un dossier d'installation
+//! (voir .github/workflows/dictee.yml).
 
 use std::sync::atomic::AtomicBool;
 
@@ -39,7 +38,7 @@ fn installer_puis_dicter() {
     eprintln!("texte : {texte}");
     assert!(texte.split_whitespace().count() >= 5, "{texte}");
 
-    // 2. Le détecteur de voix découpe l'enregistrement, entouré de silence.
+    // 2. Découpage de l'enregistrement, entouré de silence, par le détecteur.
     let mut d = m.detecteur(&dossier).expect("détecteur");
     let mut son = vec![0.0f32; 16_000];
     son.extend_from_slice(&voix);
@@ -52,9 +51,9 @@ fn installer_puis_dicter() {
     assert!(!phrases.is_empty());
     let morceaux: Vec<String> = phrases.iter().map(|p| m.transcrire(p)).collect();
     eprintln!("par phrases : {morceaux:?}");
-    // Du silence seul ne donne rien.
+    // Silence seul : aucun résultat.
     assert!(d.ecouter(&vec![0.0; 48_000]).is_empty() && d.terminer().is_empty());
-    // Un clic bref non plus.
+    // Clic bref : aucun résultat.
     let mut clic = vec![0.0f32; 16_000];
     clic.extend((0..1_600).map(|i| if i % 2 == 0 { 0.5 } else { -0.5 }));
     clic.extend(vec![0.0f32; 32_000]);
@@ -64,7 +63,7 @@ fn installer_puis_dicter() {
     eprintln!("clic : {textes:?}");
     assert!(textes.is_empty(), "{textes:?}");
 
-    // 2 bis. Comme le micro : 48 kHz, ramené à 16 kHz par le moteur.
+    // 2 bis. Son en 48 kHz, converti en 16 kHz par le moteur.
     let micro = tm_dictee::son::Reechantillonneur::new(16_000 / 3).convertir(&voix); // ×3
     let mut conv = m.convertisseur(48_000);
     let retour: Vec<f32> = micro.chunks(4_800).flat_map(|c| conv.convertir(c)).collect();
@@ -75,7 +74,7 @@ fn installer_puis_dicter() {
     drop(d);
     drop(m);
 
-    // 3. Avec mots favoris et remplacements (recherche élargie).
+    // 3. Avec mots favoris et remplacements (recherche en faisceau).
     let premier = texte.split_whitespace().find(|w| w.chars().all(char::is_alphabetic) && w.len() > 3).unwrap().to_string();
     let vocabulaire = Vocabulaire {
         commandes: true,

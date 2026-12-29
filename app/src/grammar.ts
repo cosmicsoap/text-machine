@@ -1,21 +1,15 @@
 // Correcteur français Grammalecte (Outils > Correcteur Grammalecte).
 //
-// Grammalecte (https://grammalecte.net) n'est pas dans l'application : on
-// l'installe à la demande (voir app/src-tauri/src/correcteur.rs et le crate
-// tm-correcteur). Une fois installé, il tourne ici même, dans un « worker »
-// (un programme à part de la page) : la frappe n'est jamais ralentie, et
-// rien ne part sur Internet.
+// Installé à la demande (app/src-tauri/src/correcteur.rs, crate tm-correcteur),
+// puis exécuté hors ligne dans un Web Worker, sans bloquer la frappe.
 //
-// Comment ça marche :
-// 1. chaque paragraphe est envoyé au worker, qui rend ses fautes
-//    (orthographe, grammaire, typographie) ;
-// 2. les fautes sont soulignées (rouge : orthographe, bleu : grammaire et
-//    typographie), sans toucher au document ;
-// 3. le curseur dans une faute affiche une bulle : l'explication, les
-//    corrections proposées (un clic remplace), « Ignorer » et, pour un mot
-//    inconnu, « Ajouter au dictionnaire ».
-// Les résultats sont gardés par texte de paragraphe : un paragraphe déjà
-// vérifié ne l'est pas deux fois.
+// 1. Chaque paragraphe est envoyé au worker, qui renvoie ses fautes.
+// 2. Les fautes sont soulignées par des décorations (rouge : orthographe ;
+//    bleu : grammaire et typographie).
+// 3. Une bulle propose l'explication, les corrections, « Ignorer » et « Ajouter
+//    au dictionnaire ».
+//
+// Les résultats sont mis en cache par texte de paragraphe.
 
 import type { Editor } from "@tiptap/core";
 import { Extension } from "@tiptap/core";
@@ -27,14 +21,14 @@ import { listen } from "@tauri-apps/api/event";
 
 import { t, tp, num, tMessage } from "./i18n";
 
-/** Une faute trouvée dans un paragraphe. */
+/** Faute trouvée dans un paragraphe. */
 export interface Fault {
   start: number;
   end: number;
   kind: "spell" | "gram" | "typo";
   message: string;
   suggestions: string[];
-  /** Règle de Grammalecte (pour « Ignorer »), ou le mot inconnu. */
+  /** Règle de Grammalecte (pour « Ignorer »), ou mot inconnu. */
   rule: string;
 }
 
@@ -44,12 +38,11 @@ interface Progress {
   total: number;
 }
 
-/** Fautes de typographie : soulignées plus discrètement. */
+/** Fautes de typographie : soulignement plus discret. */
 const TYPO_TYPES = new Set(["typo", "apos", "esp", "nbsp", "eepi", "tu", "maj", "num", "virg", "unit", "liga"]);
 
-// Partie du worker écrite pour Text Machine : elle reçoit les paragraphes
-// et rend les fautes. Le reste (Grammalecte et ses dictionnaires) vient de
-// `correcteur_code`.
+// Partie du worker propre à Text Machine : reçoit les paragraphes et renvoie
+// les fautes. Grammalecte et ses dictionnaires viennent de `correcteur_code`.
 const WORKER_GLUE = `
 ;helpers.loadFile = (p) => GRAMMALECTE_FICHIERS[p] ?? null;
 let tmSpell = null;
@@ -92,7 +85,7 @@ onmessage = (e) => {
 
 const key = new PluginKey<DecorationSet>("grammar");
 
-/** Le texte d'un paragraphe, une position par caractère (comme ProseMirror). */
+/** Texte d'un paragraphe, avec un caractère par position ProseMirror. */
 function blockText(node: PmNode): string {
   return node.textBetween(0, node.content.size, undefined, " ");
 }
@@ -109,7 +102,7 @@ function setPref(name: string, value: string) {
   try {
     localStorage.setItem(`tm.${name}`, value);
   } catch {
-    /* pas grave */
+    /* non bloquant */
   }
 }
 
@@ -120,12 +113,12 @@ export class Grammar {
   private starting: Promise<void> | null = null;
   /** Fautes par texte de paragraphe. */
   private cache = new Map<string, Fault[]>();
-  /** Paragraphes envoyés au worker, pas encore revenus. */
+  /** Paragraphes envoyés au worker, en attente de réponse. */
   private waiting = new Set<string>();
   private timer: number | undefined;
-  /** Fautes ignorées pendant cette session (« règle|passage »). */
+  /** Fautes ignorées pendant la session (« règle|passage »). */
   private ignored = new Set<string>();
-  /** Mots ajoutés au dictionnaire personnel (gardés sur l'ordinateur). */
+  /** Dictionnaire personnel, conservé localement. */
   private personal = new Set<string>(JSON.parse(prefs("dictionnaire", "[]")) as string[]);
   private bubble = document.getElementById("grammar-bubble") as HTMLElement;
   private suggestWaiters = new Map<string, (words: string[]) => void>();
@@ -134,7 +127,7 @@ export class Grammar {
 
   constructor(
     private getEditor: () => Editor,
-    /** Appelé quand le correcteur s'allume ou s'éteint (menu, barre d'outils). */
+    /** Appelé à l'activation ou à la désactivation du correcteur. */
     private onChange: () => void,
   ) {
     this.bubble.addEventListener("mousedown", (e) => e.preventDefault());
@@ -144,7 +137,7 @@ export class Grammar {
     this.dialog.querySelector("#grammar-words-btn")!.addEventListener("click", () => this.clearPersonal());
   }
 
-  /** Le correcteur est-il allumé (et installé) ? */
+  /** Vrai si le correcteur est installé et activé. */
   get enabled() {
     return this.installed && prefs("grammalecte", "1") === "1";
   }
@@ -162,7 +155,7 @@ export class Grammar {
     return { typo, apos: typo, eepi: typo, nbsp: this.nbsp };
   }
 
-  /** Au démarrage : le correcteur est-il installé ? Si oui et allumé, on le lance. */
+  /** Au démarrage : lance le correcteur s'il est installé et activé. */
   async init() {
     const state = await invoke<{ installe: boolean }>("correcteur_etat").catch(() => ({ installe: false }));
     this.installed = state.installe;
@@ -188,7 +181,7 @@ export class Grammar {
   }
 
   private sendOptions() {
-    // Les anciennes fautes ne valent plus : tout est revérifié.
+    // Résultats précédents périmés : nouvelle vérification complète.
     this.cache.clear();
     this.worker?.postMessage({ type: "options", options: this.options() });
     this.refresh();
@@ -212,7 +205,8 @@ export class Grammar {
             else if (e.data?.type === "error") reject(new Error(e.data.message));
           };
           worker.addEventListener("message", first, { once: true });
-          // Programme abîmé (installation incomplète…) : on n'attend pas pour rien.
+          // Code du worker invalide (installation incomplète…) : échec
+          // immédiat.
           worker.addEventListener("error", (e) => reject(new Error(e.message)), { once: true });
           worker.postMessage({ type: "init", options: this.options() });
         });
@@ -238,7 +232,7 @@ export class Grammar {
 
   // --- Vérification ---
 
-  /** Après une modification : vérifie les paragraphes nouveaux, un peu plus tard. */
+  /** Planifie la vérification des paragraphes nouveaux ou modifiés. */
   schedule() {
     if (!this.enabled) return;
     window.clearTimeout(this.timer);
@@ -260,7 +254,7 @@ export class Grammar {
       }
       return false;
     });
-    // La mémoire ne grossit pas sans fin : on oublie ce qui n'est plus là.
+    // Limite la taille du cache.
     if (this.cache.size > 5000) this.cache.clear();
   }
 
@@ -282,7 +276,7 @@ export class Grammar {
         (s): Fault => ({ start: s.start, end: s.end, kind: "spell", message: t("Mot inconnu du dictionnaire."), suggestions: [], rule: s.word }),
       );
       this.cache.set(text, [...spell, ...gram]);
-      // Quand plus rien n'est en attente, on redessine (une seule fois).
+      // Un seul rendu, une fois toutes les réponses reçues.
       if (!this.waiting.size) this.refresh();
     } else if (data.type === "suggest") {
       this.suggestWaiters.get(data.word as string)?.(data.words as string[]);
@@ -296,7 +290,7 @@ export class Grammar {
     }
   }
 
-  /** Redessine les soulignements. */
+  /** Met à jour les soulignements. */
   refresh() {
     const editor = this.getEditor();
     editor.view.dispatch(editor.state.tr.setMeta(key, "refresh"));
@@ -324,9 +318,9 @@ export class Grammar {
     return DecorationSet.create(state.doc, decos);
   }
 
-  // --- La bulle sous une faute ---
+  // --- Bulle d'une faute ---
 
-  /** La faute sous le curseur, s'il y en a une. */
+  /** Faute sous le curseur. */
   private faultAtCursor(): { from: number; to: number; fault: Fault; text: string } | null {
     const { state } = this.getEditor();
     const set = key.getState(state);
@@ -436,7 +430,7 @@ export class Grammar {
     this.refresh();
   }
 
-  // --- Fenêtre : installer, désinstaller, réglages ---
+  // --- Fenêtre : installation, désinstallation, réglages ---
 
   async openDialog() {
     this.renderDialog();
@@ -500,7 +494,7 @@ export class Grammar {
     this.onChange();
   }
 
-  /** Les cases de la fenêtre. */
+  /** Options de la fenêtre. */
   bindDialog() {
     const q = <T extends HTMLElement>(sel: string) => this.dialog.querySelector<T>(sel)!;
     q<HTMLInputElement>("#grammar-on").addEventListener("change", (e) => this.setEnabled((e.target as HTMLInputElement).checked));
@@ -509,7 +503,7 @@ export class Grammar {
   }
 }
 
-/** L'extension TipTap : soulignements, revérification après chaque frappe. */
+/** Extension TipTap : soulignements et vérification après modification. */
 export function grammarExtension(getGrammar: () => Grammar | null) {
   return Extension.create({
     name: "grammar",

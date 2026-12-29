@@ -1,13 +1,11 @@
-//! Images du document. Dans l'éditeur, une image est gardée dans le texte
-//! même, sous forme d'adresse `data:` (`data:image/png;base64,iVBOR…`).
-//! Chaque format (Word, ODT, PDF, EPUB, Markdown) a besoin de son contenu :
-//! c'est ici qu'on le décode, une seule fois pour tous.
+//! Décodage des images du document, stockées sous forme d'adresses `data:`
+//! (`data:image/png;base64,iVBOR…`). Commun à tous les formats d'export.
 
 use base64::Engine;
 
-/// `data:image/png;base64,…` → (type en minuscules, contenu). Accepte aussi
-/// le texte simple encodé pour une adresse (`data:image/svg+xml,%3Csvg…`).
-/// `None` pour une image d'Internet ou une adresse abîmée.
+/// `data:image/png;base64,…` → (type MIME en minuscules, contenu). Accepte
+/// aussi l'encodage pourcent (`data:image/svg+xml,%3Csvg…`). `None` pour une
+/// image distante ou une adresse invalide.
 pub fn decode_data_url(src: &str) -> Option<(String, Vec<u8>)> {
     let (meta, data) = src.strip_prefix("data:")?.split_once(',')?;
     let mime = meta.split(';').next().unwrap_or("").trim().to_ascii_lowercase();

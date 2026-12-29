@@ -1,7 +1,6 @@
-//! Polices : celles installées sur l'ordinateur, et celles que
-//! l'utilisateur importe dans Text Machine (fichiers .ttf, .otf, .ttc ou un
-//! dossier entier). Les polices importées sont copiées dans le dossier de
-//! l'application ; l'éditeur les charge au lancement.
+//! Polices du système et polices importées (fichiers .ttf, .otf, .ttc ou
+//! dossier). Les polices importées sont copiées dans le dossier de
+//! l'application et chargées par l'éditeur au lancement.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -12,11 +11,11 @@ use tauri::{AppHandle, Manager};
 const FONT_EXTENSIONS: [&str; 4] = ["ttf", "otf", "ttc", "otc"];
 const MAX_DEPTH: usize = 6;
 
-/// Une police importée : un fichier (une graisse, un style).
+/// Fichier de police importé (une graisse, un style).
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportedFont {
-    /// Nom de la famille (« Inter », « EB Garamond »…).
+    /// Nom de la famille.
     pub family: String,
     /// Nom du fichier dans le dossier des polices de l'application.
     pub file: String,
@@ -29,8 +28,7 @@ pub struct ImportedFont {
     pub italic: bool,
 }
 
-/// Une forme d'une famille : une graisse (ou une plage, pour une police
-/// variable) et un style droit ou italique.
+/// Variante d'une famille : graisse (ou plage de graisses) et style.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
 pub struct FontFace {
@@ -39,7 +37,7 @@ pub struct FontFace {
     pub italic: bool,
 }
 
-/// Une famille de polices et ses formes (Light, Regular, Bold, Italique…).
+/// Famille de polices et ses variantes.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FontFamily {
@@ -47,7 +45,7 @@ pub struct FontFamily {
     pub faces: Vec<FontFace>,
 }
 
-/// Une police lue dans un fichier.
+/// Police lue dans un fichier.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Described {
     pub index: u32,
@@ -61,7 +59,7 @@ pub fn is_font_file(path: &Path) -> bool {
         .is_some_and(|e| FONT_EXTENSIONS.contains(&e.to_lowercase().as_str()))
 }
 
-/// Tous les fichiers de police d'un dossier (et de ses sous-dossiers).
+/// Fichiers de police d'un dossier et de ses sous-dossiers.
 fn font_files(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -78,7 +76,7 @@ fn font_files(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Les polices contenues dans un fichier (plusieurs pour un .ttc).
+/// Polices contenues dans un fichier (plusieurs pour un .ttc).
 pub fn describe(data: &[u8]) -> Vec<Described> {
     let count = ttf_parser::fonts_in_collection(data).unwrap_or(1);
     (0..count)
@@ -87,7 +85,7 @@ pub fn describe(data: &[u8]) -> Vec<Described> {
             let family = family_name(&face)?;
             let mut weight = face.weight().to_number();
             let mut weight_max = weight;
-            // Police variable : toute une plage de graisses dans un fichier.
+            // Police variable : plage de graisses dans un seul fichier.
             let wght = ttf_parser::Tag::from_bytes(b"wght");
             if let Some(axis) = face.variation_axes().into_iter().find(|a| a.tag == wght) {
                 weight = axis.min_value.round().clamp(1.0, 1000.0) as u16;
@@ -119,9 +117,9 @@ fn family_name(face: &ttf_parser::Face) -> Option<String> {
     find(TYPOGRAPHIC_FAMILY).or_else(|| find(FAMILY))
 }
 
-/// Ce qu'on a lu dans un fichier de police, gardé d'un lancement à l'autre :
-/// tant que le fichier n'a pas changé (même taille, même date), inutile de le
-/// relire. Sur un Mac, les polices du système pèsent des centaines de Mo.
+/// Cache de lecture d'un fichier de police, valable tant que sa taille et sa
+/// date ne changent pas. Évite de relire des centaines de Mo de polices système
+/// à chaque lancement.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 struct Known {
     size: u64,
@@ -138,8 +136,8 @@ fn stamp(path: &Path) -> Option<(u64, u128)> {
     Some((meta.len(), modified))
 }
 
-/// Familles des polices installées sur l'ordinateur, avec leurs formes.
-/// `cache` : fichier où garder ce qui a été lu (voir `Known`).
+/// Familles installées sur le système et leurs variantes. `cache` : fichier de
+/// cache (voir `Known`).
 pub fn system_families(cache: Option<&Path>) -> Vec<FontFamily> {
     let mut dirs = vec![
         PathBuf::from("/System/Library/Fonts"),
@@ -150,8 +148,8 @@ pub fn system_families(cache: Option<&Path>) -> Vec<FontFamily> {
         dirs.push(Path::new(&home).join("Library/Fonts"));
         dirs.push(Path::new(&home).join(".local/share/fonts"));
     }
-    // Windows : polices de tout l'ordinateur, puis celles installées
-    // « pour moi seulement » (Windows 10 et plus récent).
+    // Windows : polices système, puis polices de l'utilisateur (Windows 10 et
+    // suivants).
     let windir = std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into());
     dirs.push(Path::new(&windir).join("Fonts"));
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
@@ -182,7 +180,7 @@ pub fn system_families(cache: Option<&Path>) -> Vec<FontFamily> {
             }
         };
         for (family, face) in &known.faces {
-            // Les polices dont le nom commence par un point sont réservées au système.
+            // Les noms commençant par un point sont réservés au système.
             if !family.starts_with('.') {
                 families.entry(family.clone()).or_default().insert(*face);
             }
@@ -216,7 +214,7 @@ pub fn fonts_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// Les polices importées dans l'application.
+/// Polices importées dans l'application.
 pub fn imported(dir: &Path) -> Vec<ImportedFont> {
     let mut files = Vec::new();
     font_files(dir, MAX_DEPTH, &mut files);
@@ -245,8 +243,8 @@ pub fn imported(dir: &Path) -> Vec<ImportedFont> {
     out
 }
 
-/// Copie des fichiers de police (ou les polices d'un dossier) dans le
-/// dossier de l'application. Renvoie les familles ajoutées.
+/// Copie des fichiers de police, ou ceux d'un dossier, dans le dossier de
+/// l'application. Renvoie les familles ajoutées.
 pub fn import(dir: &Path, paths: &[String]) -> Result<Vec<String>, String> {
     let mut files = Vec::new();
     for p in paths {
@@ -265,7 +263,7 @@ pub fn import(dir: &Path, paths: &[String]) -> Result<Vec<String>, String> {
         let data = std::fs::read(&path).map_err(|e| e.to_string())?;
         let described = describe(&data);
         if described.is_empty() {
-            continue; // fichier abîmé ou pas une police
+            continue; // fichier abîmé ou autre format
         }
         let name = path.file_name().unwrap_or_default();
         std::fs::write(dir.join(name), &data).map_err(|e| e.to_string())?;
@@ -277,7 +275,7 @@ pub fn import(dir: &Path, paths: &[String]) -> Result<Vec<String>, String> {
     Ok(families.into_iter().collect())
 }
 
-/// Retire une famille importée (tous ses fichiers).
+/// Supprime les fichiers d'une famille importée.
 pub fn remove(dir: &Path, family: &str) -> Result<(), String> {
     let mut files: BTreeSet<String> = BTreeSet::new();
     for font in imported(dir) {
@@ -291,7 +289,8 @@ pub fn remove(dir: &Path, family: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Un nom de fichier du dossier des polices (jamais un chemin ailleurs).
+/// Valide un nom de fichier du dossier des polices (refuse tout chemin
+/// extérieur).
 pub fn safe_file(dir: &Path, file: &str) -> Option<PathBuf> {
     let name = Path::new(file).file_name()?;
     (name == file).then(|| dir.join(name))
@@ -318,7 +317,7 @@ mod tests {
 
     #[test]
     fn lit_le_nom_d_une_police_du_systeme() {
-        // Sur une machine sans police, rien à vérifier.
+        // Sans police installée, rien à vérifier.
         let mut files = Vec::new();
         font_files(Path::new("/usr/share/fonts"), 0, &mut files);
         font_files(Path::new("/System/Library/Fonts"), 0, &mut files);
@@ -339,10 +338,10 @@ mod tests {
         let premier = system_families(Some(&cache));
         assert_eq!(premier, sans);
         if sans.is_empty() {
-            return; // machine sans police
+            return; // aucune police installée
         }
-        // Le fichier gardé suffit : une police qu'on y « invente » apparaît,
-        // preuve que les fichiers n'ont pas été relus.
+        // Une famille ajoutée au seul cache apparaît dans la liste : les
+        // fichiers n'ont pas été relus.
         let mut gardé: Cache = serde_json::from_slice(&std::fs::read(&cache).unwrap()).unwrap();
         let known = gardé.values_mut().next().unwrap();
         known.faces = vec![("Police du test".into(), FontFace { weight: 400, weight_max: 400, italic: false })];

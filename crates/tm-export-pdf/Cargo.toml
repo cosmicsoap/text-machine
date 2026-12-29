@@ -7,11 +7,11 @@ rust-version.workspace = true
 
 [dependencies]
 tm-model.workspace = true
-# Typst (licence Apache 2.0) : compose les pages et écrit le PDF.
+# Typst (Apache 2.0) : mise en pages et écriture du PDF.
 typst = "0.15.1"
 typst-pdf = "0.15.1"
 typst-layout = "0.15.1"
-# Polices de l'ordinateur (scan-fonts), sans téléchargement.
+# Polices du système (scan-fonts), sans téléchargement.
 typst-kit = { version = "0.15.1", default-features = false, features = ["scan-fonts"] }
 
 [dev-dependencies]

@@ -1,10 +1,9 @@
-// Liens du document : la marque « lien » de TipTap, avec en plus
-// - l'étiquette (lien affiché comme un badge coloré, façon Gmail),
-// - les chemins de fichiers Windows (« C:\… ») acceptés comme adresses,
-// - le repérage des liens cassés (cible introuvable), soulignés en rouge.
+// Liens : marque « lien » de TipTap, complétée par :
+// - l'étiquette (lien affiché comme un badge coloré) ;
+// - les chemins Windows (« C:\… ») comme adresses ;
+// - le repérage des liens cassés, soulignés en rouge.
 //
-// Ce que fait un clic sur un lien, la bulle et la fenêtre « Lien » sont
-// dans links.ts.
+// Clic, bulle et fenêtre « Lien » : links.ts.
 
 import { Extension } from "@tiptap/core";
 import Link from "@tiptap/extension-link";
@@ -14,7 +13,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 import { t } from "../i18n";
 
-/** Couleurs proposées pour les étiquettes (fond ; le texte suit, voir chipInk). */
+/** Couleurs de fond des étiquettes (couleur du texte : chipInk). */
 export const CHIP_COLORS: [string, string][] = [
   ["#dadce0", t("Gris")],
   ["#f28b82", t("Rouge")],
@@ -30,14 +29,14 @@ export const CHIP_COLORS: [string, string][] = [
   ["#a142f4", t("Violet foncé")],
 ];
 
-/** Une couleur d'étiquette valable (`#rrggbb`), sinon null. */
+/** Couleur d'étiquette valide (`#rrggbb`), sinon null. */
 export function chipColor(value: unknown): string | null {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim().toLowerCase() : null;
 }
 
 /**
- * Couleur du texte d'une étiquette : foncé sur un fond clair, blanc sur un
- * fond foncé (même calcul que `chip_ink` dans tm-model).
+ * Couleur du texte d'une étiquette selon la luminosité du fond (même calcul que
+ * `chip_ink` dans tm-model).
  */
 export function chipInk(bg: string): string {
   const c = chipColor(bg);
@@ -61,19 +60,18 @@ export const TmLink = Link.extend({
     };
   },
 }).configure({
-  // Un clic place le curseur (une bulle propose alors d'ouvrir le lien) ;
-  // ⌘ + clic ouvre directement (voir links.ts).
+  // Un clic place le curseur ; ⌘ + clic ouvre le lien (voir links.ts).
   openOnClick: false,
   autolink: true,
   defaultProtocol: "https",
-  // En plus des adresses habituelles : « C:\Dossier\fichier.docx » et file://.
+  // Accepte aussi « C:\Dossier\fichier.docx » et file://.
   isAllowedUri: (url, ctx) => ctx.defaultValidate(url) || /^([a-z]:[\\/]|file:)/i.test(url),
 });
 
 // --- Liens cassés ---------------------------------------------------------------
 
 export interface LinkCheckOptions {
-  /** Ce lien mène-t-il nulle part ? (faux tant qu'on ne sait pas) */
+  /** Vrai si la cible est introuvable ; faux tant qu'elle n'est pas vérifiée. */
   isBroken: (href: string) => boolean;
 }
 
@@ -96,7 +94,7 @@ function brokenLinks(doc: PmNode, isBroken: (href: string) => boolean) {
   return DecorationSet.create(doc, decorations);
 }
 
-/** Recalcule les liens cassés (après un changement de fichiers, d'onglets…). */
+/** Recalcule les liens cassés, après un changement de fichiers ou d'onglets. */
 export function refreshLinkCheck(view: EditorView) {
   if ((view as { isDestroyed?: boolean }).isDestroyed) return;
   view.dispatch(view.state.tr.setMeta(linkCheckKey, true).setMeta("addToHistory", false));
@@ -124,7 +122,7 @@ export const LinkCheck = Extension.create<LinkCheckOptions>({
         props: {
           decorations: (state) => linkCheckKey.getState(state),
         },
-        // Pendant la frappe, on attend un peu avant de vérifier.
+        // Vérification différée pendant la frappe.
         view(view) {
           let timer = window.setTimeout(() => refreshLinkCheck(view), 0);
           return {

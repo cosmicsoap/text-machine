@@ -1,10 +1,10 @@
-//! Notes de bas de page : ce que `docx-rs` ne sait pas faire seul.
+//! Notes de bas de page : compléments à `docx-rs`.
 //!
-//! - À l'écriture, il n'ajoute pas le numéro de la note devant son texte
-//!   (`<w:footnoteRef/>`) : on le met à la place d'un repère.
-//! - À la lecture, il ignore les notes : on lit `word/footnotes.xml`
-//!   nous-mêmes et on remplace chaque appel de note par un repère texte que
-//!   `import` transforme en [`tm_model::Inline::Footnote`].
+//! - Écriture : `docx-rs` n'ajoute pas le numéro devant le texte de la note
+//!   (`<w:footnoteRef/>`) ; il est inséré à la place d'un repère.
+//! - Lecture : `docx-rs` ignore les notes ; `word/footnotes.xml` est lu ici et
+//!   chaque appel est remplacé par un repère, converti par `import` en
+//!   [`tm_model::Inline::Footnote`].
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -21,7 +21,7 @@ fn zip_err(e: impl std::fmt::Display) -> DocxError {
     DocxError::Docx(e.to_string())
 }
 
-/// Les fichiers du paquet `.docx`, dans l'ordre.
+/// Fichiers du paquet `.docx`, dans l'ordre.
 pub(crate) fn read_parts(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, DocxError> {
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(zip_err)?;
     let mut parts = Vec::with_capacity(zip.len());
@@ -34,9 +34,8 @@ pub(crate) fn read_parts(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, DocxErr
     Ok(parts)
 }
 
-/// Remet les fichiers dans un paquet `.docx`, compressés. Les images
-/// (`word/media/`) le sont déjà : elles sont rangées telles quelles, ce qui
-/// évite de les recompresser pour rien.
+/// Écrit un paquet `.docx` compressé. Les images (`word/media/`), déjà
+/// compressées, sont stockées telles quelles.
 pub(crate) fn write_parts(parts: &[(String, Vec<u8>)]) -> Result<Vec<u8>, DocxError> {
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let compressed = zip::write::SimpleFileOptions::default()
@@ -51,7 +50,7 @@ pub(crate) fn write_parts(parts: &[(String, Vec<u8>)]) -> Result<Vec<u8>, DocxEr
     Ok(zip.finish().map_err(zip_err)?.into_inner())
 }
 
-/// Met le vrai numéro de note (`<w:footnoteRef/>`) à la place du repère.
+/// Remplace le repère par le numéro de note (`<w:footnoteRef/>`).
 pub(crate) fn add_note_numbers(parts: &mut [(String, Vec<u8>)]) {
     let Some((_, xml)) = parts.iter_mut().find(|(n, _)| n == "word/footnotes.xml") else {
         return;
@@ -60,7 +59,7 @@ pub(crate) fn add_note_numbers(parts: &mut [(String, Vec<u8>)]) {
     let mut out = String::with_capacity(text.len());
     let mut rest = text.as_str();
     while let Some(i) = rest.find(NUMBER_MARK) {
-        // Le repère est dans un `<w:t …>` : on remplace tout l'élément.
+        // Le repère est dans un `<w:t …>` : l'élément entier est remplacé.
         let start = rest[..i].rfind("<w:t").unwrap_or(i);
         let end = rest[i..]
             .find("</w:t>")
@@ -74,8 +73,8 @@ pub(crate) fn add_note_numbers(parts: &mut [(String, Vec<u8>)]) {
     *xml = out.into_bytes();
 }
 
-/// Lit le texte des notes et remplace chaque appel de note du document par
-/// un repère texte. Renvoie le paquet modifié et le texte de chaque note.
+/// Lit le texte des notes et remplace chaque appel par un repère. Renvoie le
+/// paquet modifié et le texte de chaque note.
 pub(crate) fn extract_notes(bytes: &[u8]) -> Result<(Vec<u8>, HashMap<String, String>), DocxError> {
     let mut parts = read_parts(bytes)?;
     let Some((_, notes_xml)) = parts.iter().find(|(n, _)| n == "word/footnotes.xml") else {
@@ -113,8 +112,8 @@ pub(crate) fn attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     Some(&tag[i..i + len])
 }
 
-/// Le texte de chaque note de `footnotes.xml` (un paragraphe par ligne),
-/// sans les séparateurs.
+/// Texte de chaque note de `footnotes.xml` (un paragraphe par ligne), sans les
+/// séparateurs.
 fn parse_notes(xml: &str) -> HashMap<String, String> {
     let mut notes = HashMap::new();
     let mut rest = xml;

@@ -1,10 +1,10 @@
-//! Lecture et écriture Word (`.docx`) pour Text Machine.
+//! Lecture et écriture Word (`.docx`).
 //!
-//! Gardé : styles de titre (reconnus par Word dans son plan), police,
-//! taille, couleurs, surlignage, gras/italique/souligné/barré, exposant et
-//! indice, liens, alignement, interligne, retraits, listes (à puces,
-//! numérotées, cases à cocher), citations, code, tableaux, images, sauts de
-//! page, format de page, marges et numéros de page.
+//! Éléments pris en charge : styles de titre, police, taille, couleurs,
+//! surlignage, gras, italique, souligné, barré, exposant, indice, liens,
+//! alignement, interligne, retraits, listes (à puces, numérotées, cases à
+//! cocher), citations, code, tableaux, images, sauts de page, format de page,
+//! marges et numéros de page.
 
 mod comments;
 mod import;
@@ -32,7 +32,7 @@ pub enum DocxError {
     Io(#[from] std::io::Error),
     #[error("impossible de créer le document Word : {0}")]
     Docx(String),
-    /// Fichier coupé ou mal formé (téléchargement interrompu, disque plein…).
+    /// Fichier tronqué ou mal formé.
     #[error("ce fichier Word est abîmé ({0}). Ouvrez plutôt une sauvegarde, ou faites-le réparer par Word.")]
     Abime(String),
 }
@@ -43,26 +43,24 @@ const QUOTE_BORDER: &str = "D6D9DE";
 /// Styles Word des paragraphes de citation et des blocs de code.
 pub(crate) const QUOTE_STYLE: &str = "Quote";
 pub(crate) const CODE_STYLE: &str = "TMCode";
-/// Police si la feuille de styles n'en donne aucune.
+/// Police utilisée si la feuille de styles n'en définit aucune.
 const DEFAULT_FONT: &str = tm_model::DEFAULT_FONT;
-/// Styles Word des titres d'onglet (« TMTab1 » = onglet, « TMTab2 » =
-/// sous-onglet…). Ils permettent de retrouver les onglets à l'ouverture.
+/// Préfixe des styles Word des titres d'onglet (« TMTab1 » : onglet,
+/// « TMTab2 » : sous-onglet…), qui permettent de restaurer les onglets.
 pub(crate) const TAB_STYLE_PREFIX: &str = "TMTab";
-/// Styles Word des styles créés par l'utilisateur : « TMStyle<id> » pour un
-/// style de paragraphe, « TMChar<id> » pour un style de caractère.
-/// Style Word des post-it (un paragraphe par post-it, surligné de sa
-/// couleur). Il permet de les retrouver à l'ouverture.
+/// Style Word des post-it (un paragraphe surligné par post-it), qui permet de
+/// les restaurer.
 pub(crate) const POSTIT_STYLE: &str = "TMPostit";
 pub(crate) const CUSTOM_PARA_PREFIX: &str = "TMStyle";
 pub(crate) const CUSTOM_CHAR_PREFIX: &str = "TMChar";
-/// 1 mm en vingtièmes de point (unité de Word pour les longueurs).
+/// 1 mm en vingtièmes de point (unité de longueur de Word).
 const TWIPS_PER_MM: f64 = 1440.0 / 25.4;
-/// Un cran de retrait : 1,27 cm, comme dans l'éditeur.
+/// Un cran de retrait : 1,27 cm.
 const INDENT_STEP_TWIPS: i32 = 720;
-/// 1 pixel d'écran (96 ppp) en EMU, l'unité des images dans Word.
+/// 1 pixel (96 ppp) en EMU, unité des images dans Word.
 const EMU_PER_PX: f64 = 9525.0;
 
-/// Exporte le document en `.docx` (le contenu du fichier).
+/// Exporte le document au format `.docx`.
 pub fn export(doc: &Document, page: &PageSetup, styles: &StyleSheet) -> Result<Vec<u8>, DocxError> {
     let mut w = Writer::new(page, styles);
     w.headings = tm_model::headings_by_tab(&doc.content);
@@ -82,9 +80,8 @@ pub fn export(doc: &Document, page: &PageSetup, styles: &StyleSheet) -> Result<V
         .build()
         .pack(&mut out)
         .map_err(|e| DocxError::Docx(e.to_string()))?;
-    // docx-rs range les fichiers du paquet sans les compresser : on le
-    // refait une fois, compressé (un fichier plusieurs fois plus léger),
-    // en profitant de ce passage pour les dernières retouches.
+    // docx-rs ne compresse pas les fichiers du paquet : il est réécrit une
+    // fois, compressé, avec les dernières corrections.
     let mut parts = notes::read_parts(&out.into_inner())?;
     if has_notes {
         notes::add_note_numbers(&mut parts);
@@ -99,9 +96,8 @@ pub fn export(doc: &Document, page: &PageSetup, styles: &StyleSheet) -> Result<V
     notes::write_parts(&parts)
 }
 
-/// docx-rs nomme toutes les images « .png ». Une photo gardée en JPEG
-/// prend son vrai nom (« .jpeg »), et le paquet déclare ce type d'image,
-/// pour que Word et LibreOffice la reconnaissent.
+/// docx-rs nomme toutes les images « .png ». Les images JPEG sont renommées en
+/// « .jpeg » et ce type est déclaré dans le paquet.
 fn name_jpeg_images(parts: &mut [(String, Vec<u8>)]) {
     let mut renamed = Vec::new();
     for (name, data) in parts.iter_mut() {
@@ -136,8 +132,8 @@ fn name_jpeg_images(parts: &mut [(String, Vec<u8>)]) {
     }
 }
 
-/// Lignes d'en-tête de tableau : le repère `<w:cantSplit />` posé à
-/// l'écriture devient « ne pas couper + répéter en haut de chaque page ».
+/// Lignes d'en-tête de tableau : remplace le repère `<w:cantSplit />` par « ne
+/// pas couper » et « répéter en haut de chaque page ».
 fn repeat_header_rows(parts: &mut [(String, Vec<u8>)]) {
     if let Some((_, xml)) = parts.iter_mut().find(|(n, _)| n == "word/document.xml") {
         let text = String::from_utf8_lossy(xml)
@@ -158,10 +154,10 @@ pub fn save(
     Ok(())
 }
 
-/// Ce qui s'applique aux paragraphes selon l'endroit où ils sont.
+/// Contexte appliqué aux paragraphes.
 #[derive(Clone, Default)]
 struct Ctx {
-    /// Liste en cours : numérotation et niveau d'imbrication.
+    /// Liste courante : numérotation et niveau d'imbrication.
     list: Option<(usize, usize)>,
     /// Préfixe d'une case à cocher (☐ ou ☑).
     task: Option<&'static str>,
@@ -169,8 +165,7 @@ struct Ctx {
     code: bool,
     /// Cellule d'en-tête de tableau : texte en gras.
     bold: bool,
-    /// Paragraphe de titre ou de style personnalisé : le style Word donne
-    /// déjà la mise en forme.
+    /// Titre ou style personnalisé : la mise en forme vient du style Word.
     heading: bool,
 }
 
@@ -178,22 +173,22 @@ struct Writer {
     docx: Docx,
     next_numbering: usize,
     content_width_px: f64,
-    /// Gras, italique et couleur du texte normal (Word ne les met pas dans
-    /// les réglages par défaut : on les ajoute à chaque morceau de texte).
+    /// Gras, italique et couleur du texte normal, absents des réglages par
+    /// défaut de Word et donc ajoutés à chaque fragment.
     normal: ParagraphStyle,
-    /// Premier bloc du document (pas de saut de page avant un onglet).
+    /// Premier bloc du document (pas de saut de page avant l'onglet).
     first: bool,
     sheet: StyleSheet,
     /// Titres de chaque onglet, pour les tables des matières.
     headings: Vec<Vec<(u8, String)>>,
-    /// Onglet en cours (index dans `headings`).
+    /// Onglet courant (indice dans `headings`).
     section: usize,
     has_notes: bool,
-    /// Lignes d'en-tête de tableau à marquer « répéter » après coup.
+    /// Présence de lignes d'en-tête de tableau à traiter après l'écriture.
     has_header_rows: bool,
-    /// Commentaires dans la marge : début et fin de chaque plage.
+    /// Commentaires : début et fin de chaque plage.
     comments: comments::CommentWriter,
-    /// Signets déjà posés (un seul par nom : le premier titre l'emporte).
+    /// Signets déjà posés (un par nom, le premier titre l'emporte).
     bookmarks: std::collections::HashSet<String>,
 }
 
@@ -225,8 +220,8 @@ fn word_char_style(id: &str, name: &str, style: &ParagraphStyle) -> Style {
     run_props(s, style)
 }
 
-/// Nom Word d'une graisse : « Lexend Light », « Lexend SemiBold »… Word
-/// désigne les graisses autres que normal et gras par ce nom de police.
+/// Noms des graisses autres que normal et gras, que Word désigne par la police
+/// (« Lexend Light », « Lexend SemiBold »…).
 pub(crate) const WEIGHT_NAMES: [(u16, &str); 7] = [
     (100, "Thin"),
     (200, "ExtraLight"),
@@ -237,7 +232,7 @@ pub(crate) const WEIGHT_NAMES: [(u16, &str); 7] = [
     (900, "Black"),
 ];
 
-/// La police Word et le gras d'une famille dans une graisse.
+/// Police Word et gras correspondant à une famille et à une graisse.
 fn word_font(family: &str, weight: u16) -> (String, bool) {
     let rounded = ((weight as f64 / 100.0).round() as u16).clamp(1, 9) * 100;
     match WEIGHT_NAMES.iter().find(|(w, _)| *w == rounded) {
@@ -363,8 +358,8 @@ impl Writer {
         if page.landscape {
             docx = docx.page_orient(PageOrientationType::Landscape);
         }
-        // En-tête et pied de page : texte centré, une ligne par paragraphe,
-        // le numéro de page en dernier.
+        // En-tête et pied de page : texte centré, un paragraphe par ligne,
+        // numéro de page en dernier.
         let lines = |text: &str| -> Vec<Paragraph> {
             text.lines()
                 .map(|line| {
@@ -406,8 +401,8 @@ impl Writer {
                 .first_footer(Footer::new())
                 .title_pg();
         }
-        // Styles de titre : ceux de la feuille de styles, avec un niveau de
-        // plan pour que Word les montre dans son volet de navigation.
+        // Styles de titre, avec un niveau de plan pour le volet de navigation
+        // de Word.
         for (level, id, name, outline) in [
             (1, "Title", "Title", 0),
             (2, "Heading1", "heading 1", 0),
@@ -419,7 +414,7 @@ impl Writer {
             let style = word_style(id, name, sheet.heading(level)).outline_lvl(outline);
             docx = docx.add_style(style);
         }
-        // Citation et code : les paragraphes d'une citation, les blocs de code.
+        // Citation et bloc de code.
         docx = docx.add_style(word_style(QUOTE_STYLE, "Quote", &sheet.quote));
         docx = docx.add_style(word_style(CODE_STYLE, "TM Code", &sheet.code));
         // Styles créés par l'utilisateur.
@@ -438,7 +433,7 @@ impl Writer {
             };
             docx = docx.add_style(style);
         }
-        // Titres d'onglet : comme le « Titre », en plus gras.
+        // Titres d'onglet : style « Titre », en plus gras.
         for level in 1..=tm_model::MAX_TAB_LEVEL {
             let base = sheet.heading(level);
             let style = ParagraphStyle {
@@ -453,7 +448,7 @@ impl Writer {
             let id = format!("{TAB_STYLE_PREFIX}{level}");
             docx = docx.add_style(word_style(&id, &name, &style).outline_lvl(level as usize - 1));
         }
-        // Post-it : un petit texte encadré, un paragraphe par post-it.
+        // Post-it : texte encadré, un paragraphe par post-it.
         let postit = ParagraphStyle {
             font_size: (sheet.normal.font_size - 1.0).max(8.0),
             space_before: 0.0,
@@ -464,7 +459,7 @@ impl Writer {
         docx = docx.add_style(word_style(POSTIT_STYLE, "TM Post-it", &postit));
         Self {
             docx,
-            // Le numéro 1 est déjà pris par la numérotation par défaut de docx-rs.
+            // 1 est utilisé par la numérotation par défaut de docx-rs.
             next_numbering: 2,
             content_width_px: (w_mm - m.left - m.right) * 96.0 / 25.4,
             normal: sheet.normal.clone(),
@@ -496,7 +491,7 @@ impl Writer {
                         self.paragraph(attrs, content, &inner)
                             .style(&format!("{CUSTOM_PARA_PREFIX}{id}"))
                     }
-                    // Dans une citation : le style Word « Quote ».
+                    // Dans une citation : style Word « Quote ».
                     None if ctx.quote_level > 0 => {
                         let inner = Ctx {
                             heading: true,
@@ -604,8 +599,8 @@ impl Writer {
                 }
             }
             Block::Postit { attrs, content } => {
-                // Le texte, surligné de la couleur du post-it (« ¶ » vide :
-                // une espace insécable, pour garder la couleur visible).
+                // Texte surligné de la couleur du post-it (ligne vide : espace
+                // insécable, pour conserver la couleur).
                 let fill = tm_model::postits::postit_hex(&attrs.color)
                     .trim_start_matches('#')
                     .to_uppercase();
@@ -627,8 +622,8 @@ impl Writer {
                 self.docx = std::mem::take(&mut self.docx).add_paragraph(p);
             }
             Block::TableOfContents => {
-                // Un vrai sommaire Word (champ TOC) : Word le met à jour avec
-                // les numéros de page (clic droit > Mettre à jour le champ).
+                // Sommaire Word (champ TOC), dont les numéros de page sont mis
+                // à jour par Word.
                 let mut toc = TableOfContents::new()
                     .heading_styles_range(1, 3)
                     .alias("Table des matières");
@@ -644,8 +639,8 @@ impl Writer {
         }
     }
 
-    /// Une liste : chaque liste numérotée a sa propre numérotation (pour
-    /// recommencer à son numéro de départ).
+    /// Liste. Chaque liste numérotée a sa propre numérotation, pour respecter
+    /// son numéro de départ.
     fn list(&mut self, items: &[Block], ctx: &Ctx, ordered: bool, start: usize) {
         let id = self.next_numbering;
         self.next_numbering += 1;
@@ -691,8 +686,8 @@ impl Writer {
         }
     }
 
-    /// Un élément de liste : le premier paragraphe porte la puce (ou la
-    /// case), les suivants sont simplement en retrait.
+    /// Élément de liste : le premier paragraphe porte la puce ou la case, les
+    /// suivants sont en retrait.
     fn item(&mut self, content: &[Block], first_ctx: &Ctx, outer: &Ctx) {
         for (i, b) in content.iter().enumerate() {
             if i == 0 {
@@ -708,14 +703,14 @@ impl Writer {
         }
     }
 
-    /// Pose sur un titre (ou un titre d'onglet) le signet que visent les
-    /// liens `#…` (voir `tm_model::links`).
+    /// Ajoute à un titre le signet visé par les liens `#…` (voir
+    /// `tm_model::links`).
     fn bookmark(&mut self, p: Paragraph, title: &str) -> Paragraph {
         let name = links::bookmark_name(title);
         if name.len() <= links::BOOKMARK_PREFIX.len() || !self.bookmarks.insert(name.clone()) {
             return p;
         }
-        // Les numéros des commentaires et des signets sont indépendants.
+        // Les identifiants des signets sont distincts de ceux des commentaires.
         let id = 9000 + self.bookmarks.len();
         let mut p = p;
         p.children.insert(
@@ -775,7 +770,7 @@ impl Writer {
             };
         }
         if ctx.quote_level > 0 {
-            // Citation : un trait gris à gauche, comme à l'écran.
+            // Citation : trait gris à gauche.
             p.property = p.property.set_borders(
                 ParagraphBorders::with_empty().set(
                     ParagraphBorder::new(ParagraphBorderPosition::Left)
@@ -788,7 +783,7 @@ impl Writer {
         p
     }
 
-    /// Un morceau de texte : suggestion, lien, ou texte simple.
+    /// Fragment de texte : suggestion, lien ou texte simple.
     fn write_text(&self, p: Paragraph, run: Run, marks: &[Mark]) -> Paragraph {
         let change = marks.iter().find_map(|m| match m {
             Mark::Insertion { attrs } => Some((true, attrs)),
@@ -812,7 +807,7 @@ impl Writer {
             Mark::Link { attrs } => Some(attrs.href.clone()),
             _ => None,
         }) {
-            // Lien vers un titre ou un onglet : vers son signet Word.
+            // Lien vers un titre ou un onglet : signet Word correspondant.
             Some(href) if href.starts_with('#') => match links::bookmark_of_href(&href) {
                 Some(name) => {
                     p.add_hyperlink(Hyperlink::new(name, HyperlinkType::Anchor).add_run(run))
@@ -827,7 +822,7 @@ impl Writer {
     }
 
     fn run(&self, text: &str, marks: &[Mark], ctx: &Ctx) -> Run {
-        // Les retours à la ligne d'un bloc de code deviennent des sauts de ligne.
+        // Bloc de code : les retours à la ligne deviennent des sauts de ligne.
         let mut run = Run::new();
         let deleted = marks.iter().any(|m| matches!(m, Mark::Deletion { .. }));
         for (i, line) in text.split('\n').enumerate() {
@@ -884,9 +879,8 @@ impl Writer {
                 | Mark::Insertion { .. }
                 | Mark::Deletion { .. }
                 | Mark::Comment { .. } => run,
-                // Note de travail : du « texte masqué » de Word, qui ne
-                // s'affiche ni ne s'imprime par défaut, et redevient une
-                // note à l'ouverture dans Text Machine.
+                // Note de travail : texte masqué de Word, ni affiché ni imprimé
+                // par défaut, reconverti à la lecture.
                 Mark::Annotation => run.vanish(),
                 Mark::Superscript => {
                     run.run_property = run.run_property.vert_align(VertAlignType::SuperScript);
@@ -912,7 +906,7 @@ impl Writer {
                     match (family, weight) {
                         (Some(family), None) => run = run.fonts(fonts(&family)),
                         (family, Some(weight)) => {
-                            // Sans police choisie : celle du style du texte.
+                            // Sans police définie : celle du style.
                             let family = family
                                 .or_else(|| self.sheet.font_of(&self.normal).map(str::to_string));
                             if let Some(family) = family {
@@ -953,14 +947,15 @@ impl Writer {
                 _ => None,
             })
             .collect();
-        // Nombre de colonnes de la grille : la plus large des lignes, en
-        // comptant les cases fusionnées.
+        // Nombre de colonnes de la grille : maximum des lignes, cellules
+        // fusionnées comprises.
         let cols = rows
             .first()
             .map(|r| r.iter().map(|c| cell_attrs(c).colspan.max(1) as usize).sum::<usize>())
             .unwrap_or(1)
             .max(1);
-        // Largeurs réglées à la souris (première ligne), sinon parts égales.
+        // Largeurs définies par l'utilisateur (première ligne), sinon parts
+        // égales.
         let total_twips = (self.content_width_px * 15.0) as usize;
         let mut grid = vec![total_twips / cols; cols];
         if let Some(first) = rows.first() {
@@ -977,8 +972,8 @@ impl Writer {
             }
         }
 
-        // Cases fusionnées verticalement : Word veut une case « suite » à la
-        // même place dans chaque ligne couverte.
+        // Cellules fusionnées verticalement : Word attend une cellule de
+        // continuation dans chaque ligne couverte.
         let mut covered: Vec<Vec<Option<usize>>> = vec![vec![None; cols]; rows.len()];
         let mut out = Vec::new();
         for (r, row) in rows.iter().enumerate() {
@@ -987,7 +982,7 @@ impl Writer {
             let mut iter = row.iter().peekable();
             let header_row = !row.is_empty() && row.iter().all(|c| matches!(c, Block::TableHeader { .. }));
             loop {
-                // D'abord les cases couvertes par une fusion d'au-dessus.
+                // Cellules couvertes par une fusion verticale.
                 while col < cols {
                     let Some(span) = covered[r][col] else { break };
                     let mut tc = TableCell::new()
@@ -1023,8 +1018,8 @@ impl Writer {
             }
             let mut tr = TableRow::new(cells);
             if header_row {
-                // Repère remplacé par « répéter en haut de chaque page »
-                // (`<w:tblHeader/>`, que docx-rs ne sait pas écrire).
+                // Repère remplacé ensuite par `<w:tblHeader/>`, non pris en
+                // charge par docx-rs.
                 tr = tr.cant_split();
                 self.has_header_rows = true;
             }
@@ -1076,16 +1071,15 @@ impl Writer {
         tc
     }
 
-    /// Une image `data:` (base64). Les autres adresses sont ignorées : pas
-    /// de téléchargement, l'application fonctionne hors ligne.
+    /// Image `data:` (base64). Les autres adresses sont ignorées : aucun
+    /// téléchargement.
     fn image_run(&self, src: &str, width: Option<f64>, height: Option<f64>) -> Option<Run> {
         let (_, bytes) = tm_model::images::decode_data_url(src)?;
         let reader = image::ImageReader::new(std::io::Cursor::new(&bytes))
             .with_guessed_format()
             .ok()?;
-        // PNG et JPEG (les photos) sont gardés tels quels : on ne lit que
-        // leur taille. Les autres (GIF, WebP…) sont convertis en PNG, que
-        // Word sait toujours afficher.
+        // PNG et JPEG sont conservés tels quels ; les autres formats (GIF,
+        // WebP…) sont convertis en PNG.
         let (image, (w, h)) = match reader.format() {
             Some(image::ImageFormat::Png | image::ImageFormat::Jpeg) => {
                 let size = reader.into_dimensions().ok()?;
@@ -1099,8 +1093,8 @@ impl Writer {
             }
         };
         let (w, h) = (w as f64, h as f64);
-        // Taille affichée : celle réglée dans l'éditeur, sinon la taille
-        // réelle, sans dépasser la largeur de la page.
+        // Taille affichée : celle de l'éditeur, sinon la taille réelle, limitée
+        // à la largeur de la page.
         let mut dw = width.unwrap_or(w);
         let mut dh = height.unwrap_or(dw * h / w.max(1.0));
         if dw > self.content_width_px {
@@ -1113,8 +1107,8 @@ impl Writer {
     }
 }
 
-/// Appel de note : un numéro en exposant, et le texte de la note (une
-/// ligne = un paragraphe), que Word place en bas de page.
+/// Appel de note : numéro en exposant et texte de la note (un paragraphe par
+/// ligne).
 fn footnote_run(content: &str) -> Run {
     let mut note = Footnote::new();
     for (i, line) in content.split('\n').enumerate() {
@@ -1140,7 +1134,7 @@ fn fonts(name: &str) -> RunFonts {
         .east_asia(name)
 }
 
-/// `#c0392b` → `C0392B` ; les couleurs CSS nommées ou `rgb()` sont ignorées.
+/// `#c0392b` → `C0392B` ; les couleurs nommées et `rgb()` sont ignorées.
 fn hex(color: Option<&str>) -> Option<String> {
     let c = color?.trim().strip_prefix('#')?;
     let c = match c.len() {
@@ -1165,7 +1159,7 @@ fn points(size: &str) -> Option<f64> {
     }
 }
 
-/// Le texte d'un titre, sans mise en forme.
+/// Texte d'un titre, sans mise en forme.
 fn plain_text(content: &[Inline]) -> String {
     content
         .iter()
@@ -1243,7 +1237,7 @@ mod tests {
 
     #[test]
     fn paquet_compresse_et_photo_gardee_en_jpeg() {
-        // Une petite photo JPEG (8 × 8 pixels), fabriquée pour le test.
+        // Image JPEG de 8 × 8 pixels.
         let mut jpeg = std::io::Cursor::new(Vec::new());
         image::RgbImage::from_fn(8, 8, |x, y| image::Rgb([x as u8 * 30, y as u8 * 30, 90]))
             .write_to(&mut jpeg, image::ImageFormat::Jpeg)
@@ -1265,12 +1259,12 @@ mod tests {
         let bytes = export(&Document::new(content), &PageSetup::default(), &StyleSheet::default()).unwrap();
 
         let mut zip = zip_reader(&bytes);
-        // Le texte est compressé…
+        // Le texte est compressé.
         let doc = zip.by_name("word/document.xml").unwrap();
         assert_eq!(doc.compression(), zip::CompressionMethod::Deflated);
         assert!(doc.compressed_size() * 5 < doc.size());
         drop(doc);
-        // …et la photo est gardée telle quelle, sous son vrai nom.
+        // L'image est conservée telle quelle, avec l'extension JPEG.
         let name = zip
             .file_names()
             .find(|n| n.starts_with("word/media/") && !n.ends_with('/'))
@@ -1287,7 +1281,7 @@ mod tests {
         zip.by_name("[Content_Types].xml").unwrap().read_to_string(&mut types).unwrap();
         assert!(types.contains("Extension=\"jpeg\""));
 
-        // Relu par Text Machine : la photo revient en JPEG.
+        // À la lecture, l'image est restituée en JPEG.
         let (relu, _, _) = crate::import(&bytes).unwrap();
         let src = relu.content.iter().find_map(|b| match b {
             Block::Image { attrs } => Some(attrs.src.clone()),
@@ -1316,7 +1310,8 @@ mod import_tests {
         let mut doc = Document::from_json(json).unwrap();
         let tables = include_str!("../../tm-model/tests/fixtures/tiptap-table-image.json");
         let mut more = Document::from_json(tables).unwrap().content;
-        // L'image de la capture est tronquée : on met une vraie image.
+        // L'image du JSON de test est tronquée : remplacée par une image
+        // valide.
         more.retain(|b| !matches!(b, Block::Image { .. }));
         doc.content.extend(more);
         doc.content.push(Block::PageBreak);
@@ -1477,7 +1472,8 @@ mod import_tests {
         ] {
             assert!(json.contains(needle), "manque {needle} dans {json}");
         }
-        // L'en-tête de tableau n'a pas de gras ajouté, et la sous-liste est dans la puce.
+        // Pas de gras ajouté à l'en-tête du tableau ; la sous-liste est dans
+        // l'élément de liste.
         match back
             .content
             .iter()

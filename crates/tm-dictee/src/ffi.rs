@@ -1,19 +1,13 @@
-//! Passerelle vers le moteur sherpa-onnx (bibliothèque écrite en C++).
+//! Liaison avec le moteur sherpa-onnx (C++), téléchargé avec le module de
+//! dictée et chargé dynamiquement (`libloading`).
 //!
-//! Le moteur n'est pas inclus dans Text Machine : il est téléchargé avec le
-//! module de dictée, puis chargé ici pendant que l'application tourne
-//! (« chargement dynamique », avec la bibliothèque `libloading`). Ainsi,
-//! l'application reste légère pour ceux qui n'utilisent pas la dictée.
+//! Les structures reproduisent exactement `c-api.h` de sherpa-onnx **version
+//! 2.0.4** (voir `installation.rs`). Elles proviennent du crate
+//! `sherpa-onnx-sys` 2.0.4 (Apache 2.0, © Xiaomi Corporation et les auteurs de
+//! sherpa-onnx). À comparer de nouveau à chaque changement de version : tout
+//! écart de champ corrompt la lecture par le moteur.
 //!
-//! Les structures ci-dessous recopient exactement celles du fichier
-//! `c-api.h` de sherpa-onnx **version 2.0.4** (la version téléchargée, voir
-//! `installation.rs`). Elles viennent du crate `sherpa-onnx-sys` 2.0.4
-//! (licence Apache 2.0, © Xiaomi Corporation et les auteurs de sherpa-onnx).
-//! Si l'on change de version du moteur, il faut les comparer de nouveau :
-//! un seul champ en trop ou en moins, et le moteur lirait n'importe quoi.
-//!
-//! Tout ce qui n'est pas rempli reste à zéro (pointeur nul ou 0) : le moteur
-//! prend alors sa valeur par défaut.
+//! Un champ à zéro (pointeur nul ou 0) prend la valeur par défaut du moteur.
 
 #![allow(non_snake_case, dead_code)]
 
@@ -233,7 +227,7 @@ pub struct VadModelConfig {
     pub num_threads: i32,
     pub provider: *const c_char,
     pub debug: i32,
-    /// Ten VAD : mêmes champs que Silero (inutilisé ici).
+    /// Ten VAD : mêmes champs que Silero (inutilisé).
     pub ten_vad: SileroVadModelConfig,
 }
 
@@ -250,13 +244,13 @@ pub struct ResampleOut {
     pub n: i32,
 }
 
-/// Objets du moteur : on ne les manipule que par leur adresse.
+/// Objets opaques du moteur, manipulés par pointeur.
 pub enum Opaque {}
 
-// --- Les fonctions du moteur ----------------------------------------------
+// --- Fonctions du moteur --------------------------------------------------
 
-/// Les fonctions de sherpa-onnx dont Text Machine se sert. Elles restent
-/// valables tant que `_bibliotheques` est gardé (d'où le champ).
+/// Fonctions de sherpa-onnx utilisées. Valides tant que `_bibliotheques` est
+/// conservé.
 pub struct Api {
     pub CreateOfflineRecognizer: unsafe extern "C" fn(*const OfflineRecognizerConfig) -> *const Opaque,
     pub DestroyOfflineRecognizer: unsafe extern "C" fn(*const Opaque),
@@ -295,17 +289,17 @@ const FICHIERS: [&str; 2] = ["libonnxruntime.dylib", "libsherpa-onnx-c-api.dylib
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 const FICHIERS: [&str; 2] = ["libonnxruntime.so", "libsherpa-onnx-c-api.so"];
 
-/// Ouvre une bibliothèque par son chemin complet.
+/// Charge une bibliothèque par son chemin complet.
 fn ouvrir(chemin: &Path) -> Result<Library, String> {
     let erreur = |e: libloading::Error| format!("chargement de {} impossible : {e}", chemin.display());
-    // Windows : chercher les DLL dont elle dépend dans son propre dossier.
+    // Windows : cherche les DLL dépendantes dans le dossier de la bibliothèque.
     #[cfg(windows)]
     unsafe {
         use libloading::os::windows::{Library as WinLib, LOAD_WITH_ALTERED_SEARCH_PATH};
         WinLib::load_with_flags(chemin, LOAD_WITH_ALTERED_SEARCH_PATH).map(Into::into).map_err(erreur)
     }
-    // Mac et Linux : RTLD_GLOBAL rend les fonctions d'onnxruntime visibles
-    // pour la bibliothèque sherpa-onnx chargée juste après.
+    // Mac et Linux : RTLD_GLOBAL expose les symboles d'onnxruntime à
+    // sherpa-onnx, chargé ensuite.
     #[cfg(unix)]
     unsafe {
         use libloading::os::unix::{Library as UnixLib, RTLD_GLOBAL, RTLD_NOW};
@@ -314,8 +308,8 @@ fn ouvrir(chemin: &Path) -> Result<Library, String> {
 }
 
 impl Api {
-    /// Charge le moteur rangé dans `dossier` (onnxruntime d'abord, dont
-    /// sherpa-onnx a besoin, puis sherpa-onnx).
+    /// Charge le moteur depuis `dossier` : onnxruntime, puis sherpa-onnx, qui
+    /// en dépend.
     pub fn charger(dossier: &Path) -> Result<Api, String> {
         let mut libs = Vec::new();
         for nom in FICHIERS {

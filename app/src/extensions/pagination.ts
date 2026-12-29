@@ -1,32 +1,23 @@
-// Pagination à l'écran : le texte reste un seul bloc éditable, mais on
-// dessine des feuilles derrière lui et on insère des espaces (décorations
-// ProseMirror, qui ne font pas partie du document) pour repousser à la page
-// suivante ce qui dépasserait du bas de sa page.
+// Pagination à l'écran. Le texte reste un seul bloc éditable : les feuilles
+// sont dessinées derrière lui, et des espaces (décorations ProseMirror, hors du
+// document) repoussent à la page suivante ce qui dépasse.
 //
-// Les listes et les citations sont découpées élément par élément, les
-// tableaux ligne par ligne, et un paragraphe (ou un bloc de code) trop long
-// pour finir sa page est coupé entre deux lignes : l'espace est alors
-// inséré au milieu du paragraphe, au début de la première ligne qui ne
-// tient plus. Une image plus haute qu'une page est réduite (styles.css).
+// - Listes et citations : découpées par élément ; tableaux : par ligne.
+// - Paragraphes et blocs de code : coupés entre deux lignes si nécessaire.
+// - Images plus hautes qu'une page : réduites (styles.css).
+// - Ligne d'en-tête d'un tableau : répétée en haut de chaque page (copie
+//   affichée, hors du document), jamais seule en bas de page.
+// - Pendant la frappe : recalcul immédiat des pages modifiées et visibles, le
+//   reste à la première pause ou au défilement.
 //
-// Quand un tableau commence par une ligne d'en-tête (cases d'en-tête
-// partout), elle est répétée en haut de chaque page où il continue : une
-// copie affichée, qui ne fait pas partie du document. Et l'en-tête ne reste
-// jamais seul en bas d'une page : il suit la première ligne.
-//
-// Pendant la frappe, seules les pages autour du texte modifié et celles à
-// l'écran sont refaites tout de suite ; le reste du document l'est à la
-// première pause (ou dès qu'on fait défiler jusque-là), comme LibreOffice.
-//
-// Limite connue : une seule ligne de tableau plus haute qu'une page entière
-// déborde encore.
+// Limite connue : une ligne de tableau plus haute qu'une page déborde.
 
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
-// Les mêmes formats que `PageSize` dans crates/tm-model.
+// Formats identiques à `PageSize` (crates/tm-model).
 const SIZES_MM = {
   A4: [210, 297],
   Letter: [215.9, 279.4],
@@ -40,21 +31,21 @@ export type PageSizeName = keyof typeof SIZES_MM | "Custom";
 
 export interface PageSetup {
   size: PageSizeName;
-  /** Largeur et hauteur en portrait du format personnalisé, en millimètres. */
+  /** Dimensions en portrait du format personnalisé, en millimètres. */
   customWidth: number;
   customHeight: number;
   landscape: boolean;
   /** Marges en millimètres. */
   margins: { top: number; bottom: number; left: number; right: number };
   pageNumbers: boolean;
-  /** Numéro de la première page (1 d'ordinaire). */
+  /** Numéro de la première page. */
   firstPageNumber: number;
-  /** Affichage continu, sans pages (l'export PDF garde les pages). */
+  /** Affichage continu, sans pages ; l'export PDF reste paginé. */
   pageless: boolean;
-  /** En-tête et pied de page (le même sur chaque page ; vide : aucun). */
+  /** En-tête et pied de page, identiques sur chaque page (vide : aucun). */
   header: string;
   footer: string;
-  /** Rien en haut ni en bas de la première page (page de titre). */
+  /** Ni en-tête ni pied sur la première page. */
   differentFirstPage: boolean;
 }
 
@@ -73,13 +64,13 @@ export const DEFAULT_PAGE_SETUP: PageSetup = {
 };
 
 const PX_PER_MM = 96 / 25.4;
-/** Espace gris entre deux feuilles à l'écran (`--page-gap`, 0 à l'impression). */
+/** Espace entre deux feuilles à l'écran (`--page-gap`, 0 à l'impression). */
 export const SCREEN_GAP_PX = 24;
 
-/** Un côté de page personnalisé : entre 5 cm et 1 m. */
+/** Limites d'un côté personnalisé : de 5 cm à 1 m. */
 export const clampSide = (mm: number) => Math.min(1000, Math.max(50, mm));
 
-/** Largeur et hauteur de la page en millimètres, orientation comprise. */
+/** Dimensions de la page en millimètres, selon l'orientation. */
 export function pageSizeMm(setup: Pick<PageSetup, "size" | "customWidth" | "customHeight" | "landscape">) {
   const [w, h] =
     setup.size === "Custom" ? [clampSide(setup.customWidth), clampSide(setup.customHeight)] : SIZES_MM[setup.size];
@@ -131,8 +122,8 @@ export const PageBreak = Node.create({
 const key = new PluginKey<{ decorations: DecorationSet; breaks: string }>("pagination");
 
 /**
- * Une coupure : `line` au milieu d'un paragraphe, `row` entre deux lignes
- * d'un tableau, `block` entre deux blocs.
+ * Type de coupure : `line` dans un paragraphe, `row` entre deux lignes d'un
+ * tableau, `block` entre deux blocs.
  */
 type BreakKind = "block" | "line" | "row";
 
@@ -140,38 +131,35 @@ interface Break {
   pos: number;
   height: number;
   kind: BreakKind;
-  /** Marges fondues avec l'espace (coupure entre deux blocs). */
+  /** Marges fusionnées avec l'espace (coupure entre deux blocs). */
   collapsed: number;
   /** Nombre de colonnes du tableau (coupure entre deux lignes). */
   cols?: number;
-  /** Hauteur de la ligne d'en-tête répétée en haut de la page (0 : aucune). */
+  /** Hauteur de l'en-tête répété en haut de la page (0 : aucun). */
   header?: number;
   /**
-   * Le bloc (ou, au milieu d'un paragraphe, le paragraphe) où commence la
-   * page, tel qu'il était au calcul. Le même objet plus tard : il n'a pas
-   * changé depuis (les blocs non modifiés sont gardés tels quels).
+   * Bloc où commence la page, au moment du calcul (le paragraphe, pour une
+   * coupure `line`). Une identité d'objet conservée signifie que le bloc n'a
+   * pas été modifié.
    */
   node?: PMNode | null;
 }
 
 interface Layout {
-  /**
-   * Où commence chaque nouvelle page : position (dans le document) avant
-   * laquelle insérer l'espace, hauteur de cet espace, et sa sorte.
-   */
+  /** Débuts de page : position où insérer l'espace, hauteur et type de coupure. */
   breaks: Break[];
   pages: number;
   /** Page (à partir de 0) de chaque note de bas de page, dans l'ordre. */
   notePages: number[];
   /**
    * Calcul partiel arrêté sous l'écran : les coupures après `exact` sont
-   * les anciennes, pas encore refaites (un calcul complet suit à la pause).
+   * périmées et seront recalculées à la pause.
    */
   stale?: boolean;
   exact?: number;
 }
 
-/** Hauteurs des notes d'un bloc (en pixels de la page). */
+/** Hauteurs des notes appelées par un bloc, en pixels de la page. */
 function blockNotes(node: PMNode, noteHeight: PaginationOptions["noteHeight"], index: number) {
   const heights: number[] = [];
   node.descendants((child) => {
@@ -186,16 +174,16 @@ function startNode(doc: PMNode, pos: number, kind: BreakKind) {
   return kind === "line" ? doc.resolve(pos).parent : doc.nodeAt(pos);
 }
 
-/** Blocs qu'on ouvre pour paginer leurs éléments un par un. */
+/** Blocs dont les éléments sont paginés un par un. */
 const CONTAINERS = new Set(["bulletList", "orderedList", "taskList", "listItem", "taskItem", "blockquote", "table"]);
-/** Lignes de tableau : l'espace avant elles est lui-même une ligne vide. */
+/** Lignes de tableau : l'espace inséré avant elles est lui-même une ligne. */
 const ROWS = new Set(["tableRow"]);
-/** Titres : jamais seuls en bas d'une page, ils suivent le paragraphe d'après. */
+/** Titres : jamais seuls en bas de page. */
 const HEADINGS = new Set(["heading"]);
 
 /**
- * La ligne d'en-tête du tableau qui contient la ligne `rowPos` : sa
- * position, si la première ligne n'a que des cases d'en-tête.
+ * Position de la ligne d'en-tête du tableau contenant `rowPos`, si sa première
+ * ligne ne contient que des cellules d'en-tête.
  */
 function headerRowOf(doc: PMNode, rowPos: number): { pos: number; node: PMNode } | null {
   const $row = doc.resolve(rowPos);
@@ -210,18 +198,17 @@ function headerRowOf(doc: PMNode, rowPos: number): { pos: number; node: PMNode }
   return allHeaders ? { pos: $row.start(), node: first } : null;
 }
 
-/** Une ligne d'en-tête de tableau (comme un titre, elle suit la ligne d'après). */
+/** Ligne d'en-tête de tableau : comme un titre, reste avec la ligne suivante. */
 const isHeaderRow = (doc: PMNode, item: Item) =>
   ROWS.has(item.node.type.name) && headerRowOf(doc, item.pos)?.pos === item.pos;
 
-/** Un bloc « feuille » à placer sur les pages (paragraphe, titre, image…). */
+/** Bloc « feuille » à placer sur les pages (paragraphe, titre, image…). */
 interface Item {
   node: PMNode;
   pos: number;
   /**
-   * Où insérer l'espace pour pousser ce bloc à la page suivante. Pour le
-   * premier paragraphe d'un élément de liste, c'est avant l'élément (sinon
-   * la puce resterait en bas de la page précédente), et ainsi de suite.
+   * Position où insérer l'espace avant ce bloc. Pour le premier paragraphe d'un
+   * élément de liste, avant l'élément, afin que la puce suive le texte.
    */
   breakPos: number;
   breakDom: HTMLElement;
@@ -229,9 +216,8 @@ interface Item {
 }
 
 /**
- * Les blocs « feuilles » dans l'ordre, à partir de la position `from` (ceux
- * d'avant sont sautés sans être regardés). Donnés un par un : un calcul qui
- * s'arrête tôt ne parcourt pas tout le document.
+ * Blocs « feuilles » dans l'ordre, à partir de `from`. Générateur : un calcul
+ * interrompu ne parcourt pas tout le document.
  */
 function* collectItems(view: EditorView, from = 0): Generator<Item> {
   function* visit(parent: PMNode, base: number, hoist: { pos: number; dom: HTMLElement } | null): Generator<Item> {
@@ -252,39 +238,31 @@ function* collectItems(view: EditorView, from = 0): Generator<Item> {
   yield* visit(view.state.doc, 0, null);
 }
 
-/**
- * Pour un calcul partiel (pendant la frappe) : les coupures affichées
- * jusqu'ici, et où le texte a changé depuis.
- */
+/** Données d'un calcul partiel : coupures affichées et plage modifiée depuis. */
 interface Resume {
   /** Coupures affichées (positions déjà décalées par la frappe). */
   old: Break[];
   oldNotePages: number[];
-  /** Le texte a changé entre `from` et `to` (le reste est identique). */
+  /** Plage modifiée ; le reste est identique. */
   from: number;
   to: number;
   /**
-   * Vrai si les coupures affichées sont toutes justes : dès qu'une
-   * nouvelle coupure retombe sur une ancienne, après le passage modifié,
-   * la suite est forcément la même et on s'arrête là.
+   * Vrai si toutes les coupures affichées sont exactes : après la plage
+   * modifiée, le calcul s'arrête dès qu'une nouvelle coupure coïncide avec une
+   * ancienne.
    */
   converge: boolean;
 }
 
 /**
- * Mesure chaque bloc tel qu'il est affiché et décide où commencent les
- * pages. On parcourt les blocs de haut en bas : dès qu'un bloc (avec les
- * notes de bas de page qu'il appelle) dépasserait du bas de la page en
- * cours, il commence une nouvelle page, et on note la hauteur de l'espace à
- * insérer avant lui pour le pousser en haut de la feuille suivante. Un
- * paragraphe qui commence sur la page mais ne la finit pas est coupé entre
- * deux lignes.
+ * Mesure chaque bloc affiché et détermine les débuts de page. Un bloc qui
+ * dépasserait du bas de la page, notes de bas de page comprises, passe à la
+ * suivante, ou est coupé entre deux lignes s'il s'agit d'un paragraphe.
  *
- * Calcul partiel (`resume`, pendant la frappe) : on garde les pages d'avant
- * le passage modifié, on reprend deux pages avant lui, et on s'arrête dès
- * que la suite retombe sur les anciennes coupures, ou une fois passé le bas
- * de l'écran (le reste attend une pause dans la frappe). Renvoie null si le
- * calcul partiel n'est pas sûr : il faut alors tout recalculer.
+ * Calcul partiel (`resume`) : reprend deux pages avant la plage modifiée et
+ * s'arrête quand les coupures coïncident avec les anciennes, ou sous le bas de
+ * l'écran. Renvoie null si le calcul partiel n'est pas fiable ; un calcul
+ * complet est alors nécessaire.
  */
 function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOptions, resume?: Resume): Layout | null {
   const notePages: number[] = [];
@@ -302,41 +280,37 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
   const root = view.dom as HTMLElement;
   const doc = view.state.doc;
 
-  // Avec le zoom, les mesures à l'écran sont agrandies : on les ramène en
-  // pixels de la page.
+  // Conversion des mesures à l'écran (zoom compris) en pixels de la page.
   //
-  // La largeur mesurée est arrondie au 1/64 de pixel : le rapport tiré
-  // d'elle est presque juste (0,99998 au lieu de 1), mais cette infime
-  // erreur, répétée sur des centaines de pages, faisait remonter le texte
-  // peu à peu par rapport aux feuilles. Les zooms proposés sont des
-  // centièmes ronds : on retombe dessus.
+  // La largeur mesurée est arrondie au 1/64 de pixel. L'erreur sur le rapport
+  // (0,99998 au lieu de 1) se cumule sur des centaines de pages et décale le
+  // texte par rapport aux feuilles : le zoom est donc arrondi au centième.
   const rootWidth = root.getBoundingClientRect().width;
   const measured = rootWidth > 0 ? rootWidth / width : 1;
   const rounded = Math.round(measured * 100) / 100;
   const scale = Math.abs(rounded - measured) < 0.002 ? rounded : measured;
 
-  // Les espaces du calcul précédent sont cachés le temps de mesurer : le
-  // texte retrouve sa place naturelle (il a pu changer depuis). Rien n'est
-  // affiché entre-temps : tout se passe dans la même image.
+  // Les espaces existants sont masqués pendant la mesure, pour retrouver la
+  // position naturelle du texte. Aucun affichage intermédiaire : tout se passe
+  // dans la même image.
   //
-  // Attention : en cachant les espaces, le texte remonte, et le moteur web
-  // de Windows (et de Chrome) peut alors faire défiler la fenêtre tout seul
-  // pour garder sous les yeux ce qu'on lisait (« ancrage du défilement »).
-  // On note donc la position du défilement avant, on la remet après, et on
-  // ne mesure le haut du texte qu'une fois les espaces cachés : sinon,
-  // quand on a défilé, toutes les mesures étaient décalées et le texte se
-  // retrouvait à cheval sur deux pages.
+  // Le masquage peut déclencher l'ancrage du défilement (scroll anchoring) de
+  // Chromium et WebView2. La position de défilement est donc sauvegardée avant
+  // et rétablie après, et le haut du texte n'est mesuré qu'une fois les espaces
+  // masqués ; sinon toutes les mesures sont décalées.
   const spacers = [...root.querySelectorAll<HTMLElement>(".page-spacer")];
 
-  // Calcul partiel : on reprend au début de la page `kept`, deux pages avant
-  // celle du passage modifié (le texte modifié peut remonter d'une page, et
-  // un titre suit le paragraphe d'après). Les pages d'avant ne bougent pas,
-  // leurs espaces restent en place. Plus bas, on ne cache que les espaces
-  // jusqu'à la page `limit` (un peu sous l'écran) : cacher ceux de tout le
-  // document coûte cher. Le calcul s'arrête au plus tard là.
+  // Calcul partiel : reprise au début de la page `kept`, deux pages avant la
+  // plage modifiée (le texte peut remonter d'une page, et un titre suit le
+  // paragraphe suivant). Les espaces précédents restent en place. Les suivants
+  // ne sont masqués que jusqu'à la page `limit`, sous l'écran, où le calcul
+  // s'arrête au plus tard : les masquer tous est coûteux.
   let kept = 0;
   let limit = 0;
-  /** Premier espace de chaque coupure (plus la copie de l'en-tête de tableau). */
+  /**
+   * Premier espace de chaque coupure (l'en-tête de tableau répété compte pour
+   * un de plus).
+   */
   const firstSpacer: number[] = [];
   if (resume) {
     const { old } = resume;
@@ -350,11 +324,10 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
     let page = 0;
     while (page < old.length && old[page].pos <= resume.from) page++;
     kept = Math.max(0, page - 2);
-    // Une page qui commence entre deux blocs (pas au milieu d'un paragraphe
-    // ou d'un tableau) : on sait la reprendre.
+    // La reprise n'est possible qu'à une coupure entre deux blocs.
     while (kept > 0 && old[kept - 1].kind !== "block") kept--;
-    // La première coupure affichée deux pages sous le bas de l'écran (au
-    // moins trois pages après le passage modifié).
+    // Première coupure affichée deux pages sous le bas de l'écran, et au moins
+    // trois pages après la plage modifiée.
     const below = window.innerHeight + 2 * height * scale;
     let lo = Math.min(page + 3, old.length);
     let hi = old.length;
@@ -384,7 +357,10 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
   }
 
   function measure(): Layout | null {
-    /** Une coordonnée de l'écran → position dans le texte, en pixels de la page. */
+    /**
+     * Convertit une ordonnée de l'écran en position dans le texte, en pixels de
+     * la page.
+     */
     const flat = (screenY: number) => screenY / scale - rootTop;
 
     const breaks: Layout["breaks"] = resume ? resume.old.slice(0, kept) : [];
@@ -392,10 +368,10 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
     let first = true;
     let forceBreak = false;
     let notesHeight = 0; // hauteur des notes de la page courante (séparateur compris)
-    // Le titre placé juste avant, s'il est encore sur la page courante.
+    // Titre précédent, s'il est encore sur la page courante.
     let pendingHeading: { item: Item; top: number; breaksBefore: number } | null = null;
 
-    // Calcul partiel : les notes des pages gardées y restent.
+    // Calcul partiel : notes des pages conservées.
     let notesTotal = 0;
     if (resume) {
       let before = 0;
@@ -409,7 +385,7 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
       if (before > resume.oldNotePages.length) return null;
       notePages.push(...resume.oldNotePages.slice(0, before));
     }
-    // En dessous, le reste peut attendre (une page de marge sous l'écran).
+    // Seuil au-delà duquel le calcul peut être différé (une page sous l'écran).
     const stopBelow = window.innerHeight + height * scale;
     const oldIndex = new Map(resume?.old.map((b, i) => [b.pos, i]));
     let lastAt = 0;
@@ -421,17 +397,16 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
       const n = notesHeight + extraNotes;
       return usable - (n > 0 ? n + NOTE_SEPARATOR_PX : 0);
     };
-    // `repeated` : hauteur de l'en-tête de tableau recopié en haut de la
-    // nouvelle page, avant le bloc qui y passe.
+    // `repeated` : hauteur de l'en-tête de tableau répété en haut de la
+    // nouvelle page.
     const newPage = (pos: number, at: number, kind: BreakKind, collapsed = 0, repeated = 0) => {
-      // Le haut du bloc (avec sa marge) peut déjà dépasser un peu du bas de
-      // la page : l'espace est alors un peu moins haut que les deux marges.
-      // (Ramener ce dépassement à 0 décalait toutes les pages suivantes.)
+      // Le haut du bloc, marge comprise, peut déjà dépasser du bas de la page :
+      // l'espace est alors inférieur aux deux marges. Ne pas ramener ce
+      // dépassement à 0, ce qui décalerait les pages suivantes.
       const exact = Math.max(0, usable - (at - pageStart) + bottom + top);
-      // Le moteur web arrondit chaque hauteur au 1/64 de pixel inférieur :
-      // sur des centaines de pages, le texte remontait peu à peu par rapport
-      // aux feuilles. On arrondit nous-mêmes, en reportant l'écart sur la
-      // page suivante.
+      // Le moteur web tronque chaque hauteur au 1/64 de pixel, ce qui décale le
+      // texte sur les longs documents. L'arrondi est donc fait ici, avec report
+      // de l'écart sur la page suivante.
       const height = round64(exact + collapsed + drift) - collapsed;
       drift += exact - height;
       breaks.push({ pos, height, kind, collapsed, node: startNode(doc, pos, kind) });
@@ -440,27 +415,27 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
       lastAt = at;
     };
 
-    // Calcul partiel, après chaque bloc : faut-il continuer ? Renvoie les
-    // anciennes coupures à garder après les nouvelles, ou null pour continuer.
+    // Calcul partiel, après chaque bloc : renvoie les anciennes coupures à
+    // conserver, ou null s'il faut continuer.
     const enough = (): { tail: Break[]; from: number; stale: boolean } | null => {
       if (!resume || breaks.length === checked) return null;
       checked = breaks.length;
       const last = breaks[breaks.length - 1];
       if (resume.converge && last.pos >= resume.to && last.kind !== "row" && notesTotal === resume.oldNotePages.length) {
-        // Même coupure qu'avant, après le passage modifié : tout ce qui suit
-        // est identique, la suite des anciennes pages est la bonne.
+        // Coupure identique à l'ancienne après la plage modifiée : les
+        // suivantes sont conservées.
         const j = oldIndex.get(last.pos);
-        // Le bloc où commençait l'ancienne page doit être le même (sinon,
-        // par exemple, un titre effacé : l'ancienne coupure a glissé jusqu'au
-        // bloc d'après, mais sa page commençait par le titre).
+        // Le bloc de début de page doit être le même. Contre-exemple : après
+        // suppression d'un titre en début de page, l'ancienne coupure glisse au
+        // bloc suivant.
         if (j !== undefined && resume.old[j].kind === last.kind && resume.old[j].node && resume.old[j].node === last.node) return { tail: resume.old.slice(j + 1), from: j + 1, stale: false };
       }
-      // Bien en dessous de l'écran : la suite sera refaite à la pause.
+      // Sous l'écran : la suite est différée jusqu'à la pause.
       if ((lastAt + rootTop) * scale > stopBelow) return staleAfter();
       return null;
     };
-    // Arrêt avant la fin : les anciennes coupures d'après la dernière
-    // nouvelle sont gardées telles quelles, en attendant la pause.
+    // Arrêt anticipé : les anciennes coupures suivantes sont conservées jusqu'à
+    // la pause.
     const staleAfter = () => {
       const after = breaks.length ? breaks[breaks.length - 1].pos : -1;
       let from = resume!.old.findIndex((b) => b.pos > after);
@@ -470,14 +445,14 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
 
     let started = !resume || kept === 0;
     for (const item of collectItems(view, startPos)) {
-      // Plus bas, les anciens espaces sont encore affichés : on s'arrête.
+      // Au-delà, les anciens espaces sont encore affichés : arrêt.
       if (item.pos + item.node.nodeSize > limitPos) return finish(staleAfter());
       const rect = item.dom.getBoundingClientRect();
       const blockTop = flat(item.breakDom.getBoundingClientRect().top);
       const blockBottom = flat(rect.bottom);
       if (!started) {
-        // Reprise en haut de la page `kept` : le bloc doit y être
-        // exactement (sinon quelque chose au-dessus a changé de hauteur).
+        // Reprise en haut de la page `kept` : si le bloc n'y est pas
+        // exactement, une hauteur a changé au-dessus.
         if (item.breakPos !== startPos) return null;
         const gap = parseFloat(getComputedStyle(root).getPropertyValue("--page-gap")) || 0;
         if (Math.abs(blockTop - kept * (height + gap)) > 1.5) return null;
@@ -490,12 +465,12 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
       let notePage = breaks.length;
 
       const overflows = blockBottom - pageStart > room(own);
-      // Coupé au milieu (même le tout premier bloc, s'il dépasse d'une page).
+      // Coupure dans le bloc, même le premier s'il dépasse une page.
       const lines = !forceBreak && overflows ? splitLines(view, item, flat, scale, pageStart + room(own)) : null;
       if (lines || (!first && (forceBreak || overflows))) {
         if (lines) {
-          // Coupé au milieu : le début reste sur la page, la suite passe à la
-          // page suivante (autant de fois que nécessaire).
+          // Le début du bloc reste sur la page, la suite passe à la suivante,
+          // autant de fois que nécessaire.
           notesHeight += own;
           notePage = breaks.length;
           let cut: { pos: number; top: number } | null = lines;
@@ -512,11 +487,10 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
           continue;
         }
         if (pendingHeading && pendingHeading.breaksBefore === breaks.length && pendingHeading.top > pageStart) {
-          // Le titre juste au-dessus descend avec ce paragraphe.
+          // Le titre précédent suit ce paragraphe.
           newPage(pendingHeading.item.breakPos, pendingHeading.top, "block", gapAbove(pendingHeading.item, scale));
         } else if (ROWS.has(item.node.type.name) && item.breakPos === item.pos) {
-          // Entre deux lignes d'un même tableau, avec sa ligne d'en-tête
-          // recopiée en haut de la nouvelle page.
+          // Entre deux lignes d'un tableau, avec répétition de l'en-tête.
           const header = headerRowOf(doc, item.pos);
           const headerDom = header ? view.nodeDOM(header.pos) : null;
           const repeated = headerDom instanceof HTMLElement ? headerDom.getBoundingClientRect().height / scale : 0;
@@ -529,7 +503,7 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
           newPage(item.breakPos, blockTop, "block", gapAbove(item, scale));
         }
         notePage = breaks.length;
-        // Encore plus haut que toute la nouvelle page : coupé entre deux lignes.
+        // Plus haut que la nouvelle page : coupé entre deux lignes.
         let cut = blockBottom - pageStart > room(own) ? splitLines(view, item, flat, scale, pageStart + room(own)) : null;
         while (cut) {
           newPage(cut.pos, cut.top, "line");
@@ -550,8 +524,8 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
 
     return { breaks, pages: breaks.length + 1, notePages };
 
-    // Arrêt d'un calcul partiel : les anciennes coupures d'après suivent
-    // les nouvelles, et leurs notes aussi (décalées d'autant de pages).
+    // Arrêt d'un calcul partiel : ajoute les anciennes coupures et leurs notes,
+    // décalées du même nombre de pages.
     function finish({ tail, from, stale }: { tail: Break[]; from: number; stale: boolean }): Layout {
       const exact = breaks.length ? breaks[breaks.length - 1].pos : 0;
       const shift = breaks.length - from;
@@ -566,10 +540,9 @@ function computeLayout(view: EditorView, setup: PageSetup, options: PaginationOp
 }
 
 /**
- * Espace entre le bloc et celui qui le précède : les marges des deux, qui
- * se fondent en une seule (« fusion des marges » en CSS). L'espace de
- * pagination est fait d'une marge qui se fond avec elles : il doit donc
- * les inclure pour décaler le bloc d'exactement la hauteur voulue.
+ * Espace entre le bloc et le précédent, après fusion de leurs marges CSS.
+ * L'espace de pagination est lui-même une marge fusionnée avec elles : il doit
+ * les inclure pour décaler le bloc de la hauteur voulue.
  */
 function gapAbove(item: Item, scale: number) {
   let prev = item.breakDom.previousElementSibling;
@@ -580,10 +553,9 @@ function gapAbove(item: Item, scale: number) {
 }
 
 /**
- * Cherche où couper un paragraphe pour que sa partie haute finisse avant
- * `limit` : la position du début de la première ligne qui dépasse, et le
- * haut de cette ligne. Null si le
- * paragraphe ne se coupe pas (pas du texte, ou pas même une ligne ne tient).
+ * Cherche où couper un paragraphe pour que sa première partie finisse avant
+ * `limit`. Renvoie le début et le haut de la première ligne qui dépasse, ou
+ * null si le bloc ne peut pas être coupé.
  */
 function splitLines(
   view: EditorView,
@@ -593,7 +565,7 @@ function splitLines(
   limit: number,
 ): { pos: number; top: number } | null {
   const { node, pos } = item;
-  // Un titre ne se coupe pas.
+  // Un titre n'est jamais coupé.
   if (!node.isTextblock || HEADINGS.has(node.type.name)) return null;
   if (node.content.size === 0) return null;
   const start = pos + 1;
@@ -601,11 +573,11 @@ function splitLines(
   const style = getComputedStyle(item.dom);
   const lineHeight = parseFloat(style.lineHeight);
   const fontSize = parseFloat(style.fontSize);
-  // Le rectangle d'un caractère est un peu moins haut que sa ligne.
+  // Le rectangle d'un caractère est moins haut que sa ligne.
   const leading =
     Number.isFinite(lineHeight) && Number.isFinite(fontSize) ? Math.max(0, (lineHeight - fontSize * 1.2) / 2) : 0;
   const bottomOf = (p: number) => flat(view.coordsAtPos(p, 1).bottom) + leading;
-  // Première position dont la ligne dépasse (les lignes vont de haut en bas).
+  // Première position dont la ligne dépasse (recherche dichotomique).
   let lo = start;
   let hi = end;
   if (bottomOf(end - 1 < start ? start : end - 1) <= limit) return null;
@@ -615,9 +587,8 @@ function splitLines(
     else lo = mid + 1;
   }
   if (lo <= start) return null;
-  // Revenir au tout début de cette ligne (un caractère plus petit, sur la
-  // même ligne, peut finir un peu plus haut) : la première position dont le
-  // haut est au niveau de cette ligne.
+  // Remonte au début de cette ligne : un caractère plus petit sur la même ligne
+  // peut finir plus haut.
   const lineTop = view.coordsAtPos(lo, 1).top;
   const sameLine = lineTop - (Number.isFinite(fontSize) ? fontSize : 12) * 0.5 * scale;
   let a = start;
@@ -629,23 +600,22 @@ function splitLines(
   }
   const cut = a;
   if (cut <= start) return null;
-  // Jamais une ligne seule en bas de page (« ligne orpheline ») : avec une
-  // seule ligne avant la coupure, tout le paragraphe passe à la page suivante.
+  // Évite une ligne orpheline : si une seule ligne précède la coupure, tout le
+  // paragraphe passe à la page suivante.
   if (Math.abs(view.coordsAtPos(start, 1).top - view.coordsAtPos(cut - 1, 1).top) < 1) return null;
   return { pos: cut, top: flat(lineTop) - leading };
 }
 
-/** Arrondi au 1/64 de pixel, la précision des mises en page du moteur web. */
+/** Arrondi au 1/64 de pixel, précision du moteur web. */
 const round64 = (px: number) => Math.round(px * 64) / 64;
 
 /**
- * L'espace entre deux feuilles dépend de `--page-gap` (24 px à l'écran,
- * 0 à l'impression) : l'impression découpe ainsi exactement aux mêmes
- * endroits qu'à l'écran, sans recalcul.
+ * L'espace dépend de `--page-gap` (24 px à l'écran, 0 à l'impression), ce qui
+ * conserve les mêmes coupures à l'impression sans recalcul.
  */
 function spacer(height: number, kind: BreakKind, collapsed: number, cols = 1) {
   if (kind === "row") {
-    // Dans un tableau : une ligne vide, d'une seule case sans bordure.
+    // Dans un tableau : une ligne vide, à une seule cellule sans bordure.
     const row = document.createElement("tr");
     row.className = "page-spacer";
     row.contentEditable = "false";
@@ -661,12 +631,12 @@ function spacer(height: number, kind: BreakKind, collapsed: number, cols = 1) {
   el.contentEditable = "false";
   el.style.display = "block";
   if (inline) {
-    // Au milieu d'un paragraphe, un <span> affiché comme un bloc coupe la
-    // ligne sans casser le paragraphe.
+    // Dans un paragraphe : un <span> en bloc coupe la ligne sans couper le
+    // paragraphe.
     el.style.height = `calc(${round64(height)}px + var(--page-gap))`;
   } else {
-    // Entre deux blocs : une marge vide, qui se fond avec celles des blocs
-    // autour au lieu de s'y ajouter (sinon chaque page décalerait la suite).
+    // Entre deux blocs : une marge vide, qui fusionne avec celles des blocs
+    // voisins au lieu de s'y ajouter.
     el.style.height = "0";
     el.style.marginBottom = `calc(${round64(height + collapsed)}px + var(--page-gap))`;
   }
@@ -674,9 +644,8 @@ function spacer(height: number, kind: BreakKind, collapsed: number, cols = 1) {
 }
 
 /**
- * Copie de la ligne d'en-tête du tableau où se trouve `pos`, pour le haut
- * d'une nouvelle page. Elle n'est pas modifiable : on change l'en-tête dans
- * la vraie première ligne, et la copie suit au calcul suivant.
+ * Copie non modifiable de la ligne d'en-tête du tableau contenant `pos`, pour
+ * le haut d'une page. Mise à jour au calcul suivant.
  */
 function headerCopy(view: EditorView, pos: number) {
   const header = headerRowOf(view.state.doc, pos);
@@ -690,7 +659,7 @@ function headerCopy(view: EditorView, pos: number) {
   return row;
 }
 
-/** Texte de la ligne d'en-tête : s'il change, la copie est refaite. */
+/** Texte de la ligne d'en-tête, pour savoir quand refaire la copie. */
 function headerText(doc: PMNode, pos: number) {
   try {
     return headerRowOf(doc, pos)?.node.textContent ?? "";
@@ -699,14 +668,14 @@ function headerText(doc: PMNode, pos: number) {
   }
 }
 
-/** Place du trait au-dessus des notes de bas de page. */
+/** Hauteur réservée au filet au-dessus des notes de bas de page. */
 export const NOTE_SEPARATOR_PX = 18;
 
 export interface PaginationOptions {
   getSetup: () => PageSetup;
   /** Appelé après chaque calcul, pour dessiner les feuilles et les notes. */
   onLayout: (pages: number, notePages: number[]) => void;
-  /** Appelé ensuite, une fois les espaces entre les pages en place. */
+  /** Appelé une fois les espaces en place. */
   onPlaced: () => void;
   /** Hauteur d'une note de bas de page (texte, numéro `index` à partir de 0). */
   noteHeight: (content: string, index: number) => number;
@@ -727,44 +696,37 @@ export const Pagination = Extension.create<PaginationOptions>({
   addProseMirrorPlugins() {
     const options = this.options;
     let frame = 0;
-    // Vrai pendant que ce plugin pose ses propres espaces entre les pages :
-    // cette mise à jour-là ne demande pas de nouveau calcul.
+    // Vrai pendant l'insertion des espaces par ce plugin : cette mise à jour ne
+    // déclenche pas de calcul.
     let placing = false;
 
-    // Seul le curseur a bougé (flèches, clic) : le texte et ce qui est
-    // affiché autour (commentaires, suggestions, table des matières…) sont
-    // les mêmes, les pages aussi. Mesurer tout le document pour rien
-    // rendait les longs documents lents.
+    // Seule la sélection a changé : document et décorations identiques, donc
+    // pas de nouveau calcul.
     const onlyCursorMoved = (state: EditorState, prev: EditorState) =>
       state.doc === prev.doc &&
       key.getState(state)!.breaks !== "" &&
       state.plugins.every((p) => p.spec.key === key || p.getState(state) === p.getState(prev));
 
-    // Ce qui a changé dans le texte depuis le dernier calcul : de `dirtyFrom`
-    // jusqu'à `dirtyEnd` caractères de la fin (le début et la fin du texte
-    // sont identiques). `needFull` : tout recalculer (police, image, format
-    // de page, autre affichage…).
+    // Plage modifiée depuis le dernier calcul : de `dirtyFrom` à `dirtyEnd`
+    // caractères de la fin. `needFull` : calcul complet requis (police, image,
+    // format de page…).
     let dirtyFrom: number | null = null;
     let dirtyEnd = Infinity;
     let needFull = true;
     let notePages: number[] = [];
-    // Calcul partiel arrêté sous l'écran : la fin du document attend une
-    // pause dans la frappe (`later`). `exact` : jusqu'où les pages sont justes.
+    // Calcul différé de la fin du document (`later`). `exact` : position
+    // jusqu'à laquelle les pages sont exactes.
     let later = 0;
     let stale = false;
     let exact = 0;
-    /** Temps sans frappe avant de refaire les pages de tout le document. */
+    /** Durée sans frappe avant le calcul complet. */
     const PAUSE_MS = 400;
 
-    // Recalcul des pages, au plus une fois par image affichée
-    // (requestAnimationFrame) : taper plusieurs lettres très vite ne lance
-    // qu'un calcul. Si les coupures n'ont pas changé (même « signature »),
-    // on ne touche à rien ; sinon on remplace les espaces entre les pages.
+    // Recalcule les pages, au plus une fois par image (requestAnimationFrame).
+    // Les espaces ne sont remplacés que si les coupures ont changé.
     //
-    // Pendant la frappe, le calcul est partiel : seules les pages autour du
-    // texte modifié et celles à l'écran sont refaites tout de suite. S'il
-    // reste des pages plus bas, elles sont refaites à la première pause
-    // (comme LibreOffice), ou dès qu'on fait défiler jusqu'à elles.
+    // Pendant la frappe, le calcul est partiel ; les pages suivantes sont
+    // recalculées à la première pause ou au défilement.
     const relayout = (view: EditorView) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => run(view));
@@ -776,7 +738,7 @@ export const Pagination = Extension.create<PaginationOptions>({
       const setup = options.getSetup();
       const current = key.getState(view.state)!;
       const doc = view.state.doc;
-      // Les coupures affichées (elles ont suivi le texte pendant la frappe).
+      // Coupures affichées, dont les positions ont suivi le texte.
       const old: Break[] | null = current.breaks
         ? current.decorations
             .find()
@@ -791,8 +753,8 @@ export const Pagination = Extension.create<PaginationOptions>({
           oldNotePages: notePages,
           from: dirtyFrom,
           to: Math.max(dirtyFrom, doc.content.size - dirtyEnd),
-          // Tant que la fin attend la pause, les anciennes coupures d'en
-          // bas ne sont pas sûres : on ne s'y fie pas.
+          // En attente d'un calcul complet, les anciennes coupures ne sont pas
+          // fiables.
           converge: !stale,
         });
       }
@@ -814,8 +776,8 @@ export const Pagination = Extension.create<PaginationOptions>({
         (b.header ? `:${headerText(doc, b.pos)}` : "");
       const wanted = layout.breaks.map(signature).join(",");
       options.onLayout(layout.pages, layout.notePages);
-      // Les espaces déjà affichés ont suivi le texte (positions décalées
-      // par la frappe) : s'ils sont déjà au bon endroit, rien à faire.
+      // Les espaces affichés ont suivi le texte : s'ils sont déjà au bon
+      // endroit, rien à faire.
       const shown = old ? old.map(signature).join(",") : null;
       if (wanted === shown) return options.onPlaced();
       const decorations = DecorationSet.create(
@@ -823,13 +785,13 @@ export const Pagination = Extension.create<PaginationOptions>({
         layout.breaks.flatMap((b) => [
           Decoration.widget(b.pos, () => spacer(b.height, b.kind, b.collapsed, b.cols), {
             side: -2,
-            // Sans la position : un espace qui a seulement suivi le texte
-            // garde le même élément à l'écran (pas besoin de le redessiner).
+            // Clé sans la position : un espace seulement décalé conserve son
+            // élément DOM.
             key: `page-${b.kind}-${Math.round(b.height)}-${Math.round(b.collapsed)}-${b.cols ?? ""}`,
             page: { height: b.height, kind: b.kind, collapsed: b.collapsed, cols: b.cols, header: b.header, node: b.node },
             ignoreSelection: true,
           }),
-          // L'en-tête du tableau recopié, juste après l'espace.
+          // En-tête de tableau répété, juste après l'espace.
           ...(b.header
             ? [
                 Decoration.widget(b.pos, (v, getPos) => headerCopy(v, getPos() ?? b.pos), {
@@ -869,18 +831,17 @@ export const Pagination = Extension.create<PaginationOptions>({
         },
         view(view) {
           relayout(view);
-          // Les images se chargent après coup et changent les hauteurs.
+          // Le chargement des images modifie les hauteurs.
           const onLoad = () => {
             needFull = true;
             relayout(view);
           };
           view.dom.addEventListener("load", onLoad, true);
-          // La table des matières a changé de contenu (toc.ts).
+          // Émis par la table des matières quand sa hauteur change (toc.ts).
           view.dom.addEventListener("tm-resize", onLoad);
-          // De même pour les polices (Lexend, polices importées) : le texte
-          // change de largeur une fois la police arrivée.
+          // Le chargement d'une police modifie la largeur du texte.
           document.fonts?.addEventListener("loadingdone", onLoad);
-          // Toutes les pages justes, tout de suite (avant d'imprimer).
+          // Calcul complet immédiat.
           const flushNow = () => {
             if (!stale && !needFull && dirtyFrom === null) return;
             needFull = true;
@@ -888,15 +849,15 @@ export const Pagination = Extension.create<PaginationOptions>({
           };
           flushers.set(view, flushNow);
           window.addEventListener("beforeprint", flushNow);
-          // On fait défiler vers des pages pas encore refaites : on les
-          // refait sans attendre la pause.
+          // Défilement vers des pages périmées : recalcul sans attendre la
+          // pause.
           const onScroll = () => {
             if (!stale) return;
             let y = 0;
             try {
               y = view.coordsAtPos(Math.min(exact, view.state.doc.content.size)).top;
             } catch {
-              // Position introuvable : on refait tout, par précaution.
+              // Position introuvable : calcul complet.
             }
             if (y < window.innerHeight + 100) flushNow();
           };
@@ -905,8 +866,7 @@ export const Pagination = Extension.create<PaginationOptions>({
             update: (v, prev) => {
               if (placing || onlyCursorMoved(v.state, prev)) return;
               if (v.state.doc !== prev.doc && key.getState(v.state)!.breaks !== "") {
-                // Le texte a changé : on note où (le début et la fin
-                // identiques), pour ne refaire que les pages concernées.
+                // Texte modifié : seule la plage qui diffère est notée.
                 const start = prev.doc.content.findDiffStart(v.state.doc.content);
                 if (start !== null) {
                   const end = prev.doc.content.findDiffEnd(v.state.doc.content);
@@ -936,18 +896,15 @@ export const Pagination = Extension.create<PaginationOptions>({
   },
 });
 
-/** Pour chaque éditeur : refaire tout de suite les pages qui attendent la pause. */
+/** Fonction de calcul immédiat de chaque éditeur. */
 const flushers = new WeakMap<EditorView, () => void>();
 
-/**
- * Toutes les pages justes, tout de suite : pendant la frappe, celles du bas
- * du document attendent une pause. À appeler avant d'imprimer.
- */
+/** Calcule immédiatement les pages en attente. À appeler avant d'imprimer. */
 export function flushPagination(view: EditorView) {
   flushers.get(view)?.();
 }
 
-/** Force un nouveau calcul (après un changement de format de page). */
+/** Force un nouveau calcul, après un changement de format de page. */
 export function refreshPagination(view: EditorView) {
   view.dispatch(
     view.state.tr.setMeta(key, { decorations: DecorationSet.empty, breaks: "" }).setMeta("addToHistory", false),

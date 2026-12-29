@@ -1,12 +1,9 @@
-// Mise à jour automatique.
+// Mise à jour automatique depuis les releases GitHub.
 //
-// Au lancement, l'application regarde discrètement sur GitHub (page
-// « Releases ») s'il existe une version plus récente. Si oui, elle propose de
-// l'installer : téléchargement, vérification de la signature, installation,
-// puis redémarrage. Hors ligne, ou si GitHub ne répond pas, rien ne s'affiche.
-//
-// Le menu « Aide > Rechercher des mises à jour… » fait la même chose à la
-// demande, et dit aussi quand l'application est déjà à jour.
+// Vérification au lancement, sans message en cas d'échec ou d'absence de
+// connexion, et à la demande (Aide > Rechercher des mises à jour…). Après
+// accord de l'utilisateur : téléchargement, vérification de la signature,
+// installation, redémarrage.
 
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -17,14 +14,14 @@ const TITLE = t("Mise à jour de Text Machine");
 let running = false;
 
 export async function checkForUpdates(options: {
-  /** Vrai quand l'utilisateur l'a demandé depuis le menu. */
+  /** Vrai si la recherche est lancée depuis le menu. */
   manual: boolean;
   /** Enregistre le document avant le redémarrage. */
   save: () => Promise<void>;
-  /** Affiche l'avancement (barre d'état). */
+  /** Affiche l'avancement dans la barre d'état. */
   status: (text: string) => void;
 }) {
-  // Pas de mise à jour hors de l'application (navigateur, tests).
+  // Désactivé hors de l'application (navigateur, tests).
   if (!("__TAURI_INTERNALS__" in window) || running) return;
   running = true;
   try {
@@ -53,7 +50,7 @@ export async function checkForUpdates(options: {
     });
     await relaunch();
   } catch (e) {
-    // Au lancement, une erreur (pas de connexion…) ne doit pas déranger.
+    // Au lancement, les erreurs sont ignorées.
     if (options.manual) {
       await message(t("Impossible de vérifier les mises à jour.\n\n{0}", tMessage(e)), { title: TITLE, kind: "error" });
     } else console.warn("Mise à jour :", e);

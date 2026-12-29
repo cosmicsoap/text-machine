@@ -1,11 +1,10 @@
-// Test des finitions autour des fichiers : un fichier modifié par un autre
-// programme n'est jamais écrasé en silence, on retrouve l'endroit où l'on
-// était, la fenêtre « À propos » s'ouvre, et les menus Édition, Zoom,
-// Raccourcis et Fichiers récents font ce qu'ils disent.
+// Test des fichiers et des menus : modification par un autre programme, reprise
+// de la position, « À propos », menus Édition, Zoom, Raccourcis et Fichiers
+// récents.
 //
-// Tauri est remplacé par un faux « disque » en mémoire (window.__disk).
+// Tauri est simulé par un disque en mémoire (window.__disk).
 //
-// Lancer : npm run test:fichiers (dans le dossier app).
+// npm run test:fichiers (dossier app)
 
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -20,7 +19,7 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "ok    " : "ÉCHEC "} ${name}${ok ? "" : ` ${detail}`}`);
 };
 
-/** Le faux Tauri (exécuté dans la page, avant l'application). */
+/** Simulation de Tauri, exécutée dans la page avant l'application. */
 function fakeTauri() {
   const listeners = {};
   const callbacks = {};
@@ -117,7 +116,7 @@ async function start(prepare) {
   await page.waitForSelector(".ProseMirror p");
   await page.waitForTimeout(600);
   const disk = () => page.evaluate(() => window.__disk);
-  // Le texte du premier onglet d'une liste d'onglets.
+  // Texte du premier onglet.
   const first = (tabs) => JSON.stringify(tabs[0].document);
   const type = async (s) => {
     await page.click(".ProseMirror p");
@@ -156,7 +155,7 @@ async function conflictKeep() {
   const d = await disk();
   check("garder mon texte : il est enregistré", first(d.file.tabs).includes("un deux trois"));
   check("garder mon texte : l'autre est une version", d.versions.length === 1 && first(d.versions[0].tabs).includes("Texte de Word"));
-  await page.keyboard.type(" quatre"); // sans cliquer : le curseur est revenu dans le texte
+  await page.keyboard.type(" quatre"); // sans clic : le curseur doit être revenu dans le texte
   await page.waitForTimeout(1900);
   check("l'enregistrement automatique reprend", first((await disk()).file.tabs).includes("quatre"));
   await context.close();
@@ -429,7 +428,8 @@ async function templates() {
   await capture("lettre");
   const before = await writes();
 
-  // Chaque modèle s'affiche en entier (un contenu refusé donnerait une page vide).
+  // Chaque modèle s'affiche en entier (un contenu invalide donnerait une page
+  // vide).
   for (const [model, expected] of [["CV", "Diplôme, école"], ["Compte rendu de réunion", "Prochaine réunion"], ["Rapport", "Conclusion"], ["Roman", "Chapitre 1"]]) {
     await menu("Nouveau à partir d'un modèle…");
     await card(model);
@@ -470,7 +470,7 @@ async function templates() {
 }
 
 try {
-  // Chaque essai a sa propre fenêtre : ils tournent en même temps.
+  // Tests indépendants, chacun dans sa page : exécution en parallèle.
   await Promise.all([conflictKeep(), conflictReload(), conflictClose(), samePlace(), missingAndAbout(), menus(), renameSettingsChars(), tableAndReport(), templates()]);
 } finally {
   await browser.close();

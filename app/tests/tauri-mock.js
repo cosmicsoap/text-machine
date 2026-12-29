@@ -1,11 +1,10 @@
-// Faux Tauri pour lancer l'éditeur dans un simple navigateur pendant les
-// tests : il répond aux appels que l'éditeur fait au démarrage, et ouvre un
-// long document de listes (comme l'onglet « Nouveautés » du guide).
+// Simulation de Tauri pour exécuter l'éditeur dans un navigateur : répond aux
+// appels du démarrage et fournit un long document composé de listes.
 (() => {
   const p = (text) => ({ type: "text", text });
   const para = (text) => ({ type: "paragraph", content: [p(text)] });
   const content = [];
-  // `window.__TM_JOURS` : un document plus long (test des longs documents).
+  // `window.__TM_JOURS` : longueur du document.
   for (let d = 0; d < (window.__TM_JOURS ?? 30); d++) {
     content.push({ type: "heading", attrs: { level: 2 }, content: [p(`${d + 1} décembre 2026`)] });
     const items = [];

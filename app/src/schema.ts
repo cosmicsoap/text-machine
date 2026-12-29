@@ -1,6 +1,5 @@
-// Les extensions qui définissent ce qu'un document peut contenir et comment
-// il s'affiche. Partagées par l'éditeur et par la vue de comparaison des
-// versions (compare.ts), qui doit montrer les mêmes éléments.
+// Extensions définissant le contenu et l'affichage d'un document. Partagées par
+// l'éditeur et la comparaison de versions (compare.ts).
 
 import type { AnyExtension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -32,7 +31,7 @@ export function documentExtensions(options: { pageOf?: TocOptions["pageOf"] } = 
       link: false,
     }),
     TmLink,
-    // Police, taille, couleur du texte (lineHeight se règle par paragraphe).
+    // Police, taille, couleur. L'interligne est un attribut de paragraphe.
     TextStyleKit.configure({ lineHeight: false }),
     Highlight.configure({ multicolor: true }),
     TextAlign.configure({ types: ["heading", "paragraph"] }),

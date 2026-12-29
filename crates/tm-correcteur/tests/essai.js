@@ -1,11 +1,10 @@
-// Fait tourner le programme du correcteur (correcteur.js, assemblé par le
-// test Rust) avec Node, comme le fait l'éditeur, sur une phrase à fautes.
-// Utilisé par .github/workflows/correcteur.yml.
+// Exécute correcteur.js (assemblé par le test Rust) avec Node sur une phrase
+// contenant des fautes. Utilisé par .github/workflows/correcteur.yml.
 const fs = require("fs");
 const vm = require("vm");
 const code = fs.readFileSync(process.argv[2], "utf8");
 const context = { console };
-context.self = context; // comme dans un « worker »
+context.self = context; // comme dans un Web Worker
 vm.createContext(context);
 vm.runInContext(
   code +

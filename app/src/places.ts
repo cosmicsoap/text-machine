@@ -1,13 +1,15 @@
-// Reprendre là où l'on en était : pour chaque document, l'onglet affiché, le
-// curseur et le haut de l'écran sont retenus (dans les réglages de la fenêtre,
-// jamais dans le fichier), et retrouvés à la réouverture.
+// Mémorise l'onglet, le curseur et le défilement de chaque document, et les
+// restaure à la réouverture. Stocké dans localStorage, jamais dans le fichier.
 
 import { TextSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/core";
 import type { TabTree } from "./tabs";
 
 interface Place {
-  /** Rang et titre de l'onglet : les fichiers Word ne gardent pas son identifiant. */
+  /**
+   * Rang et titre de l'onglet : son identifiant n'est pas conservé dans les
+   * fichiers Word.
+   */
   tab: number;
   title: string;
   /** Position du curseur dans l'onglet. */
@@ -21,7 +23,7 @@ const MAX_PLACES = 100;
 
 export class Places {
   private timer: number | undefined;
-  /** Vrai pendant qu'on remet l'écran en place : rien à retenir. */
+  /** Non nul pendant une restauration : rien n'est mémorisé. */
   private restoring = 0;
 
   constructor(
@@ -29,13 +31,13 @@ export class Places {
       editor: Editor;
       tabs: TabTree;
       desk: HTMLElement;
-      /** Document affiché ("" : le brouillon), ou null s'il n'y a rien à retenir. */
+      /** Document affiché ("" : brouillon), ou null s'il n'y a rien à mémoriser. */
       current: () => string | null;
     },
   ) {
     deps.editor.on("selectionUpdate", () => this.schedule());
     deps.desk.addEventListener("scroll", () => this.schedule(), { passive: true });
-    // L'utilisateur bouge pendant la remise en place : il a la main.
+    // Une action de l'utilisateur interrompt la restauration.
     for (const type of ["wheel", "mousedown", "keydown", "touchstart"]) {
       window.addEventListener(type, () => (this.restoring = 0), { capture: true, passive: true });
     }
@@ -55,13 +57,13 @@ export class Places {
     this.timer = window.setTimeout(() => this.save(), 500);
   }
 
-  /** Un autre document arrive : ne plus rien retenir pour celui d'avant. */
+  /** Changement de document : arrête la mémorisation du précédent. */
   cancel() {
     window.clearTimeout(this.timer);
     this.restoring = 0;
   }
 
-  /** Un fichier a changé de nom : sa place le suit. */
+  /** Reporte la position d'un fichier renommé. */
   rename(from: string, to: string) {
     const list = this.read()
       .filter(([k]) => k !== to)
@@ -69,7 +71,7 @@ export class Places {
     try {
       localStorage.setItem(KEY, JSON.stringify(list));
     } catch {
-      /* pas grave */
+      /* non bloquant */
     }
   }
 
@@ -97,11 +99,11 @@ export class Places {
     try {
       localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX_PLACES)));
     } catch {
-      /* pas grave */
+      /* non bloquant */
     }
   }
 
-  /** Remet l'onglet, le curseur et l'écran où ils étaient dans ce document. */
+  /** Restaure l'onglet, le curseur et le défilement du document. */
   restore(key: string) {
     const place = this.read().find(([k]) => k === key)?.[1];
     if (!place) return;
@@ -119,16 +121,17 @@ export class Places {
     const turn = Date.now();
     this.restoring = turn;
     const scroll = () => {
-      // Un lien suivi, un autre onglet ou l'utilisateur ont pris le relais.
+      // Restauration interrompue par un lien, un changement d'onglet ou
+      // l'utilisateur.
       if (this.restoring !== turn) return;
       if (tabs.activeId !== found.node.id || !editor.state.selection.eq(selection)) return void (this.restoring = 0);
       try {
         desk.scrollTop += editor.view.coordsAtPos(top).top - desk.getBoundingClientRect().top - 8;
       } catch {
-        /* texte pas encore affiché : au prochain essai */
+        /* texte pas encore affiché : nouvel essai ensuite */
       }
     };
-    // Plusieurs fois : les pages et les polices se mettent en place peu à peu.
+    // Répété, car les pages et les polices se chargent progressivement.
     scroll();
     requestAnimationFrame(scroll);
     window.setTimeout(scroll, 200);

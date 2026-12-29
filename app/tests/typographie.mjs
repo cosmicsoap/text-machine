@@ -1,8 +1,7 @@
-// Test de la typographie automatique (guillemets, apostrophes, tirets) et de
-// la fenêtre Mise en page (formats de livre, taille personnalisée, numéro de
-// la première page).
+// Test de la typographie automatique et de la fenêtre Mise en page (formats,
+// taille personnalisée, numéro de la première page).
 //
-// Lancer : npm run test:typographie (dans le dossier app).
+// npm run test:typographie (dossier app)
 
 import { createServer } from "vite";
 import { chromium } from "playwright";
@@ -21,7 +20,7 @@ const check = (name, got, wanted) => {
 };
 const N = "\u00a0";
 
-/** Une page neuve, avec un document d'un seul paragraphe vide. */
+/** Nouvelle page, avec un document vide d'un paragraphe. */
 async function openApp(locale, prefs = {}) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, locale });
   page.on("pageerror", (e) => { failures++; console.log("ÉCHEC  erreur de la page :", e.message); });
@@ -41,12 +40,12 @@ async function openApp(locale, prefs = {}) {
 
 const text = (page) => page.$$eval(".ProseMirror > *:not(.page-spacer)", (els) => els.map((e) => e.textContent).join("\n"));
 
-/** Vide le document, tape `keys` et rend le texte obtenu. */
+/** Vide le document, tape `keys` et renvoie le texte obtenu. */
 async function typed(page, keys) {
   await page.click(".ProseMirror");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Backspace");
-  // Retour au texte normal (titre, liste…) après l'essai précédent.
+  // Rétablit le style « Texte normal » après le test précédent.
   await page.keyboard.press("ControlOrMeta+Alt+0");
   await page.keyboard.type(keys);
   return text(page);
@@ -85,14 +84,14 @@ try {
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Backspace");
 
-  // En mode suggestion, le signe remplacé ne laisse pas de texte barré.
+  // Mode suggestion : le signe remplacé ne laisse pas de texte barré.
   await typed(page, `a`);
   await page.keyboard.press("ControlOrMeta+Alt+Shift+x");
   await page.keyboard.type(` "b" -- l'ami...`);
   check("mode suggestion", [await text(page), await page.$$eval(".ProseMirror del", (l) => l.length), await page.$$eval(".ProseMirror ins", (l) => l.length > 0)], [`a «${N}b${N}» – l’ami…`, 0, true]);
   await page.keyboard.press("ControlOrMeta+Alt+Shift+x");
 
-  // Rechercher avec les signes du clavier.
+  // Recherche avec des signes simples.
   await typed(page, `l'ami`);
   await page.keyboard.press("ControlOrMeta+f");
   await page.keyboard.type(`l'ami`);

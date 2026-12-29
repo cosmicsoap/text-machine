@@ -1,6 +1,6 @@
-//! Un livre d'essai avec un peu de tout (onglets, titres, listes, tableau,
-//! notes, image, post-it…). Avec `TM_EPUB_SORTIE=chemin.epub`, il est écrit
-//! sur le disque, pour le vérifier avec EPUBCheck (l'outil officiel).
+//! Livre de test couvrant les principaux types de contenu. Avec
+//! `TM_EPUB_SORTIE=chemin.epub`, il est écrit sur le disque pour validation par
+//! EPUBCheck.
 
 use tm_export_epub::{export, identifiant, maintenant, Livre};
 use tm_model::{Document, StyleSheet, Tab};

@@ -1,6 +1,5 @@
-//! Un document enregistré en .odt puis rouvert doit revenir à l'identique,
-//! et un fichier fait par LibreOffice doit être bien lu.
-//! `fixtures/libreoffice.odt` a été fait par LibreOffice 24.2 à partir de
+//! Aller-retour .odt sans perte, et lecture d'un fichier LibreOffice.
+//! `fixtures/libreoffice.odt` est produit par LibreOffice 24.2 à partir de
 //! `fixtures/libreoffice.fodt` (`soffice --headless --convert-to odt`).
 
 use tm_model::{Block, Document, Inline, Mark, PageSetup, StyleSheet};
@@ -134,7 +133,7 @@ fn tableau_fusions_largeurs_et_en_tete_aller_retour() {
 
 #[test]
 fn image_aller_retour() {
-    // Petite image PNG de 2 × 1 pixels.
+    // Image PNG de 2 × 1 pixels.
     let mut bytes = std::io::Cursor::new(Vec::new());
     image::RgbImage::from_pixel(2, 1, image::Rgb([200, 30, 30]))
         .write_to(&mut bytes, image::ImageFormat::Png)
@@ -169,7 +168,7 @@ fn document_libreoffice() {
     assert!(json.contains(r##""fontFamily":"Arial","fontSize":"14pt","color":"#c00000""##), "{json}");
     assert!(json.contains(r#""href":"https://example.com/""#));
     assert!(json.contains(r#""type":"footnote""#));
-    // Commentaire « ponctuel » : posé sur le texte d'avant.
+    // Commentaire ponctuel : rattaché au texte précédent.
     let commented = blocks.iter().any(|b| match b {
         Block::Paragraph { content, .. } => content.iter().any(|i| matches!(i,
             Inline::Text { text, marks } if text.contains("Fin")
@@ -204,7 +203,7 @@ fn document_libreoffice() {
     assert_eq!(page.header, "En-tête du document");
     assert!(page.page_numbers);
 
-    // Et ce document refait le même chemin sans rien perdre.
+    // Aller-retour de ce document, sans perte.
     let (back, back_page, _) = aller_retour(&doc, &page, &styles);
     assert_eq!(back, doc);
     assert_eq!(back_page, page);

@@ -1,5 +1,5 @@
-//! Fichiers Word venus d'autres logiciels. `fixtures/libreoffice.docx` a été
-//! fait par LibreOffice 24.2 à partir de `fixtures/libreoffice.fodt`
+//! Fichiers Word issus d'autres logiciels. `fixtures/libreoffice.docx` est
+//! produit par LibreOffice 24.2 à partir de `fixtures/libreoffice.fodt`
 //! (`soffice --headless --convert-to docx libreoffice.fodt`).
 
 use tm_model::{Block, Document, Inline, Mark};
@@ -19,7 +19,7 @@ fn document_libreoffice() {
     assert!(matches!(&blocks[0], Block::Heading { attrs, .. } if attrs.level == 1));
     assert!(matches!(&blocks[1], Block::Heading { attrs, .. } if attrs.level == 2));
 
-    // Commentaire « ponctuel » de LibreOffice : posé sur le texte d'avant.
+    // Commentaire ponctuel de LibreOffice : rattaché au texte précédent.
     let commented = blocks.iter().any(|b| match b {
         Block::Paragraph { content, .. } => content.iter().any(|i| matches!(i,
             Inline::Text { text, marks } if text.contains("Fin")
@@ -106,8 +106,7 @@ fn tableau_fusions_largeurs_et_en_tete_aller_retour() {
     assert_eq!(back, doc);
 }
 
-/// Un fichier Word abîmé (XML coupé en plein milieu, contenu inattendu) est
-/// refusé avec un message, sans bloquer ni arrêter l'application.
+/// Un fichier Word abîmé est refusé avec une erreur, sans blocage ni panique.
 #[test]
 fn fichier_abime_refuse_sans_bloquer() {
     use std::io::{Read, Write};
@@ -128,22 +127,22 @@ fn fichier_abime_refuse_sans_bloquer() {
         }
         out.finish().unwrap().into_inner()
     };
-    // XML coupé (docx-rs tournait sans fin dessus).
+    // XML tronqué (boucle infinie dans docx-rs).
     let coupe = abimer("word/numbering.xml", &|d| d.truncate(d.len() / 2));
     let err = tm_io_docx::import(&coupe).unwrap_err().to_string();
     assert!(err.contains("abîmé"), "{err}");
-    // Lettre accentuée coupée en deux.
+    // Caractère UTF-8 coupé.
     let coupe = abimer("word/document.xml", &|d| {
         let at = d.iter().rposition(|&b| b >= 0xC0).unwrap();
         d.truncate(at + 1);
     });
     assert!(tm_io_docx::import(&coupe).is_err());
-    // Attribut manquant là où docx-rs l'attend (il s'arrêtait net).
+    // Attribut manquant (panique dans docx-rs).
     let bizarre = abimer("[Content_Types].xml", &|d| {
         let text = String::from_utf8(d.clone()).unwrap();
         *d = text.replacen("<Override PartName=", "<Override Autre=", 1).into_bytes();
     });
     let _ = tm_io_docx::import(&bizarre);
-    // Pas un fichier Word du tout.
+    // Contenu qui n'est pas un fichier Word.
     assert!(tm_io_docx::import(b"pas un vrai docx").is_err());
 }

@@ -1,43 +1,35 @@
-// Objectifs d'écriture : un objectif de mots par jour, et le carnet des
-// sessions d'écriture (quand, combien de temps, combien de mots).
+// Objectif de mots quotidien et historique des sessions d'écriture. L'objectif
+// d'un onglet est stocké dans le document (`goal` dans tabs.ts).
 //
-// L'objectif de chaque onglet, lui, est rangé dans le document (voir
-// `goal` dans tabs.ts) : il voyage avec le fichier.
+// Mots écrits : différence entre deux comptages successifs du même onglet,
+// négative en cas d'effacement. Un changement d'onglet ou de fichier
+// réinitialise la référence.
 //
-// Comment on compte les mots écrits : à chaque recomptage, on compare le
-// nombre de mots de l'onglet affiché avec le précédent. La différence
-// (positive quand on écrit, négative quand on efface) s'ajoute au jour et à
-// la session en cours. Changer d'onglet ou de fichier ne compte pas comme
-// de l'écriture : on repart simplement du nouveau nombre.
+// Temps d'écriture : somme des intervalles de moins de 5 minutes entre deux
+// modifications.
 //
-// Le temps passé à écrire : entre deux modifications rapprochées (moins de
-// 5 minutes), le temps écoulé compte ; après une plus longue pause, on
-// considère qu'on faisait autre chose.
-//
-// Tout est gardé sur l'ordinateur, dans les préférences de l'application.
-// Les statistiques (Outils > Statistiques d'écriture, stats.ts) se calculent
-// à partir de ces données.
+// Données conservées localement et utilisées par stats.ts.
 
-/** Une session d'écriture : des modifications sans pause de plus de 10 minutes. */
+/** Session d'écriture : modifications sans pause de plus de 10 minutes. */
 export interface WritingSession {
-  /** Début et fin, en millisecondes depuis 1970 (comme Date.now()). */
+  /** Début et fin, en millisecondes (Date.now()). */
   start: number;
   end: number;
   /** Nom du document (ou « Sans titre »). */
   document: string;
-  /** Mots ajoutés (moins les mots effacés). */
+  /** Mots ajoutés, moins les mots effacés. */
   words: number;
 }
 
-/** Après cette pause sans écrire, une nouvelle session commence. */
+/** Pause au-delà de laquelle une nouvelle session commence. */
 const SESSION_GAP_MS = 10 * 60 * 1000;
-/** Une pause plus longue ne compte pas dans le temps passé à écrire. */
+/** Pause au-delà de laquelle le temps n'est plus compté. */
 const ACTIVE_GAP_MS = 5 * 60 * 1000;
-/** On garde les 200 dernières sessions et 400 jours. */
+/** Historique conservé : 200 sessions et 400 jours. */
 const MAX_SESSIONS = 200;
 const MAX_DAYS = 400;
 
-/** Date du jour à l'heure de l'ordinateur, sous la forme 2026-12-15. */
+/** Date locale, au format 2026-12-15. */
 export function dayKey(time = Date.now()): string {
   const d = new Date(time);
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -57,25 +49,25 @@ function write(key: string, value: unknown) {
   try {
     localStorage.setItem(`tm.${key}`, JSON.stringify(value));
   } catch {
-    /* pas grave : on perd seulement l'historique */
+    /* non bloquant : seul l'historique est perdu */
   }
 }
 
 export class WritingLog {
   /** Mots écrits par jour : { "2026-12-15": 812, … } */
   private days: Record<string, number> = read("writingDays", {});
-  /** Les sessions, la plus récente en premier. */
+  /** Sessions, la plus récente en premier. */
   private list: WritingSession[] = read("writingSessions", []);
-  /** Temps passé à écrire par jour, en millisecondes. */
+  /** Temps d'écriture par jour, en millisecondes. */
   private time: Record<string, number> = read("writingTime", null as Record<string, number> | null) ?? timeFromSessions(this.list);
-  /** Dernier nombre de mots vu, et de quel onglet de quel fichier. */
+  /** Dernier nombre de mots relevé, et onglet correspondant. */
   private last: { key: string; words: number } | null = null;
-  /** Moment de la dernière modification comptée. */
+  /** Date de la dernière modification comptée. */
   private lastEdit = 0;
 
   constructor() {
-    // Une autre fenêtre a compté des mots : on repart de ses nombres, sinon
-    // les nôtres les effaceraient.
+    // Relecture des valeurs écrites par une autre fenêtre, pour ne pas les
+    // écraser.
     const reload = () => {
       this.days = read("writingDays", this.days);
       this.list = read("writingSessions", this.list);
@@ -94,12 +86,12 @@ export class WritingLog {
     write("dailyGoal", goal > 0 ? Math.round(goal) : 0);
   }
 
-  /** Mots écrits aujourd'hui (jamais moins de 0). */
+  /** Mots écrits aujourd'hui (minimum 0). */
   today(): number {
     return Math.max(0, this.days[dayKey()] ?? 0);
   }
 
-  /** Les `count` derniers jours, du plus ancien à aujourd'hui. */
+  /** Les `count` derniers jours, par ordre chronologique. */
   lastDays(count: number): { day: string; words: number }[] {
     const out = [];
     const now = new Date();
@@ -115,22 +107,22 @@ export class WritingLog {
     return this.list;
   }
 
-  /** Mots écrits chaque jour ({ "2026-12-15": 812, … }), effacements déduits. */
+  /** Mots écrits par jour ({ "2026-12-15": 812, … }), effacements déduits. */
   wordsByDay(): Record<string, number> {
     return { ...this.days };
   }
 
-  /** Temps passé à écrire chaque jour, en millisecondes. */
+  /** Temps d'écriture par jour, en millisecondes. */
   timeByDay(): Record<string, number> {
     return { ...this.time };
   }
 
-  /** On oublie le dernier nombre vu (un autre fichier vient d'être ouvert). */
+  /** Oublie le dernier nombre relevé, à l'ouverture d'un autre fichier. */
   reset() {
     this.last = null;
   }
 
-  /** Efface tout l'historique (jours et sessions). L'objectif du jour reste. */
+  /** Efface l'historique (jours et sessions), sans toucher à l'objectif. */
   clear() {
     this.days = {};
     this.list = [];
@@ -141,8 +133,8 @@ export class WritingLog {
   }
 
   /**
-   * Nouveau nombre de mots pour l'onglet `key` (fichier + onglet). Rend le
-   * nombre de mots écrits depuis la dernière fois (0 si l'onglet a changé).
+   * Enregistre le nombre de mots de l'onglet `key` (fichier + onglet). Renvoie
+   * les mots écrits depuis le relevé précédent (0 si l'onglet a changé).
    */
   observe(key: string, words: number, documentName: string, now = Date.now()): number {
     const previous = this.last;
@@ -155,7 +147,7 @@ export class WritingLog {
     this.days[day] = (this.days[day] ?? 0) + delta;
     const keep = Object.keys(this.days).sort().slice(-MAX_DAYS);
     this.days = Object.fromEntries(keep.map((d) => [d, this.days[d]]));
-    // Temps passé : depuis la modification précédente, si elle est récente.
+    // Temps écoulé depuis la modification précédente, si elle est récente.
     if (this.lastEdit && now - this.lastEdit < ACTIVE_GAP_MS && now > this.lastEdit) {
       this.time[day] = (this.time[day] ?? 0) + (now - this.lastEdit);
       const keepTime = Object.keys(this.time).sort().slice(-MAX_DAYS);
@@ -185,8 +177,8 @@ export function percent(words: number, goal: number): number {
 }
 
 /**
- * Temps passé par jour, retrouvé dans les sessions (pour l'historique
- * d'avant le compte du temps).
+ * Temps par jour déduit des sessions, pour l'historique antérieur à cette
+ * mesure.
  */
 function timeFromSessions(sessions: WritingSession[]): Record<string, number> {
   const time: Record<string, number> = {};

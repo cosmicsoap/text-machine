@@ -1,10 +1,8 @@
 // Édition > Couper, Copier, Coller, Coller sans mise en forme.
 //
-// ⌘X, ⌘C et ⌘V passent par le système, sans ce fichier. Depuis un menu,
-// couper et copier se demandent au navigateur ; coller lui est interdit :
-// c'est Rust qui lit le presse-papiers (src-tauri/src/presse_papiers.rs), et
-// on rejoue un collage ordinaire, traité par l'éditeur comme ⌘V (post-it,
-// images, tableaux…).
+// ⌘X, ⌘C et ⌘V sont gérés par le système. Depuis un menu, la page ne peut pas
+// lire le presse-papiers : Rust le lit (src-tauri/src/presse_papiers.rs), puis
+// un événement de collage est simulé et traité par l'éditeur comme ⌘V.
 
 import { invoke } from "@tauri-apps/api/core";
 import type { Editor } from "@tiptap/core";
@@ -19,7 +17,7 @@ export function cutOrCopy(editor: Editor, what: "cut" | "copy") {
   document.execCommand(what);
 }
 
-/** Une case de saisie (recherche, fenêtre, en-tête) a le curseur, pas le texte. */
+/** Le focus est dans un champ de saisie, hors du texte. */
 function otherField(editor: Editor): boolean {
   const el = document.activeElement;
   if (!el || editor.view.dom.contains(el)) return false;
@@ -31,7 +29,7 @@ function replay(editor: Editor, data: DataTransfer) {
   editor.view.dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
 }
 
-/** Colle ce qui a été copié ; `plain` : le texte seul, au style du curseur. */
+/** Colle le presse-papiers ; `plain` : sans mise en forme. */
 export async function paste(editor: Editor, plain: boolean) {
   const copied = await invoke<Copied>("presse_papiers");
   const text = copied.texte ?? "";
@@ -51,7 +49,7 @@ export async function paste(editor: Editor, plain: boolean) {
   replay(editor, data);
 }
 
-/** L'image copiée (capture d'écran…), en PNG. */
+/** Image copiée, en PNG. */
 async function copiedImage(): Promise<File | null> {
   const bytes = await invoke<ArrayBuffer>("presse_papiers_image");
   if (bytes.byteLength <= 8) return null;

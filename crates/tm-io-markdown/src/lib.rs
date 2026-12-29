@@ -1,25 +1,20 @@
-//! Markdown et texte brut pour Text Machine.
+//! Lecture et écriture Markdown et texte brut.
 //!
-//! - Export : titres, paragraphes, gras, italique, barré, code, liens,
-//!   listes (à puces, numérotées, cases à cocher), citations, blocs de code,
-//!   tableaux (format GitHub), images, lignes horizontales.
-//! - Import : le même sous-ensemble, lu avec `pulldown-cmark`.
+//! - Éléments pris en charge : titres, paragraphes, gras, italique, barré,
+//!   code, liens, listes (à puces, numérotées, cases à cocher), citations,
+//!   blocs de code, tableaux (format GitHub), images, lignes horizontales.
+//!   Lecture avec `pulldown-cmark`.
+//! - Perdus à l'export : couleurs, polices, alignement, souligné…
+//! - Notes de bas de page : `[^1]`.
+//! - Suggestions (CriticMarkup) : `{++ajout++}` et `{--suppression--}`.
+//! - Table des matières : liste de liens entre deux commentaires `<!--
+//!   text-machine:sommaire -->`, recalculée à l'ouverture.
+//! - Front matter YAML : bloc de code de langage `front-matter`, réécrit à sa
+//!   place.
 //!
-//! Ce que Markdown ne sait pas représenter (couleurs, polices, alignement,
-//! souligné…) est perdu à l'export.
-//!
-//! Notes de bas de page : syntaxe `[^1]` (lue par la plupart des éditeurs).
-//! Suggestions : syntaxe « CriticMarkup » `{++ajout++}` et `{--suppression--}`.
-//! Table des matières : une liste de liens vers les titres, entre deux
-//! commentaires `<!-- text-machine:sommaire -->`, recalculée à l'ouverture.
-//!
-//! Fidélité (pour un wiki en Markdown) : `import_with_source` garde le texte
-//! d'origine de chaque bloc, et `export_with_source` le réécrit tel quel tant
-//! que le bloc n'a pas été modifié. Seuls les blocs modifiés sont réécrits par
-//! Text Machine : les `*` des listes, les alignements de tableaux, les
-//! « callouts » `> [!note]`, les espaces… des autres blocs ne bougent pas.
-//! Le « front matter » YAML (entre deux `---` en haut du fichier) devient un
-//! bloc de code de langage `front-matter`, modifiable, réécrit à sa place.
+//! `import_with_source` conserve le texte d'origine de chaque bloc et
+//! `export_with_source` réécrit à l'identique les blocs non modifiés (puces,
+//! alignement des tableaux, callouts `> [!note]`, espaces…).
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -32,54 +27,55 @@ use tm_model::{
 };
 
 const TOC_START: &str = "<!-- text-machine:sommaire -->";
-/// Langage du bloc de code qui contient le « front matter » YAML.
+/// Langage du bloc de code contenant le front matter YAML.
 pub const FRONT_MATTER: &str = "front-matter";
 const TOC_END: &str = "<!-- /text-machine:sommaire -->";
-/// Titre d'un lien affiché comme une étiquette : `[texte](cible "étiquette #aecbfa")`.
+/// Titre d'un lien affiché en étiquette : `[texte](cible "étiquette #aecbfa")`.
 const CHIP_TITLE: &str = "étiquette ";
 
 thread_local! {
-    /// Pendant un export : le texte des notes, dans l'ordre des appels.
+    /// Pendant un export : texte des notes, dans l'ordre des appels.
     static NOTES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
-    /// Pendant un export : les titres de chaque onglet (pour les sommaires).
+    /// Pendant un export : titres de chaque onglet (tables des matières).
     static HEADINGS: RefCell<Vec<Vec<(u8, String)>>> = const { RefCell::new(Vec::new()) };
-    /// Pendant un export : la puce des listes (`-`, ou `*` / `+` si le fichier
-    /// d'origine les utilisait).
+    /// Pendant un export : puce des listes (`-`, `*` ou `+`, selon le fichier
+    /// d'origine).
     static BULLET: RefCell<char> = const { RefCell::new('-') };
 }
 
 // --- Texte d'origine -----------------------------------------------------------
 
-/// Ce qu'on garde d'un fichier Markdown ouvert, pour le réécrire à l'identique
-/// là où rien n'a changé (voir `export_with_source`).
+/// Source d'un fichier Markdown ouvert, pour réécrire à l'identique les blocs
+/// inchangés (voir `export_with_source`).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Source {
-    /// Les morceaux du fichier, dans l'ordre : un par bloc de premier niveau.
+    /// Fragments du fichier, dans l'ordre : un par bloc de premier niveau.
     chunks: Vec<Chunk>,
     /// Fins de ligne Windows (`\r\n`) dans le fichier d'origine.
     crlf: bool,
-    /// Puce des listes la plus utilisée dans le fichier (`-`, `*` ou `+`).
+    /// Puce la plus utilisée dans le fichier (`-`, `*` ou `+`).
     bullet: Option<char>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 struct Chunk {
-    /// Empreinte du bloc lu dans ce morceau (`None` : morceau qu'on ne
-    /// réutilise pas tel quel, comme une note ou un marqueur d'onglet).
+    /// Clé du bloc lu dans ce fragment (`None` : fragment non réutilisable,
+    /// comme une note ou un marqueur d'onglet).
     key: Option<String>,
-    /// Texte d'origine du morceau.
+    /// Texte d'origine du fragment.
     text: String,
-    /// Ce qui le sépare du morceau suivant (lignes vides, définitions de liens…).
+    /// Séparation avec le fragment suivant (lignes vides, définitions de
+    /// liens…).
     gap_after: String,
 }
 
-/// Empreinte d'un bloc : deux blocs identiques ont la même.
+/// Clé de comparaison d'un bloc, identique pour deux blocs identiques.
 fn block_key(block: &Block) -> String {
     format!("{block:?}")
 }
 
-/// Sépare le « front matter » (`---` … `---` tout en haut) du reste du texte.
-/// Rend son contenu YAML et l'endroit où commence le Markdown.
+/// Sépare le front matter (`---` … `---` en début de fichier) du reste. Renvoie
+/// son contenu YAML et la position de début du Markdown.
 fn split_front_matter(text: &str) -> Option<(String, usize)> {
     let rest = text.strip_prefix("---\n")?;
     let mut pos = 4;
@@ -95,7 +91,7 @@ fn split_front_matter(text: &str) -> Option<(String, usize)> {
     None
 }
 
-/// La puce de liste la plus utilisée dans le texte, s'il y en a une.
+/// Puce la plus utilisée dans le texte.
 fn main_bullet(text: &str) -> Option<char> {
     let mut counts = [0usize; 3];
     let mut in_code = false;
@@ -125,8 +121,8 @@ pub fn export(doc: &Document) -> String {
     export_with_source(doc, &Source::default())
 }
 
-/// Convertit un document en Markdown en reprenant, pour chaque bloc qui n'a
-/// pas changé depuis l'ouverture, son texte d'origine (voir `Source`).
+/// Convertit un document en Markdown, en reprenant le texte d'origine des blocs
+/// inchangés (voir `Source`).
 pub fn export_with_source(doc: &Document, source: &Source) -> String {
     NOTES.with(|n| n.borrow_mut().clear());
     HEADINGS.with(|h| *h.borrow_mut() = tm_model::headings_by_tab(&doc.content));
@@ -134,15 +130,16 @@ pub fn export_with_source(doc: &Document, source: &Source) -> String {
     let chunks = &source.chunks;
     let mut used = vec![false; chunks.len()];
     let mut out = String::new();
-    // Morceau d'origine du dernier bloc écrit (s'il a été repris tel quel).
+    // Fragment d'origine du dernier bloc écrit, s'il a été repris à
+    // l'identique.
     let mut previous: Option<usize> = None;
     let mut section = 0;
     for (index, block) in doc.content.iter().enumerate() {
         if matches!(block, Block::TabTitle { .. }) {
             section += 1;
         }
-        // Le même bloc dans le fichier d'origine : de préférence celui qui
-        // suit le précédent (des paragraphes identiques restent à leur place).
+        // Bloc correspondant dans le fichier d'origine ; priorité à celui qui
+        // suit le précédent, pour distinguer des paragraphes identiques.
         let key = block_key(block);
         let fits = |j: usize| !used[j] && chunks[j].key.as_deref() == Some(key.as_str());
         let found = previous
@@ -169,7 +166,7 @@ pub fn export_with_source(doc: &Document, source: &Source) -> String {
             match (previous, found) {
                 (Some(p), Some(j)) if j == p + 1 => out.push_str(&chunks[p].gap_after),
                 (Some(p), _) if !chunks[p].gap_after.trim().is_empty() => {
-                    // Des définitions de liens suivaient ce bloc : on les garde.
+                    // Conserve les définitions de liens qui suivaient ce bloc.
                     out.push_str("\n\n");
                     out.push_str(chunks[p].gap_after.trim());
                     out.push_str("\n\n");
@@ -182,7 +179,7 @@ pub fn export_with_source(doc: &Document, source: &Source) -> String {
     }
     let notes = NOTES.with(|n| std::mem::take(&mut *n.borrow_mut()));
     match previous {
-        // Le fichier finit comme avant : mêmes lignes en fin de fichier.
+        // Conserve la fin du fichier d'origine.
         Some(p) if notes.is_empty() && p + 1 == chunks.len() && !chunks[p].gap_after.is_empty() => {
             out.push_str(&chunks[p].gap_after)
         }
@@ -206,7 +203,7 @@ pub fn export_with_source(doc: &Document, source: &Source) -> String {
     out
 }
 
-/// Le texte d'un bloc de code.
+/// Texte d'un bloc de code.
 fn code_text(content: &[Inline]) -> String {
     content
         .iter()
@@ -218,7 +215,8 @@ fn code_text(content: &[Inline]) -> String {
         .collect()
 }
 
-/// Ancre d'un titre, comme GitHub : minuscules, espaces en tirets.
+/// Ancre d'un titre au format GitHub : minuscules, espaces remplacées par des
+/// tirets.
 pub fn slug(text: &str) -> String {
     text.trim()
         .to_lowercase()
@@ -298,7 +296,8 @@ fn block_to_markdown(block: &Block) -> Option<String> {
         Block::CodeBlock { attrs, content } => {
             let code = code_text(content);
             let fence = if code.contains("```") { "~~~" } else { "```" };
-            // Un front matter qui n'est plus en haut du fichier : bloc YAML.
+            // Front matter déplacé hors du début du fichier : bloc YAML
+            // ordinaire.
             let language = match attrs.language.as_deref() {
                 Some(FRONT_MATTER) => "yaml",
                 other => other.unwrap_or(""),
@@ -307,7 +306,7 @@ fn block_to_markdown(block: &Block) -> Option<String> {
         }
         Block::HorizontalRule => "---".into(),
         Block::PageBreak => return None,
-        // Un onglet : un commentaire invisible (pour le relire) puis son titre.
+        // Titre d'onglet, précédé d'un commentaire permettant de le restaurer.
         Block::TabTitle { attrs } => format!(
             "{}\n{} {}",
             tab_marker(attrs.level),
@@ -324,7 +323,7 @@ fn block_to_markdown(block: &Block) -> Option<String> {
             return None
         }
         Block::TableOfContents => toc_markdown(0),
-        // Un post-it : un commentaire invisible (avec sa couleur) puis son texte.
+        // Post-it, précédé d'un commentaire contenant sa couleur.
         Block::PostitBoard { content } => blocks_to_markdown(content),
         Block::Postit { attrs, content } => {
             let text = tm_model::postits::postit_text(content);
@@ -343,7 +342,7 @@ fn block_to_markdown(block: &Block) -> Option<String> {
     })
 }
 
-/// Lit un commentaire `<!-- text-machine:post-it couleur=… -->` : la couleur.
+/// Lit la couleur d'un commentaire `<!-- text-machine:post-it couleur=… -->`.
 fn parse_postit_marker(html: &str) -> Option<String> {
     let inner = html
         .trim()
@@ -359,7 +358,7 @@ fn parse_postit_marker(html: &str) -> Option<String> {
     })
 }
 
-/// Commentaire qui annonce un titre d'onglet dans un fichier Markdown.
+/// Commentaire précédant un titre d'onglet.
 fn tab_marker(level: u8) -> String {
     format!("<!-- text-machine:onglet niveau={level} -->")
 }
@@ -383,7 +382,7 @@ fn parse_tab_marker(html: &str) -> Option<u8> {
 }
 
 /// Contenu d'un élément de liste : une sous-liste suit directement le texte
-/// (liste « serrée »), les autres blocs sont séparés par une ligne vide.
+/// (liste compacte), les autres blocs sont séparés par une ligne vide.
 fn item_body(blocks: &[Block]) -> String {
     let mut out = String::new();
     for block in blocks {
@@ -464,8 +463,7 @@ fn table_to_markdown(rows: &[Block]) -> String {
     if cols == 0 {
         return String::new();
     }
-    // Colonnes alignées : le tableau reste lisible même ouvert comme
-    // simple texte (Aperçu, TextEdit…).
+    // Colonnes alignées, pour la lisibilité du texte source.
     let width = |s: &str| s.chars().count();
     let widths: Vec<usize> = (0..cols)
         .map(|c| {
@@ -487,7 +485,7 @@ fn table_to_markdown(rows: &[Block]) -> String {
             .collect();
         format!("| {} |", parts.join(" | "))
     };
-    // Alignement de chaque colonne : celui du texte de la première ligne.
+    // Alignement d'une colonne : celui du texte de la première ligne.
     let first_row: Vec<&Block> = rows
         .iter()
         .find_map(|r| match r {
@@ -549,7 +547,7 @@ fn text_to_markdown(text: &str, marks: &[Mark]) -> String {
     } else {
         s
     };
-    // Note de travail : le commentaire de CriticMarkup.
+    // Note de travail : commentaire CriticMarkup.
     if tm_model::annotations::is_note(marks) {
         format!("{{>>{s}<<}}")
     } else {
@@ -563,7 +561,8 @@ fn styled_markdown(text: &str, marks: &[Mark]) -> String {
         let ticks = if text.contains('`') { "``" } else { "`" };
         return format!("{ticks}{text}{ticks}");
     }
-    // Les espaces au bord restent hors des marqueurs (`** gras**` ne marche pas).
+    // Les espaces en bordure restent hors des marqueurs (`** gras**` est
+    // invalide).
     let core = text.trim();
     if core.is_empty() {
         return text.to_string();
@@ -601,14 +600,15 @@ fn styled_markdown(text: &str, marks: &[Mark]) -> String {
 fn escape(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
-    // Fin d'un « callout » `[!note]` laissé tel quel.
+    // Fin d'un callout `[!note]`, conservé sans échappement.
     let mut callout_end = None;
     for (i, &c) in chars.iter().enumerate() {
         let prev = i.checked_sub(1).map(|j| chars[j]);
         let next = chars.get(i + 1).copied();
         let needed = match c {
             '\\' | '*' | '`' | '~' => true,
-            // `nom_de_fichier` : un _ entre deux lettres ne fait pas d'italique.
+            // `nom_de_fichier` : un _ entre deux lettres ne produit pas
+            // d'italique.
             '_' => !(prev.is_some_and(char::is_alphanumeric) && next.is_some_and(char::is_alphanumeric)),
             // `<` n'ouvre une balise que devant une lettre, `/`, `!` ou `?`.
             '<' => next.is_some_and(|n| n.is_ascii_alphabetic() || matches!(n, '/' | '!' | '?')),
@@ -630,8 +630,8 @@ fn escape(text: &str) -> String {
     out
 }
 
-/// `[!type]` (un « callout » d'Obsidian ou de GitHub) à la position `i` : rend
-/// la position du `]`. Rien s'il est suivi de `(`, `[` ou `:` (ce serait un lien).
+/// Détecte `[!type]` (callout Obsidian ou GitHub) à la position `i` et renvoie
+/// la position du `]`. `None` s'il est suivi de `(`, `[` ou `:` (lien).
 fn callout_at(chars: &[char], i: usize) -> Option<usize> {
     if chars.get(i + 1) != Some(&'!') {
         return None;
@@ -645,7 +645,8 @@ fn callout_at(chars: &[char], i: usize) -> Option<usize> {
     (closes && !link_like).then_some(j)
 }
 
-/// Empêche un paragraphe d'être lu comme un titre, une liste ou une citation.
+/// Échappe un début de ligne qui serait lu comme un titre, une liste ou une
+/// citation.
 fn escape_line_start(text: &str) -> String {
     let trimmed = text.trim_start();
     let starts_numbered = trimmed
@@ -665,12 +666,12 @@ pub fn import(markdown: &str) -> Document {
     import_with_source(markdown).0
 }
 
-/// Lit un texte Markdown et garde aussi son texte d'origine, bloc par bloc,
-/// pour le réécrire à l'identique (voir `export_with_source`).
+/// Lit un texte Markdown et conserve la source de chaque bloc (voir
+/// `export_with_source`).
 pub fn import_with_source(markdown: &str) -> (Document, Source) {
     let crlf = markdown.contains("\r\n");
-    // Fins de ligne Windows (\r\n) : ramenées à \n, sinon le premier
-    // marqueur d'onglet n'est pas reconnu (un onglet vide apparaissait).
+    // Fins de ligne normalisées en \n : avec \r\n, le premier marqueur
+    // d'onglet n'est pas reconnu.
     let markdown = &markdown.replace("\r\n", "\n");
     let mut b = Builder::default();
     let mut chunks: Vec<(Option<String>, std::ops::Range<usize>)> = Vec::new();
@@ -694,13 +695,12 @@ pub fn import_with_source(markdown: &str) -> (Document, Source) {
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_FOOTNOTES;
-    // Les morceaux de texte qui se suivent sont réunis : un marqueur comme
-    // `<<}` peut sinon être coupé en deux.
+    // Fusionne les textes contigus : un marqueur comme `<<}` peut être scindé.
     let body = &markdown[body_start..];
     let events = Parser::new_ext(body, options).into_offset_iter();
-    // Un « morceau » = tout ce qui se passe entre l'ouverture et la fermeture
-    // d'un bloc de premier niveau. S'il a donné exactement un bloc, on
-    // retient son texte d'origine.
+    // Un fragment correspond aux événements entre l'ouverture et la fermeture
+    // d'un bloc de premier niveau. Sa source est conservée s'il a produit
+    // exactement un bloc.
     let mut depth = 0usize;
     let mut chunk: Option<(usize, usize, bool)> = None;
     for (event, range) in pulldown_cmark::utils::TextMergeWithOffset::new(events) {
@@ -744,7 +744,7 @@ pub fn import_with_source(markdown: &str) -> (Document, Source) {
     (doc, source)
 }
 
-/// Les balises qui ouvrent un bloc (et non du texte en ligne).
+/// Balises ouvrant un bloc.
 fn is_block(tag: &Tag) -> bool {
     matches!(
         tag,
@@ -789,7 +789,7 @@ fn is_block_end(tag: &TagEnd) -> bool {
     )
 }
 
-/// Lit du texte brut : une ligne = un paragraphe.
+/// Lit du texte brut : un paragraphe par ligne.
 pub fn import_plain_text(text: &str) -> Document {
     Document::new(
         text.lines()
@@ -830,32 +830,31 @@ struct Builder {
     text: Option<(TextKind, Vec<Inline>)>,
     marks: Vec<Mark>,
     image: Option<(String, String)>,
-    /// Niveau annoncé par un commentaire d'onglet : le titre qui suit est
-    /// celui d'un onglet.
+    /// Niveau indiqué par un commentaire d'onglet, appliqué au titre suivant.
     tab: Option<u8>,
-    /// Couleur annoncée par un commentaire de post-it : le paragraphe qui
-    /// suit est le texte d'un post-it.
+    /// Couleur indiquée par un commentaire de post-it, appliquée au paragraphe
+    /// suivant.
     postit: Option<String>,
-    /// Suggestion en cours (`{++…++}` ou `{--…--}`).
+    /// Suggestion ouverte (`{++…++}` ou `{--…--}`).
     change: Option<Mark>,
-    /// Dans une note de travail (`{>>…<<}`, le commentaire de CriticMarkup).
+    /// Dans une note de travail (`{>>…<<}`).
     annotation: bool,
-    /// Définition de note en cours de lecture : son nom et son texte.
+    /// Définition de note en cours de lecture : nom et texte.
     note: Option<(String, String)>,
     /// Texte des notes, par nom (`[^nom]: texte`).
     notes: HashMap<String, String>,
-    /// Dans la liste d'une table des matières (recalculée, donc ignorée).
+    /// Dans la liste d'une table des matières (ignorée, car recalculée).
     in_toc: bool,
-    /// Alignement de chaque colonne du tableau en cours (`:---:`…).
+    /// Alignement de chaque colonne du tableau courant (`:---:`…).
     table_align: Vec<Option<String>>,
-    /// Numéro de la prochaine cellule dans la ligne en cours.
+    /// Rang de la prochaine cellule de la ligne courante.
     cell_index: usize,
 }
 
 struct ContainerSlot(Container);
 
 impl Builder {
-    /// Premier paragraphe d'une citation qui commence par `[!type]`.
+    /// Premier paragraphe d'une citation commençant par `[!type]`.
     fn in_callout(&self) -> bool {
         let in_quote = matches!(self.stack.last(), Some((ContainerSlot(Container::Quote), blocks)) if blocks.is_empty());
         let starts = match &self.text {
@@ -865,17 +864,17 @@ impl Builder {
         in_quote && starts
     }
 
-    /// Nombre de blocs de premier niveau déjà lus.
+    /// Nombre de blocs de premier niveau lus.
     fn top_len(&self) -> usize {
         match self.stack.as_slice() {
             [(_, root)] => root.len(),
             [] => 0,
-            // Un conteneur est encore ouvert : on ne compte pas.
+            // Conteneur encore ouvert : valeur sans signification.
             _ => usize::MAX / 2,
         }
     }
 
-    /// Le dernier bloc de premier niveau lu.
+    /// Dernier bloc de premier niveau lu.
     fn last_top(&self) -> Option<&Block> {
         match self.stack.as_slice() {
             [(_, root)] => root.last(),
@@ -914,7 +913,8 @@ impl Builder {
                 if tasks {
                     Block::TaskList { content }
                 } else {
-                    // Une liste ordinaire : les cases éventuelles redeviennent des éléments.
+                    // Liste ordinaire : les cases éventuelles deviennent des
+                    // éléments simples.
                     let content = content
                         .into_iter()
                         .map(|b| match b {
@@ -943,7 +943,8 @@ impl Builder {
             Container::Table => Block::Table { content },
             Container::Row { .. } => Block::TableRow { content },
             Container::Cell { header } => {
-                // « &nbsp; » seul (écrit par une version précédente) : cellule vide.
+                // « &nbsp; » seul (écrit par une ancienne version) : cellule
+                // vide.
                 let content: Vec<Block> = content
                     .into_iter()
                     .filter(|b| !matches!(b, Block::Paragraph { content, .. }
@@ -951,7 +952,7 @@ impl Builder {
                             if text.trim_matches(|c: char| c == '\u{a0}' || c.is_whitespace()).is_empty()))))
                     .collect();
                 let mut content = non_empty(content);
-                // L'alignement de la colonne (`:---:`) devient celui du texte.
+                // L'alignement de la colonne (`:---:`) est appliqué au texte.
                 if let Some(Some(align)) = self.table_align.get(self.cell_index) {
                     for block in &mut content {
                         if let Block::Paragraph { attrs, .. } = block {
@@ -1026,7 +1027,7 @@ impl Builder {
                 content,
             },
             TextKind::Code(language) => {
-                // Le dernier saut de ligne fait partie de la syntaxe, pas du code.
+                // Le saut de ligne final appartient à la syntaxe, pas au code.
                 let mut content = content;
                 if let Some(Inline::Text { text, .. }) = content.last_mut() {
                     if text.ends_with('\n') {
@@ -1047,11 +1048,12 @@ impl Builder {
 
     fn push_inline(&mut self, inline: Inline) {
         if self.text.is_none() {
-            // Listes « serrées » : le texte arrive sans paragraphe.
+            // Listes compactes : le texte est fourni sans paragraphe.
             self.text = Some((TextKind::Paragraph, Vec::new()));
         }
         let content = &mut self.text.as_mut().unwrap().1;
-        // Fusionne avec le texte précédent s'il a la même mise en forme.
+        // Fusionne avec le fragment précédent si la mise en forme est
+        // identique.
         if let (
             Some(Inline::Text {
                 text: prev,
@@ -1080,8 +1082,8 @@ impl Builder {
         if extra.is_some() {
             return self.push_marked(text, extra);
         }
-        // Repère les marques de suggestion `{++`, `++}`, `{--` et `--}`, et
-        // celles des notes de travail `{>>` et `<<}`.
+        // Détecte les marqueurs de suggestion (`{++`, `++}`, `{--`, `--}`) et
+        // de note de travail (`{>>`, `<<}`).
         let mut rest = text;
         loop {
             let found = ["{++", "++}", "{--", "--}", "{>>", "<<}"]
@@ -1215,7 +1217,7 @@ impl Builder {
                 } => self.marks.push(Mark::Link {
                     attrs: LinkAttrs {
                         href: dest_url.to_string(),
-                        // Étiquette : sa couleur est rangée dans le titre du lien.
+                        // Étiquette : couleur stockée dans le titre du lien.
                         chip: title
                             .strip_prefix(CHIP_TITLE)
                             .and_then(|c| tm_model::links::chip_color(Some(c))),
@@ -1240,7 +1242,7 @@ impl Builder {
                 }
                 TagEnd::Image => {
                     if let Some((src, alt)) = self.image.take() {
-                        // Les images sont des blocs : elles coupent le paragraphe.
+                        // Les images sont des blocs et coupent le paragraphe.
                         let kind = self.text.as_ref().map(|(k, _)| match k {
                             TextKind::Heading(l) => TextKind::Heading(*l),
                             _ => TextKind::Paragraph,
@@ -1282,7 +1284,7 @@ impl Builder {
                 self.postit = parse_postit_marker(&html);
             }
             Event::Html(html) | Event::InlineHtml(html) => self.push_text(&html, None),
-            // Dans un « callout » (`> [!note] Titre`), le titre reste sur sa ligne.
+            // Callout (`> [!note] Titre`) : le titre reste sur sa ligne.
             Event::SoftBreak if self.in_callout() => self.push_inline(Inline::HardBreak),
             Event::SoftBreak => self.push_text(" ", None),
             Event::HardBreak => self.push_inline(Inline::HardBreak),
@@ -1301,7 +1303,7 @@ impl Builder {
         }
     }
 
-    /// Un commentaire de post-it sans texte après lui : un post-it vide.
+    /// Commentaire de post-it sans texte : post-it vide.
     fn flush_empty_postit(&mut self) {
         if let Some(color) = self.postit.take() {
             self.top().push(Block::Postit {
@@ -1318,7 +1320,8 @@ impl Builder {
             self.close();
         }
         let mut content = self.stack.pop().map(|(_, c)| c).unwrap_or_default();
-        // Le texte des notes est à la fin du fichier : on le remet dans les appels.
+        // Les définitions de notes sont en fin de fichier : leur texte est
+        // reporté dans les appels.
         let mut n = 0;
         for_each_inline_mut(&mut content, &mut |inline| {
             if let Inline::Footnote { attrs } = inline {
@@ -1352,7 +1355,7 @@ fn for_each_inline_mut(blocks: &mut [Block], f: &mut dyn FnMut(&mut Inline)) {
     }
 }
 
-/// Un élément de liste ou une cellule doit contenir au moins un paragraphe.
+/// Garantit au moins un paragraphe dans un élément de liste ou une cellule.
 fn non_empty(content: Vec<Block>) -> Vec<Block> {
     if content.is_empty() {
         vec![Block::Paragraph {
@@ -1369,7 +1372,7 @@ fn heading_level(level: HeadingLevel) -> u8 {
         HeadingLevel::H1 => 1,
         HeadingLevel::H2 => 2,
         HeadingLevel::H3 => 3,
-        // L'éditeur s'arrête au niveau 4 (« Titre 3 »).
+        // Niveau maximal produit : 4 (« Titre 3 »).
         _ => 4,
     }
 }
@@ -1441,7 +1444,7 @@ let x = 1;
 
     #[test]
     fn tableau_de_l_editeur() {
-        // Tel que l'éditeur l'envoie : cellule vide, retour à la ligne forcé.
+        // JSON de l'éditeur : cellule vide, retour à la ligne forcé.
         let json = r#"{"type":"doc","content":[{"type":"table","content":[
             {"type":"tableRow","content":[
                 {"type":"tableHeader","attrs":{"colspan":1,"rowspan":1,"colwidth":null},"content":[{"type":"paragraph","content":[{"type":"text","text":"Produit"}]}]},
@@ -1460,13 +1463,13 @@ let x = 1;
             panic!("{back:?}")
         };
         assert_eq!(rows.len(), 2);
-        // Le retour à la ligne revient comme tel, pas comme « <br> ».
+        // Le retour à la ligne est restauré, et non lu comme du texte « <br> ».
         assert_eq!(export(&back), md);
     }
 
     #[test]
     fn tableau_vide_reste_vide() {
-        // Cellules vraiment vides, et « &nbsp; » d'une version précédente.
+        // Cellules vides, et « &nbsp; » d'une ancienne version.
         for md in [
             "|  |  |\n| --- | --- |\n|  |  |\n",
             "| &nbsp; | &nbsp; |\n| --- | --- |\n| &nbsp; | &nbsp; |\n",
@@ -1691,7 +1694,7 @@ Un *petit* port, voir [la ville](../villes/ville.md) et nom_de_fichier.
     fn wiki_reecrit_a_l_identique() {
         let (doc, source) = import_with_source(WIKI);
         assert_eq!(export_with_source(&doc, &source), WIKI);
-        // Fins de ligne Windows gardées.
+        // Fins de ligne Windows conservées.
         let crlf = WIKI.replace('\n', "\r\n");
         let (doc, source) = import_with_source(&crlf);
         assert_eq!(export_with_source(&doc, &source), crlf);
@@ -1700,7 +1703,7 @@ Un *petit* port, voir [la ville](../villes/ville.md) et nom_de_fichier.
     #[test]
     fn wiki_seul_le_bloc_modifie_change() {
         let (mut doc, source) = import_with_source(WIKI);
-        // Le paragraphe est modifié : il est réécrit, le reste ne bouge pas.
+        // Seul le paragraphe modifié est réécrit.
         doc.content[2] = Block::paragraph("Un port modifié.");
         let out = export_with_source(&doc, &source);
         assert_eq!(
@@ -1710,7 +1713,8 @@ Un *petit* port, voir [la ville](../villes/ville.md) et nom_de_fichier.
                 "Un port modifié."
             )
         );
-        // Un paragraphe ajouté à la fin : les définitions de liens restent.
+        // Paragraphe ajouté à la fin : les définitions de liens sont
+        // conservées.
         doc.content.push(Block::paragraph("Fin."));
         let out = export_with_source(&doc, &source);
         assert!(out.contains("[ref]: https://exemple.fr"));
@@ -1723,9 +1727,9 @@ Un *petit* port, voir [la ville](../villes/ville.md) et nom_de_fichier.
         assert!(matches!(&doc.content[0], Block::CodeBlock { attrs, .. }
             if attrs.language.as_deref() == Some(FRONT_MATTER)));
         assert_eq!(Document::new(vec![doc.content[0].clone()]).plain_text().trim(), "type: lieu\nalias: [Le Port]");
-        // Sans le texte d'origine, il est réécrit entre deux `---`.
+        // Sans source, réécrit entre deux `---`.
         assert!(export(&doc).starts_with("---\ntype: lieu\nalias: [Le Port]\n---\n\n# Le port"));
-        // Plus en haut du fichier : un simple bloc YAML.
+        // Hors du début du fichier : bloc YAML ordinaire.
         let moved = Document::new(vec![Block::paragraph("a"), doc.content[0].clone()]);
         assert!(export(&moved).contains("```yaml\ntype: lieu"));
     }
@@ -1744,7 +1748,7 @@ Un *petit* port, voir [la ville](../villes/ville.md) et nom_de_fichier.
             content.push(content[0].clone());
         }
         assert!(export_with_source(&doc, &source).contains("* premier\n* second\n* premier"));
-        // Les vrais liens et l'italique restent protégés.
+        // Les liens et l'italique sont toujours échappés.
         assert_eq!(escape("[a](b) *c* _d_ <b>"), "\\[a\\](b) \\*c\\* \\_d\\_ \\<b>");
     }
 }

@@ -1,11 +1,6 @@
-// Sauvegardes de sécurité : après chaque enregistrement d'un document qui a
-// un nom, Text Machine en fait une copie dans un dossier à part (une par
-// jour, au plus toutes les 10 minutes). Le travail (copie, vérification,
-// ménage des vieilles copies) est fait en Rust : src-tauri/src/sauvegardes.rs.
-//
-// Fichier > Sauvegardes de sécurité… montre les copies du document ouvert,
-// permet d'en ouvrir une, d'afficher le dossier, d'en choisir un autre ou de
-// tout couper.
+// Sauvegardes de sécurité (Fichier > Sauvegardes de sécurité…) : liste des
+// copies du document, choix du dossier, activation. Les copies sont faites
+// après chaque enregistrement par src-tauri/src/sauvegardes.rs.
 
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -30,11 +25,11 @@ function setPref(name: string, value: string) {
   try {
     localStorage.setItem(`tm.${name}`, value);
   } catch {
-    /* pas grave */
+    /* non bloquant */
   }
 }
 
-/** Le jour, sur l'horloge de l'ordinateur (AAAA-MM-JJ). */
+/** Date locale (AAAA-MM-JJ). */
 export function today(now = new Date()) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -64,7 +59,7 @@ function sizeLabel(bytes: number) {
 }
 
 interface Options {
-  /** Chemin du document ouvert (null : pas encore enregistré). */
+  /** Chemin du document ouvert (null : jamais enregistré). */
   currentPath: () => string | null;
   /** Affiche la copie `path` comme un nouveau document sans nom. */
   openCopy: (path: string, label: string) => Promise<void>;
@@ -110,12 +105,12 @@ export class Backups {
     setPref("backups", on ? "1" : "0");
   }
 
-  /** Le dossier choisi, ou null pour le dossier habituel. */
+  /** Dossier choisi, ou null pour le dossier par défaut. */
   folder() {
     return pref("backupsFolder", "") || null;
   }
 
-  /** Après chaque enregistrement réussi dans un fichier. */
+  /** Appelé après chaque enregistrement réussi. */
   afterSave(path: string) {
     if (!this.enabled) return;
     invoke("sauvegarder", { path, today: today(), folder: this.folder() }).catch((e) =>
@@ -124,8 +119,8 @@ export class Backups {
   }
 
   /**
-   * À l'ouverture d'un fichier : une copie de l'original, tel qu'il est
-   * avant que Text Machine ne l'enregistre (une seule fois par fichier).
+   * Appelé à l'ouverture d'un fichier : copie de l'original avant tout
+   * enregistrement (une fois par fichier).
    */
   afterOpen(path: string) {
     if (!this.enabled) return;
@@ -134,7 +129,7 @@ export class Backups {
     );
   }
 
-  /** Copie tout de suite (nouveau dossier choisi, par exemple). */
+  /** Copie immédiate, sans délai. */
   private async backupNow() {
     const path = this.options.currentPath();
     if (!path || !this.enabled) return;
