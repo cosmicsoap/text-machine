@@ -3,7 +3,7 @@
 
 # Bienvenue dans Text Machine
 
-Text Machine est un traitement de texte **local**, inspiré de Google Docs. Tout se passe sur votre ordinateur : pas de compte, pas de connexion nécessaire, vos documents restent chez vous.
+Text Machine est un traitement de texte **local**. Tout se passe sur votre ordinateur : pas de compte, pas de connexion nécessaire, vos documents restent chez vous.
 
 Ce guide est lui-même un document Text Machine. Vous pouvez y essayer ce que vous voulez : **rien de ce que vous changez ici n'est enregistré**, et vos propres documents ne sont pas touchés. Il est dans son propre onglet, en haut de la fenêtre : pour revenir à votre document, cliquez sur le sien, ou sur **Fermer le guide**. Le guide se rouvre à tout moment par le menu **Aide > Guide de Text Machine**.
 
@@ -11,7 +11,7 @@ Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **
 
 ## En bref
 
-- Écrire et mettre en forme comme dans Google Docs : polices, tailles, couleurs, titres, listes, tableaux, images, liens.
+- Écrire et mettre en forme : polices, tailles, couleurs, titres, listes, tableaux, images, liens.
 - Des **onglets** et sous-onglets dans un même document, et des onglets **Post-it**.
 - Des **styles** modifiables, et vos propres styles de paragraphe et de caractère.
 - **Relecture** : suggestions, niveaux de révision, commentaires dans la marge, notes de travail, correcteur Grammalecte (à installer).
@@ -163,7 +163,7 @@ Les onglets sont gardés dans les fichiers Word (chaque onglet commence par un t
 
 ## Un onglet de post-it
 
-Un **onglet Post-it** est un tableau de petites notes de couleur, toutes de la même taille, rangées en grille (comme Google Keep, mais dans votre document) : idées, choses à faire, pistes pour un personnage…
+Un **onglet Post-it** est un tableau de petites notes de couleur, toutes de la même taille, rangées en grille : idées, choses à faire, pistes pour un personnage…
 
 - **Créer** : le bouton **+** du panneau de gauche, puis **Onglet Post-it** ; ou **Insertion > Onglet Post-it** ; ou **Ajouter un onglet Post-it** dans le menu **⋮** d'un onglet.
 - **Écrire** : cliquez dans un post-it et tapez. **↩** passe à la ligne, **⌘↩** (Ctrl + ↩ sous Windows et Linux) crée un nouveau post-it juste après. Le bouton **+ Ajouter un post-it** en ajoute un à la fin.
@@ -200,9 +200,9 @@ La liste des polices montre **Mes polices** : Lexend, celles que vous avez impor
 
 Le PDF contient les polices utilisées. Un fichier Word ne cite que leur nom : sur un autre ordinateur, il faut qu'elles y soient installées.
 
-## Échanger avec Word, LibreOffice et Google Docs
+## Échanger avec Word et LibreOffice
 
-Un fichier Word (.docx) fait avec Text Machine s'ouvre dans Word, LibreOffice ou Google Docs avec ses titres, styles, listes, tableaux (cases fusionnées, largeurs des colonnes, ligne d'en-tête répétée sur chaque page), images, notes de bas de page, commentaires et suggestions (« modifications suivies »). Dans l'autre sens, un fichier venu de ces logiciels garde tout cela aussi ; ses styles de paragraphe à lui (« Dialogue », « Encadré »…) deviennent vos styles personnalisés, avec leur nom, et « Citation », « Sous-titre » et « Légende » retrouvent les styles de Text Machine.
+Un fichier Word (.docx) fait avec Text Machine s'ouvre dans Word ou LibreOffice avec ses titres, styles, listes, tableaux (cases fusionnées, largeurs des colonnes, ligne d'en-tête répétée sur chaque page), images, notes de bas de page, commentaires et suggestions (« modifications suivies »). Dans l'autre sens, un fichier venu de ces logiciels garde tout cela aussi ; ses styles de paragraphe à lui (« Dialogue », « Encadré »…) deviennent vos styles personnalisés, avec leur nom, et « Citation », « Sous-titre » et « Légende » retrouvent les styles de Text Machine.
 
 Text Machine ouvre et enregistre aussi les fichiers **LibreOffice (.odt)**, le format libre d'OpenOffice et LibreOffice : **Fichier > Ouvrir**, ou **Enregistrer sous** en choisissant « Document LibreOffice », ou **Fichier > Exporter > LibreOffice (.odt)**. On y retrouve la même chose qu'en Word : onglets, styles, listes, tableaux, images, notes, commentaires (avec leurs réponses) et suggestions.
 
@@ -234,7 +234,7 @@ Pour aller plus vite, **⌥⌘S** (Ctrl+Alt+S sur Windows et Linux) enregistre u
 
 ## Historique des versions
 
-**Fichier > Versions > Historique des versions** (⌥⇧⌘H) ouvre un panneau à droite, comme dans Google Docs : toutes les versions du document, la plus récente en haut, et le bouton **Enregistrer une version…**. Un clic sur une version la compare au texte en cours.
+**Fichier > Versions > Historique des versions** (⌥⇧⌘H) ouvre un panneau à droite : toutes les versions du document, la plus récente en haut, et le bouton **Enregistrer une version…**. Un clic sur une version la compare au texte en cours.
 
 ## Comparer deux versions entre elles
 
@@ -357,7 +357,7 @@ Avec les deux premiers choix, l'autre texte est gardé dans **Fichier > Versions
 ## Formats
 
 - **Word (.docx)** : le format conseillé, qui garde presque tout (styles, onglets, notes, suggestions, en-têtes).
-- **LibreOffice (.odt)** : le format libre de LibreOffice et OpenOffice, qui garde autant que Word (voir « Échanger avec Word, LibreOffice et Google Docs »).
+- **LibreOffice (.odt)** : le format libre de LibreOffice et OpenOffice, qui garde autant que Word (voir « Échanger avec Word et LibreOffice »).
 - **Markdown (.md)** : du texte simple, lisible partout ; les couleurs, polices et styles ne sont pas gardés. Les images sont rangées dans un dossier à côté. Text Machine respecte les fichiers Markdown écrits ailleurs (un wiki, Obsidian…) : à l'enregistrement, les passages que vous n'avez pas touchés sont réécrits exactement comme avant (puces `*`, alignement des tableaux, « callouts » `> [!note]`, lignes vides…). Les propriétés en haut du fichier (le « front matter », entre deux `---`) s'affichent dans un cadre « Propriétés » que vous pouvez modifier.
 - **Texte brut (.txt)** : le texte seul.
 

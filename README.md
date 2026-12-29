@@ -1,6 +1,6 @@
 # Text Machine
 
-Un traitement de texte **local**, inspiré de Google Docs, qui fonctionne
+Un traitement de texte **local** qui fonctionne
 entièrement hors ligne. Vos documents restent sur votre ordinateur.
 
 ![Aperçu de l'éditeur](docs/apercu.png)
