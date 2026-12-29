@@ -277,7 +277,7 @@ impl ChangeAttrs {
     /// révision 2 » à partir du niveau 2.
     pub fn word_author(&self) -> String {
         let author = if self.author.is_empty() {
-            "Text Machine"
+            "Typing Machine"
         } else {
             &self.author
         };

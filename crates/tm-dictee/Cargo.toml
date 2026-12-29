@@ -1,6 +1,6 @@
 [package]
 name = "tm-dictee"
-description = "Dictée vocale de Text Machine : installation du module et transcription, sans Internet une fois installé."
+description = "Dictée vocale de Typing Machine : installation du module et transcription, sans Internet une fois installé."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

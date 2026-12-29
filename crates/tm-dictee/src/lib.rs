@@ -26,7 +26,7 @@ pub const LICENCES: &[(&str, &str, &str)] = &[
     (
         "Parakeet TDT 0.6B v3 (NVIDIA)",
         "modèle de reconnaissance vocale de la dictée, © NVIDIA Corporation, licence Creative Commons Attribution 4.0 (CC-BY-4.0). Téléchargé seulement si vous installez la dictée.",
-        "Parakeet TDT 0.6B v3, © NVIDIA Corporation.\nhttps://huggingface.co/nvidia/parakeet-tdt-0.6b-v3\n\nCe modèle est distribué sous licence Creative Commons Attribution 4.0 International (CC BY 4.0) :\nhttps://creativecommons.org/licenses/by/4.0/legalcode\n\nText Machine utilise la version convertie au format ONNX et compressée (int8) par le projet sherpa-onnx, sans autre modification.",
+        "Parakeet TDT 0.6B v3, © NVIDIA Corporation.\nhttps://huggingface.co/nvidia/parakeet-tdt-0.6b-v3\n\nCe modèle est distribué sous licence Creative Commons Attribution 4.0 International (CC BY 4.0) :\nhttps://creativecommons.org/licenses/by/4.0/legalcode\n\nTyping Machine utilise la version convertie au format ONNX et compressée (int8) par le projet sherpa-onnx, sans autre modification.",
     ),
     (
         "sherpa-onnx",

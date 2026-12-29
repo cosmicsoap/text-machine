@@ -5,6 +5,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Text Machine utilise le micro pour la dictée vocale. Le son reste sur votre ordinateur : il n'est jamais envoyé sur Internet.</string>
+  <string>Typing Machine utilise le micro pour la dictée vocale. Le son reste sur votre ordinateur : il n'est jamais envoyé sur Internet.</string>
 </dict>
 </plist>

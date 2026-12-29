@@ -58,7 +58,7 @@ fn date_or_default(date: &str) -> &str {
 
 fn author_or_default(author: &str) -> &str {
     if author.is_empty() {
-        "Text Machine"
+        "Typing Machine"
     } else {
         author
     }

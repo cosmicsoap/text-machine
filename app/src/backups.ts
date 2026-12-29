@@ -37,7 +37,7 @@ export function today(now = new Date()) {
 
 /** « mercredi 17 décembre 2026 », « aujourd'hui », « hier ». */
 export function dayLabel(date: string, now = new Date()) {
-  if (date === "original") return t("Original (avant Text Machine)");
+  if (date === "original") return t("Original (avant Typing Machine)");
   if (date === today(now)) return t("Aujourd'hui");
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);

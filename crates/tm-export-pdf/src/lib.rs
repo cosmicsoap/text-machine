@@ -47,7 +47,7 @@ pub const LICENCES: &[(&str, &str, &str)] = &[
     ),
     (
         "Lexend",
-        "Police par défaut de Text Machine (texte et PDF). Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend), licence SIL Open Font License 1.1.",
+        "Police par défaut de Typing Machine (texte et PDF). Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend), licence SIL Open Font License 1.1.",
         include_str!("../polices/OFL-Lexend.txt"),
     ),
     (

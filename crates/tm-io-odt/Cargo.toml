@@ -1,6 +1,6 @@
 [package]
 name = "tm-io-odt"
-description = "Lecture et écriture LibreOffice (.odt, OpenDocument) pour Text Machine."
+description = "Lecture et écriture LibreOffice (.odt, OpenDocument) pour Typing Machine."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

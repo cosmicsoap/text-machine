@@ -251,7 +251,7 @@ fn client() -> Result<reqwest::blocking::Client, Erreur> {
         .connect_timeout(Duration::from_secs(30))
         // Délai par lecture et non pour l'ensemble du téléchargement.
         .timeout(Duration::from_secs(120))
-        .user_agent("Text Machine")
+        .user_agent("Typing Machine")
         .build()
         .map_err(|e| Erreur::Message(format!("connexion impossible : {e}")))
 }

@@ -10,7 +10,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
 import { t, tMessage } from "./i18n";
 
-const TITLE = t("Mise à jour de Text Machine");
+const TITLE = t("Mise à jour de Typing Machine");
 let running = false;
 
 export async function checkForUpdates(options: {
@@ -27,11 +27,11 @@ export async function checkForUpdates(options: {
   try {
     const update = await check();
     if (!update) {
-      if (options.manual) await message(t("Text Machine est à jour."), { title: TITLE });
+      if (options.manual) await message(t("Typing Machine est à jour."), { title: TITLE });
       return;
     }
     const install = await ask(
-      t("Une nouvelle version de Text Machine est disponible ({0}).\n\n", update.version) +
+      t("Une nouvelle version de Typing Machine est disponible ({0}).\n\n", update.version) +
         t("L'installer maintenant ? Votre document sera enregistré et l'application redémarrera."),
       { title: TITLE, okLabel: t("Installer"), cancelLabel: t("Plus tard") },
     );

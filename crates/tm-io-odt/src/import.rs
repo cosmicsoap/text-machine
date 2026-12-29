@@ -651,7 +651,7 @@ impl Reader {
         let Some(name) = style else { return Vec::new() };
         let Some(def) = self.styles.get(name) else { return Vec::new() };
         let mut marks = Vec::new();
-        // Style de caractère de Text Machine.
+        // Style de caractère de Typing Machine.
         let named = if def.automatic { def.parent.clone() } else { Some(name.to_string()) };
         if let Some(id) = named
             .as_deref()
@@ -808,7 +808,7 @@ impl Reader {
         let mut replies = Vec::new();
         for p in node.children().filter(|c| c.has_tag_name((TEXT, "p"))) {
             let text = plain(p);
-            // Réponse au format de Text Machine : « — Auteur (date) : texte ».
+            // Réponse au format de Typing Machine : « — Auteur (date) : texte ».
             if let Some(rest) = text.strip_prefix(crate::REPLY_MARK) {
                 if let Some((who, said)) = rest.split_once(" : ") {
                     let (who, when) = match who.rsplit_once(" (") {
@@ -1219,7 +1219,7 @@ impl Reader {
         }
         apply(&mut sheet.code, "Preformatted Text");
 
-        // Styles personnalisés de Text Machine, puis d'autres logiciels.
+        // Styles personnalisés de Typing Machine, puis d'autres logiciels.
         let mut names: Vec<&String> = self.styles.keys().collect();
         names.sort();
         for name in names {

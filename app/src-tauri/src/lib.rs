@@ -8,6 +8,7 @@
 
 mod correcteur;
 mod dictee;
+mod dossiers;
 mod empreinte;
 mod fenetres;
 mod fonts;
@@ -101,7 +102,7 @@ fn file_changed(path: String) -> bool {
     empreinte::modifie_ailleurs(&path)
 }
 
-/// Ouvre un lien hors de Text Machine : adresse web ou mail dans le navigateur,
+/// Ouvre un lien hors de Typing Machine : adresse web ou mail dans le navigateur,
 /// fichier avec l'application par défaut.
 #[tauri::command]
 fn open_link(app: AppHandle, target: String) -> Result<(), String> {
@@ -123,7 +124,7 @@ fn open_link(app: AppHandle, target: String) -> Result<(), String> {
     // Sécurité : un lien ne doit pas pouvoir lancer un programme.
     if is_program(path) {
         return Err(format!(
-            "Par sécurité, Text Machine n'ouvre pas de programme depuis un lien ({}). Ouvrez-le vous-même si vous lui faites confiance.",
+            "Par sécurité, Typing Machine n'ouvre pas de programme depuis un lien ({}). Ouvrez-le vous-même si vous lui faites confiance.",
             path.file_name().unwrap_or_default().to_string_lossy()
         ));
     }
@@ -689,7 +690,7 @@ pub fn run() {
             nettoyage::nettoyage_tout_effacer
         ])
         .build(tauri::generate_context!())
-        .expect("erreur au lancement de Text Machine")
+        .expect("erreur au lancement de Typing Machine")
         // Événements de l'application, dont l'ouverture d'un fichier depuis le
         // Finder (`RunEvent::Opened`).
         .run(|_app, _event| {

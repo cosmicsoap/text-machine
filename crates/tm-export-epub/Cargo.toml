@@ -1,6 +1,6 @@
 [package]
 name = "tm-export-epub"
-description = "Export EPUB (livre numérique) de Text Machine."
+description = "Export EPUB (livre numérique) de Typing Machine."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

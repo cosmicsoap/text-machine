@@ -1,6 +1,6 @@
 [package]
 name = "tm-correcteur"
-description = "Correcteur français Grammalecte (module téléchargé à la demande) pour Text Machine."
+description = "Correcteur français Grammalecte (module téléchargé à la demande) pour Typing Machine."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

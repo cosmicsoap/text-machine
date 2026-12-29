@@ -42,7 +42,7 @@ pub(crate) const INDENT_STEP_CM: f64 = 1.27;
 /// restaurer les onglets.
 pub(crate) const TAB_STYLE: &str = "TM Onglet";
 pub(crate) const POSTIT_STYLE: &str = "TM Post-it";
-/// Préfixe des styles personnalisés de Text Machine (« TM_dialogue »).
+/// Préfixe des styles personnalisés de Typing Machine (« TM_dialogue »).
 pub(crate) const CUSTOM_PREFIX: &str = "TM_";
 pub(crate) const CHAR_PREFIX: &str = "TMChar_";
 /// Repère des réponses dans le texte d'un commentaire.
@@ -126,7 +126,7 @@ const MIME: &str = "application/vnd.oasis.opendocument.text";
 const NS: &str = r#"xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0""#;
 
 const META: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
-<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" office:version="1.3"><office:meta><meta:generator>Text Machine</meta:generator></office:meta></office:document-meta>"#;
+<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" office:version="1.3"><office:meta><meta:generator>Typing Machine</meta:generator></office:meta></office:document-meta>"#;
 
 /// Échappe un texte pour le XML.
 pub(crate) fn esc(text: &str) -> String {

@@ -1,6 +1,6 @@
 [package]
 name = "tm-export-pdf"
-description = "Export PDF de Text Machine, avec Typst (sans moteur web)."
+description = "Export PDF de Typing Machine, avec Typst (sans moteur web)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

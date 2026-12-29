@@ -1,13 +1,13 @@
 [package]
-name = "text-machine"
-description = "Text Machine : un traitement de texte local."
+name = "typing-machine"
+description = "Typing Machine : un traitement de texte local."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
 [lib]
 # Nom distinct du binaire, exigé par Tauri.
-name = "text_machine_lib"
+name = "typing_machine_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

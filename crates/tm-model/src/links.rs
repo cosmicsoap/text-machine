@@ -7,7 +7,7 @@
 //!
 //! Calcul identique à celui de `app/src/links.ts` : à modifier ensemble.
 
-/// Préfixe des signets Word écrits par Text Machine.
+/// Préfixe des signets Word écrits par Typing Machine.
 pub const BOOKMARK_PREFIX: &str = "tm_";
 /// Longueur maximale d'un nom de signet Word.
 const BOOKMARK_MAX: usize = 40;

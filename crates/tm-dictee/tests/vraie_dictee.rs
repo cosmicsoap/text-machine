@@ -78,7 +78,7 @@ fn installer_puis_dicter() {
     let premier = texte.split_whitespace().find(|w| w.chars().all(char::is_alphabetic) && w.len() > 3).unwrap().to_string();
     let vocabulaire = Vocabulaire {
         commandes: true,
-        mots: vec!["Kervadec".into(), "Text Machine".into()],
+        mots: vec!["Kervadec".into(), "Typing Machine".into()],
         remplacements: vec![Remplacement { de: premier.clone(), vers: "REMPLACÉ".into() }],
     };
     let m = Moteur::charger(&dossier, &vocabulaire).expect("moteur avec vocabulaire");

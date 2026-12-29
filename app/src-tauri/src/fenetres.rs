@@ -48,7 +48,7 @@ fn nom_libre(pris: impl Fn(&str) -> bool) -> String {
 /// Ouvre une fenêtre, qui restaure ses documents depuis la session.
 fn creer(app: &AppHandle, nom: &str) -> Result<WebviewWindow, String> {
     WebviewWindowBuilder::new(app, nom, WebviewUrl::default())
-        .title("Text Machine")
+        .title("Typing Machine")
         .inner_size(1100.0, 800.0)
         .min_inner_size(600.0, 400.0)
         // Même réglage que la fenêtre principale (tauri.conf.json) : le

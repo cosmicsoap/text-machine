@@ -252,13 +252,13 @@ async function closing() {
   await close("B.docx");
   check("fermer un onglet de côté : l'affiché ne bouge pas", (await names()).join() === "C.docx" && (await text()) === "Texte C");
   await page.click('#menubar >> text="Aide"');
-  await page.click('.menu.popup > .menu-item:has(.label:text-is("Guide de Text Machine"))');
+  await page.click('.menu.popup > .menu-item:has(.label:text-is("Guide de Typing Machine"))');
   await wait(400);
-  check("le guide a son onglet", (await names()).join() === "C.docx,Guide de Text Machine" && (await text()) === "Le guide");
+  check("le guide a son onglet", (await names()).join() === "C.docx,Guide de Typing Machine" && (await text()) === "Le guide");
   await type(" essai");
   await show("C.docx");
   check("quitter le guide de l'œil : pas de bandeau", (await text()) === "Texte C" && !(await page.isVisible("#guide-bar")));
-  await show("Guide de Text Machine");
+  await show("Guide de Typing Machine");
   await page.click("#guide-close");
   await wait();
   check("fermer le guide : retour au document", (await names()).join() === "C.docx" && (await text()) === "Texte C");

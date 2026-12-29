@@ -9,7 +9,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Text Machine</title>
+    <title>Typing Machine</title>
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
@@ -119,9 +119,9 @@
       <div class="find-results" id="find-results" hidden></div>
     </div>
 
-    <!-- Bandeau du guide intégré (Aide > Guide de Text Machine). -->
+    <!-- Bandeau du guide intégré (Aide > Guide de Typing Machine). -->
     <div class="guide-bar" id="guide-bar" hidden>
-      <span class="guide-text"><b>Guide de Text Machine</b> : essayez librement, rien n'est enregistré et vos documents ne sont pas touchés.</span>
+      <span class="guide-text"><b>Guide de Typing Machine</b> : essayez librement, rien n'est enregistré et vos documents ne sont pas touchés.</span>
       <button type="button" id="guide-close" class="primary">Fermer le guide</button>
     </div>
 
@@ -261,7 +261,7 @@
           <button type="button" id="folder-choose">Choisir un dossier…</button>
           <button type="button" id="folder-reset" class="link-button">Ne plus imposer de dossier</button>
         </div>
-        <p class="hint">Tant qu'un document n'a pas de nom, Text Machine le garde comme brouillon dans ses propres réglages, pour ne jamais rien perdre.</p>
+        <p class="hint">Tant qu'un document n'a pas de nom, Typing Machine le garde comme brouillon dans ses propres réglages, pour ne jamais rien perdre.</p>
         <menu>
           <button value="ok" type="submit" class="primary">OK</button>
         </menu>
@@ -271,7 +271,7 @@
     <dialog id="backups-dialog">
       <form method="dialog" class="folder-form backups-form">
         <h2>Sauvegardes de sécurité</h2>
-        <p class="hint">À chaque enregistrement, Text Machine copie aussi le fichier dans un dossier à part : une copie par jour, vérifiée avant d'être gardée. Si le document s'abîme ou disparaît, vous retrouvez celui d'un jour précédent. On garde les 14 derniers jours, puis un jour par mois pendant un an.</p>
+        <p class="hint">À chaque enregistrement, Typing Machine copie aussi le fichier dans un dossier à part : une copie par jour, vérifiée avant d'être gardée. Si le document s'abîme ou disparaît, vous retrouvez celui d'un jour précédent. On garde les 14 derniers jours, puis un jour par mois pendant un an.</p>
         <label class="inline"><input type="checkbox" id="backups-enabled" /> Faire des sauvegardes de sécurité</label>
         <h3>Copies de ce document</h3>
         <ul id="backups-list" class="backups-list"></ul>
@@ -375,7 +375,7 @@
         </label>
         <h3>Ajouté à votre message</h3>
         <pre id="report-infos" class="folder-path report-infos"></pre>
-        <p id="report-hint" class="hint">Text Machine n'envoie rien lui-même : il ouvre une page GitHub déjà remplie, à relire puis à envoyer (il faut un compte GitHub gratuit). Cette page est publique. Votre document n'y est jamais joint.</p>
+        <p id="report-hint" class="hint">Typing Machine n'envoie rien lui-même : il ouvre une page GitHub déjà remplie, à relire puis à envoyer (il faut un compte GitHub gratuit). Cette page est publique. Votre document n'y est jamais joint.</p>
         <p id="report-status" class="hint report-status" role="status"></p>
         <menu>
           <button value="cancel" type="submit">Annuler</button>
@@ -388,7 +388,7 @@
     <dialog id="about-dialog">
       <form method="dialog" class="about">
         <span class="about-logo" data-icon="doc"></span>
-        <h2>Text Machine</h2>
+        <h2>Typing Machine</h2>
         <p id="about-version" class="about-version"></p>
         <p>Un traitement de texte de plus, mais sans internet et sans abonnement.</p>
         <p id="about-signature"></p>
@@ -406,11 +406,11 @@
     <dialog id="uninstall-dialog">
       <form method="dialog" class="folder-form backups-form">
         <h2>Préparer la désinstallation</h2>
-        <p class="hint">Supprimer l'application ne retire pas tout : Text Machine garde aussi sur l'ordinateur des modules téléchargés, vos polices importées, l'historique des versions et ses réglages. Ici, vous pouvez tout effacer avant de supprimer l'application.</p>
-        <h3>Ce que Text Machine garde sur l'ordinateur</h3>
+        <p class="hint">Supprimer l'application ne retire pas tout : Typing Machine garde aussi sur l'ordinateur des modules téléchargés, vos polices importées, l'historique des versions et ses réglages. Ici, vous pouvez tout effacer avant de supprimer l'application.</p>
+        <h3>Ce que Typing Machine garde sur l'ordinateur</h3>
         <ul id="uninstall-list" class="backups-list"></ul>
         <p id="uninstall-folders" class="folder-path uninstall-folders"></p>
-        <p class="hint"><strong>Jamais effacés :</strong> vos documents et le dossier des sauvegardes de sécurité (Documents/Text Machine/Sauvegardes). Supprimez-les vous-même si vous n'en voulez plus.</p>
+        <p class="hint"><strong>Jamais effacés :</strong> vos documents et le dossier des sauvegardes de sécurité (Documents/Typing Machine/Sauvegardes ; Documents/Text Machine/Sauvegardes si elles datent de l'ancien nom de l'application). Supprimez-les vous-même si vous n'en voulez plus.</p>
         <p id="uninstall-draft" class="hint warning" hidden>Le document ouvert n'a pas de nom : il serait perdu. Enregistrez-le d'abord avec « Enregistrer sous… ».</p>
         <label class="inline"><input type="checkbox" id="uninstall-confirm" /> J'ai compris : l'historique des versions, le brouillon et les réglages seront effacés pour de bon.</label>
         <p id="uninstall-error" class="hint warning uninstall-error" hidden></p>
@@ -745,7 +745,7 @@
           <label class="inline"><input type="checkbox" id="grammar-nbsp" /> Espaces insécables (avant « ; : ! ? », dans les guillemets)</label>
           <button type="button" id="grammar-words-btn" hidden></button>
         </div>
-        <p class="dictation-credit">Grammalecte, d'Olivier R. (licence GPL 3), est téléchargé depuis le site des extensions de Mozilla. Il n'est pas inclus dans Text Machine. Détails dans Aide &gt; Guide &gt; Licences.</p>
+        <p class="dictation-credit">Grammalecte, d'Olivier R. (licence GPL 3), est téléchargé depuis le site des extensions de Mozilla. Il n'est pas inclus dans Typing Machine. Détails dans Aide &gt; Guide &gt; Licences.</p>
         <menu>
           <button value="ok" type="submit" class="primary">Fermer</button>
         </menu>
@@ -755,7 +755,7 @@
     <dialog id="dictation-dialog" class="dictation-dialog">
       <form method="dialog">
         <h2>Dictée vocale</h2>
-        <p>Parlez, Text Machine écrit. Tout se passe sur votre ordinateur : votre voix n'est jamais envoyée sur Internet.</p>
+        <p>Parlez, Typing Machine écrit. Tout se passe sur votre ordinateur : votre voix n'est jamais envoyée sur Internet.</p>
         <p id="dictation-status"></p>
         <progress id="dictation-progress" max="1" value="0" hidden></progress>
         <p id="dictation-step" class="dictation-step"></p>
