@@ -959,7 +959,7 @@
   "Afficher à côté :": "Daneben anzeigen:",
   "Afficher un autre document à côté": "Ein weiteres Dokument daneben anzeigen",
   "Créé par {0}": "Erstellt von {0}",
-  "Typing Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Typing Machine sendet selbst nichts: Es öffnet das schon ausgefüllte Kontaktformular der Website, das Sie prüfen und dann absenden. Ihr Dokument wird nie angehängt.",
-  "Ouvrir le formulaire": "Formular öffnen",
-  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "Der Text ist zu lang, um automatisch eingesetzt zu werden: Er wurde kopiert, fügen Sie ihn in das Formular ein."
+  "Typing Machine n'envoie rien lui-même : il copie ce texte, puis ouvre la page de contact du site. Collez-le dans votre message, puis envoyez-le. Votre document n'y est jamais joint.": "Typing Machine sendet selbst nichts: Es kopiert diesen Text und öffnet dann die Kontaktseite der Website. Fügen Sie ihn in Ihre Nachricht ein und senden Sie sie ab. Ihr Dokument wird nie angehängt.",
+  "Copier et ouvrir le site": "Kopieren und Website öffnen",
+  "Texte copié : collez-le dans votre message sur la page de contact.": "Text kopiert: Fügen Sie ihn auf der Kontaktseite in Ihre Nachricht ein."
 }

@@ -412,7 +412,9 @@ async function site() {
   const other = await createServer({ root: fileURLToPath(new URL("..", import.meta.url)), server: { port: 1433 }, cacheDir: "node_modules/.vite-site", logLevel: "error" });
   await other.listen();
   try {
-    const { context, page } = await start(undefined, "http://localhost:1433/");
+    const { context, page } = await start(() => {
+      navigator.clipboard.writeText = async (text) => void (window.__copied = text);
+    }, "http://localhost:1433/");
     const link = () => page.evaluate(() => window.__disk.link);
     await page.click(`#menubar >> text="Aide"`);
     await page.click('.menu.popup > .menu-item:has(.label:text-is("À propos de Typing Machine"))');
@@ -428,9 +430,10 @@ async function site() {
     await page.fill("#report-text", "Le zoom saute\nQuand je clique & que j'écris #1");
     await page.click("#report-open");
     await page.waitForTimeout(150);
-    const url = new URL((await link()) ?? "about:blank");
-    const message = new URLSearchParams(url.hash.slice(1)).get("message") ?? "";
-    check("Site : formulaire rempli", url.origin === "https://exemple.test" && url.hash.startsWith("#contact&message=") && url.hash.endsWith("&sujet=probleme") && message.includes("clique & que j'écris #1") && message.includes("1.2.3"), url.href);
+    check("Site : page de contact ouverte", (await link()) === "https://exemple.test/#contact", await link());
+    const copied = await page.evaluate(() => window.__copied ?? "");
+    check("Site : texte copié", copied.includes("clique & que j'écris #1") && copied.includes("1.2.3"), copied);
+    check("Site : la fenêtre dit de coller", (await page.textContent("#report-status")).startsWith("Texte copié"));
     await context.close();
   } finally {
     await other.close();

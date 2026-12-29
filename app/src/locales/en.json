@@ -959,7 +959,7 @@
   "Afficher à côté :": "Show side by side:",
   "Afficher un autre document à côté": "Show another document side by side",
   "Créé par {0}": "Created by {0}",
-  "Typing Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.": "Typing Machine does not send anything itself: it opens the website's contact form already filled in, for you to check and then send. Your document is never attached.",
-  "Ouvrir le formulaire": "Open the form",
-  "Texte trop long pour être rempli tout seul : il est copié, collez-le dans le formulaire.": "The text is too long to be filled in automatically: it has been copied, paste it into the form."
+  "Typing Machine n'envoie rien lui-même : il copie ce texte, puis ouvre la page de contact du site. Collez-le dans votre message, puis envoyez-le. Votre document n'y est jamais joint.": "Typing Machine does not send anything itself: it copies this text, then opens the website's contact page. Paste it into your message, then send it. Your document is never attached.",
+  "Copier et ouvrir le site": "Copy and open the website",
+  "Texte copié : collez-le dans votre message sur la page de contact.": "Text copied: paste it into your message on the contact page."
 }
