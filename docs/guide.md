@@ -442,7 +442,7 @@ Jusqu'au 29 décembre 2026, Typing Machine s'appelait **Text Machine**. C'est la
 
 ## Signaler un problème
 
-**Aide > Signaler un problème…** : décrivez ce qui s'est passé, puis **Ouvrir la page GitHub**. La page s'ouvre dans le navigateur, déjà remplie avec votre description, la version de Typing Machine, votre système et la langue. Typing Machine n'envoie rien lui-même : vous relisez, puis vous envoyez depuis GitHub (il faut un compte gratuit). La page est publique ; ni votre document ni son nom n'y sont ajoutés.
+**Aide > Signaler un problème…** : décrivez ce qui s'est passé, puis **Ouvrir le formulaire**. Le formulaire de contact du site s'ouvre dans le navigateur, déjà rempli avec votre description, la version de Typing Machine, votre système et la langue. Typing Machine n'envoie rien lui-même : vous relisez, vous indiquez votre adresse e-mail pour la réponse, puis vous envoyez. Ni votre document ni son nom n'y sont ajoutés.
 
 ## Désinstaller proprement
 

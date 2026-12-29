@@ -4,6 +4,8 @@ Ce qui a changé dans Typing Machine, du plus récent au plus ancien. Cette list
 
 ## 29 décembre 2026
 
+- **Typing Machine a son site** : les nouvelles versions viennent maintenant de là, et **Aide > À propos** y mène. Vous n'avez rien à faire.
+- **Signaler un problème** (menu **Aide**) ouvre le formulaire de contact du site, déjà rempli. Plus besoin de compte GitHub.
 - **Text Machine s'appelle maintenant Typing Machine.** Seul le nom change : vos documents, brouillons, réglages, sauvegardes et modèles sont toujours là. Sur Mac, le fichier de l'application garde l'ancien nom après la mise à jour : pour le changer, quittez l'application puis renommez-la dans le dossier Applications. Sur Windows, si elle était épinglée à la barre des tâches, épinglez-la de nouveau. Détails dans le guide, sous « L'ancien nom : Text Machine ».
 - **Nouveau logo** : la touche « TM » n'est plus bleue. Elle est blanche, avec des bords gris clair et des lettres anthracite, dans l'application, sur son icône et dans l'installeur Windows.
 - **Nouvelles couleurs** : le bleu de l'interface laisse place au noir et blanc, avec un gris bleu pour ce qui est actif ou sélectionné. Les boutons principaux sont noirs (clairs en mode sombre). Les liens restent bleus, et les couleurs des corrections et des révisions ne changent pas.
