@@ -283,7 +283,7 @@ fn foreign_style_id(word_id: &str) -> String {
 }
 
 /// Correspondance d'un style de paragraphe d'un autre logiciel (Word,
-/// LibreOffice, Google Docs), d'après son nom.
+/// LibreOffice…), d'après son nom.
 enum ForeignStyle {
     /// Texte normal, sans style particulier.
     Normal,

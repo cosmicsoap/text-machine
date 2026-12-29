@@ -2,6 +2,10 @@
 
 Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 29 décembre 2026
+
+- **Guide** : quelques phrases de présentation plus simples.
+
 ## 28 décembre 2026
 
 - Correction : **installer la dictée vocale** fonctionne de nouveau. Le modèle de reconnaissance avait été remplacé sur Internet, et Text Machine le refusait. Il vient maintenant d'une adresse dont le contenu ne change pas. Le téléchargement passe d'environ 500 à 680 Mo ; la place occupée sur le disque reste la même. Si votre dictée est déjà installée, vous n'avez rien à faire.
@@ -60,7 +64,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 
 - **Plus de texte à cheval sur deux pages** : après avoir fait défiler un long document (surtout sous Windows), les pages pouvaient se recalculer de travers et une ligne se retrouvait coupée par le bas d'une feuille. Les pages restent maintenant justes, où que l'on soit dans le document.
 - **Guide et page du projet à jour** : la présentation du guide (« En bref ») et la page d'accueil du projet sur GitHub listent toutes les fonctionnalités actuelles (LibreOffice, Post-it, wiki, dictée, correcteur, statistiques, sauvegardes…), avec une nouvelle capture d'écran.
-- **Historique des versions**, comme dans Google Docs (arrivé avec un peu de retard) : **Fichier > Versions > Historique des versions** (⌥⇧⌘H) ouvre à droite la liste de vos versions, la plus récente en haut. Un clic sur une version la compare au texte en cours.
+- **Historique des versions** (arrivé avec un peu de retard) : **Fichier > Versions > Historique des versions** (⌥⇧⌘H) ouvre à droite la liste de vos versions, la plus récente en haut. Un clic sur une version la compare au texte en cours.
 - **Comparer deux versions entre elles** (par exemple « Passe 1 » et « Passe 2 ») : pendant une comparaison, choisissez une autre version à droite, dans le menu **Comparée à** ou avec le bouton **À droite** de l'historique.
 - **Enregistrer une version en un geste** : ⌥⌘S (Ctrl+Alt+S sur Windows et Linux) fige tout de suite l'état du document, avec la date pour nom.
 - **Liens plus sûrs** : un lien dans un document ne lance plus de programme (.exe, .app, script…) : Text Machine l'explique et vous laisse l'ouvrir vous-même. Les liens vers un autre ordinateur du réseau ne sont plus vérifiés tout seuls à l'ouverture du document.
@@ -73,14 +77,14 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 - **Statistiques d'écriture, graphique plus lisible** : plus de bande grise coupée par la bulle au survol (la barre survolée fonce simplement), la bulle se pose juste au-dessus de la barre, et le nombre de mots du jour le plus fort est écrit en haut du graphique pour donner l'échelle.
 - **Désinstaller proprement** (Aide > Préparer la désinstallation…) : montre ce que Text Machine garde sur l'ordinateur en dehors de vos documents (modules téléchargés, polices importées, historique des versions, réglages), avec leur taille, et efface tout en un clic avant de supprimer l'application. Vos documents et vos sauvegardes de sécurité ne sont jamais touchés.
 - **Fichiers LibreOffice (.odt)** : Text Machine ouvre et enregistre maintenant le format de LibreOffice et OpenOffice, avec les onglets, les styles, les listes, les tableaux, les images, les notes, les commentaires et les suggestions. Pour en faire un : Fichier > Enregistrer sous (« Document LibreOffice ») ou Fichier > Exporter > LibreOffice (.odt).
-- **Word plus fidèle** : les tableaux gardent leurs cases fusionnées (en hauteur comme en largeur), la largeur de leurs colonnes et leur ligne d'en-tête répétée sur chaque page, dans les deux sens. À l'ouverture d'un fichier fait avec Word, LibreOffice ou Google Docs : les citations redeviennent des citations, les styles « Sous-titre » et « Légende » sont reconnus, les autres styles du fichier deviennent vos styles personnalisés (avec leur nom), et les commentaires posés sur un simple point (LibreOffice) ne sont plus perdus. La graisse de la police du texte (Lexend Light) est gardée dans Word.
+- **Word plus fidèle** : les tableaux gardent leurs cases fusionnées (en hauteur comme en largeur), la largeur de leurs colonnes et leur ligne d'en-tête répétée sur chaque page, dans les deux sens. À l'ouverture d'un fichier fait avec Word ou LibreOffice : les citations redeviennent des citations, les styles « Sous-titre » et « Légende » sont reconnus, les autres styles du fichier deviennent vos styles personnalisés (avec leur nom), et les commentaires posés sur un simple point (LibreOffice) ne sont plus perdus. La graisse de la police du texte (Lexend Light) est gardée dans Word.
 - **Statistiques d'écriture** (Outils > Statistiques d'écriture…) : mots écrits aujourd'hui, en 7 et en 30 jours, temps passé à écrire, série de jours d'écriture d'affilée et record, avec un graphique des 30 derniers jours et un calendrier des six derniers mois.
 - **Sauvegardes de sécurité** : à chaque enregistrement, une copie du fichier part aussi dans un dossier à part (Documents/Text Machine/Sauvegardes), une par jour, vérifiée avant d'être gardée. Si un document s'abîme ou qu'un passage disparaît, **Fichier > Sauvegardes de sécurité…** montre les copies des jours précédents et en ouvre une. On garde les 14 derniers jours, puis un jour par mois pendant un an.
 - **En-tête des tableaux répété sur chaque page** : en mode page, quand un tableau commence par une ligne d'en-tête (Format > Tableau > Première ligne en en-tête), elle réapparaît en haut de chaque page où le tableau continue, à l'écran, à l'impression et dans le PDF. Et elle ne reste jamais seule en bas d'une page.
 
 ## 16 décembre 2026
 
-- **Menu de styles façon Google Docs** : chaque style y apparaît avec sa mise en forme, et des filets sur toute la largeur séparent le texte, les titres, les blocs particuliers et vos styles. Trois nouveaux styles : **Sous-titre**, **Légende** (centrée, sous une image ou un tableau) et **Note en retrait**.
+- **Menu de styles** : chaque style y apparaît avec sa mise en forme, et des filets sur toute la largeur séparent le texte, les titres, les blocs particuliers et vos styles. Trois nouveaux styles : **Sous-titre**, **Légende** (centrée, sous une image ou un tableau) et **Note en retrait**.
 - **Plus rien ne déborde des pages** : en mode page, un long tableau continue sur la page suivante entre deux de ses lignes, un long bloc de code entre deux lignes de code, et une image plus haute qu'une page est réduite pour tenir sur une page (à l'écran comme dans le PDF).
 - **Mode page corrigé** : une liste ou un long paragraphe qui ne tient pas en bas d'une page continue maintenant sur la suivante, au lieu de passer en entier à la page d'après (en laissant une page presque vide) ou de déborder par-dessus l'espace entre deux pages. Un titre ne reste plus seul en bas d'une page : il descend avec le texte qui le suit.
 - **Lexend Light** devient le texte normal par défaut : un trait plus fin, plus léger à l'œil pour de longs textes. Les documents déjà écrits gardent leur police ; vos styles par défaut en Lexend passent en Light une fois (Format > Styles pour revenir à Regular).
@@ -100,8 +104,8 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 - **Lexend, police par défaut partout** : le texte normal, les Post-it, les notes, le PDF et Word utilisent maintenant Lexend, fournie avec Text Machine (rien à installer). Les documents et styles par défaut qui étaient en Georgia (l'ancienne police par défaut) passent en Lexend à l'ouverture.
 - **Fini Georgia qui s'impose** : un fichier Markdown ou texte s'ouvre avec vos styles par défaut (Format > Styles > Enregistrer comme styles par défaut), et non plus toujours en Georgia. Un fichier Word garde sa police, même quand Word la note comme « police du thème » (Calibri, Aptos…) ; s'il n'en a pas, il prend celle de vos styles par défaut.
 - **Effacer la mise en forme** (menu Format) : sur la sélection (⌘\\), sur tout l'onglet ou sur tout le document. Le texte revient à son style (polices, tailles, couleurs, styles de caractère et alignements enlevés) ; les titres, liens, commentaires, notes et suggestions restent. Sans sélection, c'est le paragraphe du curseur. Les suggestions ne sont plus perdues au passage.
-- **Onglet Post-it** : un onglet spécial fait seulement de petites notes de couleur, toutes de la même taille, rangées en grille comme dans Google Keep. 200 signes au plus par post-it, 7 couleurs, rangement par glisser-déposer. À créer avec le bouton **+** du panneau des onglets ou **Insertion > Onglet Post-it**. Gardés en Word, en Markdown et dans le PDF (voir le guide, onglet « Post-it »).
-- **Liens qui s'ouvrent** : un clic sur un lien affiche une bulle (comme dans Google Docs) pour le suivre, copier son adresse, le modifier ou le retirer ; **⌘ + clic** (Ctrl + clic sous Windows et Linux) le suit directement. Les pages web s'ouvrent dans le navigateur.
+- **Onglet Post-it** : un onglet spécial fait seulement de petites notes de couleur, toutes de la même taille, rangées en grille. 200 signes au plus par post-it, 7 couleurs, rangement par glisser-déposer. À créer avec le bouton **+** du panneau des onglets ou **Insertion > Onglet Post-it**. Gardés en Word, en Markdown et dans le PDF (voir le guide, onglet « Post-it »).
+- **Liens qui s'ouvrent** : un clic sur un lien affiche une bulle pour le suivre, copier son adresse, le modifier ou le retirer ; **⌘ + clic** (Ctrl + clic sous Windows et Linux) le suit directement. Les pages web s'ouvrent dans le navigateur.
 - **Liens vers un onglet ou un titre** du document : à choisir dans la fenêtre **Insertion > Lien…** (⌘K). Ils restent cliquables dans le PDF et dans Word.
 - **Liens vers un autre document** : **Choisir un document…** dans la même fenêtre. Un document Word, Markdown ou texte s'ouvre dans Text Machine (avec « #titre » derrière le nom, on arrive à ce titre) ; les autres fichiers s'ouvrent avec leur application. Le bouton **← Retour**, à côté du nom du document, ramène là où l'on était.
 - **Liens cassés** (titre ou fichier introuvable) : soulignés d'une vague rouge.
@@ -145,7 +149,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 - **Guide** : sur Windows, il s'ouvrait sur un onglet vide. Il s'ouvre maintenant directement sur « Présentation », avec le panneau des onglets visible. Les fichiers Markdown venant de Windows s'ouvrent aussi sans onglet vide en trop.
 - **Guide intégré** : menu **Aide > Guide de Text Machine**, avec une présentation de toutes les fonctionnalités et cet onglet « Nouveautés ». Il s'ouvre au premier lancement et après chaque mise à jour, sans toucher à vos documents.
 - **Dossier d'enregistrement** (Fichier > Dossier d'enregistrement…) : le dossier proposé par « Enregistrer sous », les exports et « Ouvrir ».
-- **Fenêtre étroite** comme dans Google Docs : la page et la marge des commentaires gardent leur taille, la barre d'outils reste sur une ligne et range le reste sous « ⋮ », le panneau des onglets se replie tout seul.
+- **Fenêtre étroite** : la page et la marge des commentaires gardent leur taille, la barre d'outils reste sur une ligne et range le reste sous « ⋮ », le panneau des onglets se replie tout seul.
 - **Comparaison** : bouton « Couleurs… » pour choisir les couleurs des corrections ou les afficher sans couleur ; un retour à la ligne ajouté apparaît sous la forme ¶.
 - **Mises à jour automatiques** signées : plus besoin de retélécharger l'application.
 
@@ -161,7 +165,7 @@ Ce qui a changé dans Text Machine, du plus récent au plus ancien. Cette liste 
 - **Version Windows** (installateur .exe), avec les raccourcis Ctrl et les polices de Windows ; export PDF direct sur Windows.
 - **Polices** : « Mes polices » (importées ou marquées d'une étoile), familles avec graisses et italiques, polices variables.
 - **Styles personnalisés** de paragraphe et de caractère, styles complets (petites capitales, casse, espacement des lettres, retraits…).
-- **Onglets et sous-onglets**, styles de paragraphe modifiables, affichage **sans pagination**, nombre de mots et de signes, interface façon Google Docs.
+- **Onglets et sous-onglets**, styles de paragraphe modifiables, affichage **sans pagination**, nombre de mots et de signes.
 - Exports plus fidèles : PDF découpé par feuille, citations et titres dans Word, images Markdown rangées à côté du fichier.
 - **Word (.docx) et Markdown (.md)** deviennent les formats de travail ; export PDF direct, identique à l'écran.
 
