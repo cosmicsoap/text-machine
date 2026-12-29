@@ -17,7 +17,7 @@
 // Dossier wiki                   pages Markdown d'un dossier (wiki.ts)
 // Fichiers                       ouverture, enregistrement, brouillons
 // Impression, PDF, export        impression et autres formats
-// Guide intégré                  Aide > Guide de Text Machine
+// Guide intégré                  Aide > Guide de Typing Machine
 // À propos                       version, licences
 // Barre de menus                 contenu des menus
 // Correcteur orthographique      correcteur du système
@@ -324,7 +324,7 @@ const editor = new Editor({
     }),
   ],
   content:
-    t("<h1>Bienvenue dans Text Machine</h1><p>Commencez à écrire ici. Les onglets du document sont dans le panneau de gauche.</p>"),
+    t("<h1>Bienvenue dans Typing Machine</h1><p>Commencez à écrire ici. Les onglets du document sont dans le panneau de gauche.</p>"),
   // Correcteur orthographique du système.
   editorProps: { attributes: { spellcheck: "true", lang: LANG } },
   onUpdate: () => {
@@ -654,7 +654,7 @@ async function deleteTab(node: TabNode) {
 
 async function confirmDialog(message: string, okLabel: string) {
   try {
-    return await ask(message, { title: t("Text Machine"), kind: "warning", okLabel, cancelLabel: t("Annuler") });
+    return await ask(message, { title: t("Typing Machine"), kind: "warning", okLabel, cancelLabel: t("Annuler") });
   } catch {
     return window.confirm(message);
   }
@@ -1068,7 +1068,7 @@ function styleMenu(): MenuItem[] {
     { label: t("Enregistrer comme styles par défaut"), action: saveDefaultStyles },
     { label: t("Utiliser les styles par défaut"), action: useDefaultStyles },
     {
-      label: t("Revenir aux styles d'origine de Text Machine"),
+      label: t("Revenir aux styles d'origine de Typing Machine"),
       action: () => setStyles(structuredClone(DEFAULT_STYLES)),
     },
   ];
@@ -1778,7 +1778,7 @@ function setPath(path: string | null) {
   const name = path ? fileName(path) : t("Sans titre");
   $("#file-name").textContent = name;
   $("#file-name").title = path ? `${path}\n${t("Cliquer pour renommer")}` : t("Document pas encore enregistré");
-  document.title = `${name} — Text Machine`;
+  document.title = `${name} — Typing Machine`;
   // Titre de la fenêtre, utile quand il y en a plusieurs.
   void appWindow.setTitle(document.title).catch(() => {});
   docsChanged();
@@ -1928,7 +1928,7 @@ function askConflict(): Promise<void> {
   if (closing) return Promise.resolve();
   conflictQuestion ??= (async () => {
     const path = currentPath!;
-    $("#conflict-name").textContent = t("« {0} » a changé depuis que Text Machine l'a ouvert ou enregistré : un autre programme, ou une synchronisation, l'a modifié.", fileName(path));
+    $("#conflict-name").textContent = t("« {0} » a changé depuis que Typing Machine l'a ouvert ou enregistré : un autre programme, ou une synchronisation, l'a modifié.", fileName(path));
     const choice = await new Promise<string>((resolve) => {
       conflictDialog.returnValue = "";
       conflictDialog.addEventListener("close", () => resolve(conflictDialog.returnValue), { once: true });
@@ -2331,7 +2331,7 @@ async function closeDoc(doc: OpenDoc): Promise<boolean> {
     if (!currentPath && hasText() && !welcome) {
       const labels = { yes: t("Enregistrer…"), no: t("Ne pas enregistrer"), cancel: t("Annuler") };
       const answer = await message(t("Ce document n'a pas encore de nom. Voulez-vous l'enregistrer ?"), {
-        title: "Text Machine",
+        title: "Typing Machine",
         kind: "warning",
         buttons: labels,
       });
@@ -2341,7 +2341,7 @@ async function closeDoc(doc: OpenDoc): Promise<boolean> {
       } else if (answer !== labels.no && answer !== "No") return false;
     } else if (dirty && currentPath) {
       const lose = await ask(t("« {0} » n'a pas pu être enregistré. Le fermer quand même ? Les dernières modifications seront perdues.", fileName(currentPath)), {
-        title: "Text Machine",
+        title: "Typing Machine",
         kind: "warning",
         okLabel: t("Fermer quand même"),
         cancelLabel: t("Annuler"),
@@ -2540,7 +2540,7 @@ async function saveFileAs() {
   path = withExtension(path, "docx", ["docx", "odt", "md", "markdown", "txt", "tmd"]);
   const other = await findOpen(path);
   if (other ? other !== currentDoc : await openElsewhere(path, false)) {
-    alert(t("« {0} » est déjà ouvert dans Text Machine. Fermez-le d'abord, ou choisissez un autre nom.", fileName(path)));
+    alert(t("« {0} » est déjà ouvert dans Typing Machine. Fermez-le d'abord, ou choisissez un autre nom.", fileName(path)));
     return;
   }
   try {
@@ -2689,7 +2689,7 @@ async function saveAsTemplate() {
     await invoke("modeles_enregistrer", { name, file, replace: false }).catch(async (e) => {
       if (e !== "TM_MODELE_EXISTE") throw e;
       const replace = await ask(t("Un modèle « {0} » existe déjà. Le remplacer ?", name), {
-        title: t("Text Machine"),
+        title: t("Typing Machine"),
         kind: "warning",
         okLabel: t("Remplacer"),
         cancelLabel: t("Annuler"),
@@ -3027,7 +3027,7 @@ async function explainStart(openedFile: boolean) {
   const notice = prefs.get("conflictNotice", "");
   if (notice) {
     prefs.set("conflictNotice", "");
-    alert(t("« {0} » avait été modifié par un autre programme quand Text Machine s'est fermé. Vos dernières modifications sont gardées dans Fichier > Versions > Historique des versions de ce document.", fileName(notice)));
+    alert(t("« {0} » avait été modifié par un autre programme quand Typing Machine s'est fermé. Vos dernières modifications sont gardées dans Fichier > Versions > Historique des versions de ce document.", fileName(notice)));
   }
   if (openedFile) return;
   if (unreadable) return alert(unreadable);
@@ -3035,7 +3035,7 @@ async function explainStart(openedFile: boolean) {
   const path = missingFile;
   const search = await ask(
     t("« {0} », le dernier document ouvert, est introuvable. Il a peut-être été déplacé, renommé ou supprimé, ou son disque n'est pas branché.\n\nIl était ici : {1}", fileName(path), path),
-    { title: "Text Machine", kind: "warning", okLabel: t("Chercher le fichier…"), cancelLabel: t("Continuer sans lui") },
+    { title: "Typing Machine", kind: "warning", okLabel: t("Chercher le fichier…"), cancelLabel: t("Continuer sans lui") },
   );
   if (search) await openFile();
 }
@@ -3124,9 +3124,9 @@ function setGuide(state: boolean) {
   $("#guide-bar").hidden = !state;
   document.body.classList.toggle("guide", state);
   if (state) {
-    $("#file-name").textContent = t("Guide de Text Machine");
+    $("#file-name").textContent = t("Guide de Typing Machine");
     $("#file-name").title = t("Guide intégré : rien n'y est enregistré");
-    document.title = t("Guide — Text Machine");
+    document.title = t("Guide — Typing Machine");
     void appWindow.setTitle(document.title).catch(() => {});
     setSaveStatus(GUIDE_STATUS);
   }
@@ -3204,7 +3204,7 @@ document.addEventListener("keydown", (e) => {
 
 const aboutDialog = $<HTMLDialogElement>("#about-dialog");
 
-/** Aide > À propos de Text Machine (et menu de l'application sur Mac). */
+/** Aide > À propos de Typing Machine (et menu de l'application sur Mac). */
 async function openAbout() {
   if (aboutDialog.open) return;
   const version = await getVersion().catch(() => "");
@@ -3349,7 +3349,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       { label: t("Réglages…"), action: () => openSettings() },
       SEP,
       { label: t("Fermer"), shortcut: "⌘W", action: closeDocument },
-      { label: t("Quitter {0}", "Text Machine"), shortcut: "⌘Q", action: quitApp },
+      { label: t("Quitter {0}", "Typing Machine"), shortcut: "⌘Q", action: quitApp },
     ],
   },
   {
@@ -3582,7 +3582,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
   {
     label: t("Aide"),
     items: () => [
-      { label: t("Guide de Text Machine"), action: () => openGuide(false) },
+      { label: t("Guide de Typing Machine"), action: () => openGuide(false) },
       { label: t("Raccourcis clavier"), shortcut: "⌘/", action: showShortcuts },
       { label: t("Nouveautés"), action: () => openGuide(true) },
       ...(guide ? [{ label: t("Fermer le guide"), action: closeGuide }] : []),
@@ -3591,7 +3591,7 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       { label: t("Signaler un problème…"), action: () => void report.open() },
       { label: t("Préparer la désinstallation…"), action: () => void uninstall.openDialog() },
       SEP,
-      { label: t("À propos de {0}", "Text Machine"), action: () => void openAbout() },
+      { label: t("À propos de {0}", "Typing Machine"), action: () => void openAbout() },
     ],
   },
 ];
@@ -5037,11 +5037,11 @@ async function chooseLanguage(choice: string) {
   const lang = choice === "auto" ? systemLanguage() : choice;
   if (!("__TAURI_INTERNALS__" in window)) return location.reload();
   const [question, okLabel, cancelLabel] = await Promise.all([
-    tIn(lang, "La nouvelle langue s'affichera au prochain démarrage. Redémarrer Text Machine maintenant ? Votre document sera enregistré."),
+    tIn(lang, "La nouvelle langue s'affichera au prochain démarrage. Redémarrer Typing Machine maintenant ? Votre document sera enregistré."),
     tIn(lang, "Redémarrer"),
     tIn(lang, "Plus tard"),
   ]);
-  const now = await ask(question, { title: "Text Machine", okLabel, cancelLabel });
+  const now = await ask(question, { title: "Typing Machine", okLabel, cancelLabel });
   if (!now) return;
   await saveEverything();
   await relaunch();

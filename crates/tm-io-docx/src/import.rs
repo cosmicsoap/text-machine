@@ -289,7 +289,7 @@ enum ForeignStyle {
     Normal,
     /// Bloc de citation.
     Quote,
-    /// Style fourni par Text Machine (« sous-titre », « legende »).
+    /// Style fourni par Typing Machine (« sous-titre », « legende »).
     Builtin(&'static str),
     /// Style personnalisé.
     Custom,
@@ -766,13 +766,13 @@ impl Reader {
                         continue;
                     }
                     let mut content = content;
-                    // Case à cocher exportée par Text Machine : « ☐ » ou « ☑ ».
+                    // Case à cocher exportée par Typing Machine : « ☐ » ou « ☑ ».
                     let task = if first_text && heading.is_none() {
                         take_checkbox(&mut content)
                     } else {
                         None
                     };
-                    // Ligne de séparation exportée par Text Machine.
+                    // Ligne de séparation exportée par Typing Machine.
                     if matches!(content.as_slice(), [Inline::Text { text, .. }] if text == "⁂") {
                         out.push(Item::Block(Block::HorizontalRule));
                         first_text = false;

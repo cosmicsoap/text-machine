@@ -1,11 +1,11 @@
 //! Modèles de l'utilisateur (Fichier > Nouveau à partir d'un modèle…) :
-//! documents du dossier « Documents/Text Machine/Modèles ». Les modèles
+//! documents du dossier « Documents/Typing Machine/Modèles ». Les modèles
 //! intégrés sont dans `templates.ts`.
 
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tm_io_native::NativeFile;
 
 use crate::{empreinte, formats, renommer, un_a_la_fois};
@@ -23,12 +23,7 @@ pub struct Modele {
 }
 
 fn dossier(app: &AppHandle) -> Result<PathBuf, String> {
-    let base = app
-        .path()
-        .document_dir()
-        .or_else(|_| app.path().home_dir())
-        .map_err(|e| e.to_string())?;
-    Ok(base.join("Text Machine").join("Modèles"))
+    crate::dossiers::dans_documents(app, "Modèles")
 }
 
 /// Documents du dossier, par ordre alphabétique (vide s'il n'existe pas).

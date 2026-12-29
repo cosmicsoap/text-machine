@@ -1,4 +1,4 @@
-//! Guide intégré (Aide > Guide de Text Machine), construit à partir de
+//! Guide intégré (Aide > Guide de Typing Machine), construit à partir de
 //! Markdown.
 //!
 //! - `docs/guide.md` : présentation et ses sous-onglets.
@@ -26,8 +26,8 @@ pub fn markdown(version: &str) -> String {
         .and_then(|rest| rest.split_once('\n'))
         .map_or(CHANGELOG, |(_, body)| body);
     format!(
-        "{}\n\n{}\n\n<!-- text-machine:onglet niveau=1 -->\n# {NEWS_TAB}\n\n\
-         # Nouveautés de Text Machine\n\nVous utilisez la version **{version}** de Text Machine.\n\n{}",
+        "{}\n\n{}\n\n<!-- typing-machine:onglet niveau=1 -->\n# {NEWS_TAB}\n\n\
+         # Nouveautés de Typing Machine\n\nVous utilisez la version **{version}** de Typing Machine.\n\n{}",
         GUIDE.trim_end(),
         licences(),
         changelog.trim()
@@ -38,8 +38,8 @@ pub fn markdown(version: &str) -> String {
 /// polices inclus, obligatoire pour les redistribuer.
 fn licences() -> String {
     let mut md = String::from(
-        "<!-- text-machine:onglet niveau=2 -->\n## Licences\n\n\
-         Text Machine inclut ces logiciels et polices libres :\n\n",
+        "<!-- typing-machine:onglet niveau=2 -->\n## Licences\n\n\
+         Typing Machine inclut ces logiciels et polices libres :\n\n",
     );
     // Typst et sa police, puis les modules téléchargés (dictée, correcteur).
     let toutes = tm_export_pdf::LICENCES.iter().chain(tm_dictee::LICENCES).chain(tm_correcteur::LICENCES);

@@ -1,6 +1,6 @@
 [package]
 name = "tm-io-docx"
-description = "Export Word (.docx) pour Text Machine."
+description = "Export Word (.docx) pour Typing Machine."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

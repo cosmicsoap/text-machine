@@ -1,11 +1,11 @@
-<!-- text-machine:onglet niveau=1 -->
+<!-- typing-machine:onglet niveau=1 -->
 # Présentation
 
-# Bienvenue dans Text Machine
+# Bienvenue dans Typing Machine
 
-Text Machine est un traitement de texte **local**. Tout se passe sur votre ordinateur : pas de compte, pas de connexion nécessaire, vos documents restent chez vous.
+Typing Machine est un traitement de texte **local**. Tout se passe sur votre ordinateur : pas de compte, pas de connexion nécessaire, vos documents restent chez vous.
 
-Ce guide est lui-même un document Text Machine. Vous pouvez y essayer ce que vous voulez : **rien de ce que vous changez ici n'est enregistré**, et vos propres documents ne sont pas touchés. Il est dans son propre onglet, en haut de la fenêtre : pour revenir à votre document, cliquez sur le sien, ou sur **Fermer le guide**. Le guide se rouvre à tout moment par le menu **Aide > Guide de Text Machine**.
+Ce guide est lui-même un document Typing Machine. Vous pouvez y essayer ce que vous voulez : **rien de ce que vous changez ici n'est enregistré**, et vos propres documents ne sont pas touchés. Il est dans son propre onglet, en haut de la fenêtre : pour revenir à votre document, cliquez sur le sien, ou sur **Fermer le guide**. Le guide se rouvre à tout moment par le menu **Aide > Guide de Typing Machine**.
 
 Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **Affichage > Afficher les onglets et le plan** s'il est caché). L'onglet **Nouveautés** liste ce qui a changé à chaque mise à jour.
 
@@ -25,7 +25,7 @@ Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **
 
 Les raccourcis sont écrits pour Mac (⌘). Sur Windows et Linux, utilisez **Ctrl** à la place de ⌘ (Ctrl+S pour enregistrer, Ctrl+B pour le gras…). La liste complète, écrite pour votre ordinateur, est dans **Aide > Raccourcis clavier** (⌘/).
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Écrire et mettre en forme
 
 ## La barre d'outils
@@ -54,7 +54,7 @@ Un tableau s'insère par **Insertion > Tableau**, ou par le bouton de la barre d
 - à un **onglet ou un titre** de ce document : choisissez-le dans la liste **Aller à un onglet ou un titre…** ;
 - à un **autre document** : **Choisir un document…**. Le lien est écrit par rapport au dossier du document (« ../Annexes/plan.docx ») : il marche encore si vous déplacez tout le dossier. Ajoutez « #titre » derrière le nom pour arriver directement à un titre de cet autre document.
 
-Un clic sur un lien place le curseur dedans et affiche une bulle : cliquez sur ce qu'elle montre pour suivre le lien, ou sur les boutons pour copier l'adresse, **modifier** ou **retirer** le lien. **⌘ + clic** (Ctrl + clic sous Windows et Linux) suit le lien tout de suite. Une page web s'ouvre dans votre navigateur ; un document Word, Markdown ou texte s'ouvre dans Text Machine, et les autres fichiers (PDF, images…) avec leur application habituelle.
+Un clic sur un lien place le curseur dedans et affiche une bulle : cliquez sur ce qu'elle montre pour suivre le lien, ou sur les boutons pour copier l'adresse, **modifier** ou **retirer** le lien. **⌘ + clic** (Ctrl + clic sous Windows et Linux) suit le lien tout de suite. Une page web s'ouvre dans votre navigateur ; un document Word, Markdown ou texte s'ouvre dans Typing Machine, et les autres fichiers (PDF, images…) avec leur application habituelle.
 
 Après avoir suivi un lien, le bouton **← Retour**, à côté du nom du document, ramène là où vous étiez (⌘[ sur Mac, Alt+← sous Windows et Linux). Après un retour, **Suivant →** refait le chemin dans l'autre sens (⌘] sur Mac, Alt+→ sous Windows et Linux).
 
@@ -76,7 +76,7 @@ Dans un document à plusieurs onglets, cochez **Tous les onglets** : une liste m
 
 ## Guillemets et tirets automatiques
 
-Pendant la frappe, Text Machine écrit les bons signes à votre place :
+Pendant la frappe, Typing Machine écrit les bons signes à votre place :
 
 - `"bonjour"` devient « bonjour », avec les espaces insécables : un guillemet ne se retrouve jamais seul en début ou en fin de ligne.
 - `l'ami` devient l’ami, avec une vraie apostrophe.
@@ -93,7 +93,7 @@ Le correcteur de l'ordinateur souligne les fautes d'orthographe. Il s'active ou 
 
 ## Correcteur Grammalecte
 
-Pour aller plus loin, Text Machine peut installer **Grammalecte**, un correcteur français libre qui vérifie aussi la grammaire (accords, conjugaison…) et la typographie. Il n'est pas fourni avec l'application : **Outils > Correcteur Grammalecte > Installer le correcteur…** le télécharge une fois (environ 7 Mo). Ensuite, tout se passe sur votre ordinateur, sans Internet.
+Pour aller plus loin, Typing Machine peut installer **Grammalecte**, un correcteur français libre qui vérifie aussi la grammaire (accords, conjugaison…) et la typographie. Il n'est pas fourni avec l'application : **Outils > Correcteur Grammalecte > Installer le correcteur…** le télécharge une fois (environ 7 Mo). Ensuite, tout se passe sur votre ordinateur, sans Internet.
 
 - Les fautes d'orthographe sont soulignées en **rouge**, la grammaire en **bleu**, la typographie en pointillés gris.
 - Mettez le curseur dans un mot souligné : une bulle explique la faute et propose des corrections ; un clic remplace le mot. **Ignorer** fait taire cette faute ; **Ajouter au dictionnaire** retient un mot (un nom de personnage, par exemple).
@@ -112,7 +112,7 @@ Grammalecte est l'œuvre d'Olivier R., sous licence GPL 3 (voir **Licences**).
 **Outils > Objectifs d'écriture…** (ou **⋮ > Objectif de mots…** à côté d'un onglet) fixe deux objectifs :
 
 - **L'objectif de l'onglet** : le nombre de mots visé pour ce chapitre ou cette partie. Il est enregistré dans le document. Une petite barre de progression s'affiche à droite du nom de l'onglet, et devient verte quand l'objectif est atteint.
-- **L'objectif de chaque jour** : le nombre de mots à écrire par jour, tous documents confondus. Text Machine compte les mots ajoutés (moins ceux effacés) ; changer d'onglet ou ouvrir un fichier ne compte pas.
+- **L'objectif de chaque jour** : le nombre de mots à écrire par jour, tous documents confondus. Typing Machine compte les mots ajoutés (moins ceux effacés) ; changer d'onglet ou ouvrir un fichier ne compte pas.
 
 Dès qu'un objectif existe, la boîte en bas à gauche affiche les barres de progression. La même fenêtre montre les 14 derniers jours (en vert, les jours où l'objectif est atteint) et les **sessions d'écriture** : jour, heure, durée, document et mots écrits. Une session s'arrête après 10 minutes sans écrire. Cet historique reste sur votre ordinateur ; **Effacer l'historique** le remet à zéro. Pour retirer un objectif, videz sa case.
 
@@ -130,7 +130,7 @@ Ce sont de vrais enregistrements (une Olivetti Lettera 22 pour les frappes), pla
 
 ## Dictée vocale
 
-Parlez, Text Machine écrit à l'endroit du curseur. La dictée est gratuite mais **à installer** : **Outils > Dictée vocale > Installer la dictée…** télécharge une seule fois le module (environ 680 Mo : le moteur et le modèle de reconnaissance). Vous pouvez continuer à écrire pendant le téléchargement. Ensuite, tout se passe sur votre ordinateur, **sans Internet** : votre voix n'est jamais envoyée nulle part.
+Parlez, Typing Machine écrit à l'endroit du curseur. La dictée est gratuite mais **à installer** : **Outils > Dictée vocale > Installer la dictée…** télécharge une seule fois le module (environ 680 Mo : le moteur et le modèle de reconnaissance). Vous pouvez continuer à écrire pendant le téléchargement. Ensuite, tout se passe sur votre ordinateur, **sans Internet** : votre voix n'est jamais envoyée nulle part.
 
 - **Commencer ou arrêter** : le bouton micro de la barre d'outils, **⌥⌘P**, ou **Outils > Dictée vocale**. La première fois, l'ordinateur demande l'autorisation d'utiliser le micro. Un bandeau en bas de la fenêtre montre que la dictée écoute, avec le volume du micro et un bouton **Arrêter**.
 - **Le texte s'écrit après chaque petite pause** (une demi-seconde environ), avec la ponctuation et les majuscules. Parlez normalement, par phrases.
@@ -141,7 +141,7 @@ Parlez, Text Machine écrit à l'endroit du curseur. La dictée est gratuite mai
 
 La reconnaissance utilise le modèle Parakeet de NVIDIA (licence CC-BY-4.0), le moteur sherpa-onnx et le détecteur de voix Silero, tous libres (voir **Licences**).
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Onglets
 
 ## Plusieurs onglets dans un document
@@ -158,7 +158,7 @@ Sous l'onglet ouvert, le panneau affiche son **plan** (ses titres) : un clic y a
 
 Les onglets sont gardés dans les fichiers Word (chaque onglet commence par un titre de style « TM Onglet ») et Markdown (un commentaire invisible avant son titre). Ils sont retrouvés à la réouverture. À l'export PDF, on choisit l'onglet ouvert ou tous les onglets.
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Post-it
 
 ## Un onglet de post-it
@@ -178,7 +178,7 @@ Un post-it n'a pas de mise en forme (gras, couleurs du texte…) : c'est une not
 
 Les post-it sont gardés dans tous les formats et retrouvés à la réouverture : dans **Word**, chaque post-it est un paragraphe de style « TM Post-it » surligné de sa couleur ; dans **Markdown**, un commentaire invisible donne sa couleur. Dans le **PDF**, ils forment une grille de cases de couleur, trois par ligne.
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Styles et polices
 
 ## Styles de paragraphe
@@ -194,7 +194,7 @@ En plus des styles intégrés, créez vos styles de **paragraphe** (« Dialogue 
 
 ## Polices
 
-La police par défaut est **Lexend Light** (Lexend en graisse légère), une police libre (licence OFL) fournie avec Text Machine : elle est donc là sur tous les ordinateurs, sans rien installer. Pour en choisir une autre pour tous vos nouveaux documents, changez la police du style « Texte normal » puis faites **Format > Styles > Enregistrer comme styles par défaut**.
+La police par défaut est **Lexend Light** (Lexend en graisse légère), une police libre (licence OFL) fournie avec Typing Machine : elle est donc là sur tous les ordinateurs, sans rien installer. Pour en choisir une autre pour tous vos nouveaux documents, changez la police du style « Texte normal » puis faites **Format > Styles > Enregistrer comme styles par défaut**.
 
 La liste des polices montre **Mes polices** : Lexend, celles que vous avez importées (fichiers .ttf, .otf, .ttc ou un dossier entier) et celles de l'ordinateur marquées d'une étoile. Les autres s'affichent sur demande ou par la recherche (**Format > Polices…**). Chaque famille donne accès à ses graisses et italiques (Light, Medium, SemiBold…).
 
@@ -202,16 +202,16 @@ Le PDF contient les polices utilisées. Un fichier Word ne cite que leur nom : s
 
 ## Échanger avec Word et LibreOffice
 
-Un fichier Word (.docx) fait avec Text Machine s'ouvre dans Word ou LibreOffice avec ses titres, styles, listes, tableaux (cases fusionnées, largeurs des colonnes, ligne d'en-tête répétée sur chaque page), images, notes de bas de page, commentaires et suggestions (« modifications suivies »). Dans l'autre sens, un fichier venu de ces logiciels garde tout cela aussi ; ses styles de paragraphe à lui (« Dialogue », « Encadré »…) deviennent vos styles personnalisés, avec leur nom, et « Citation », « Sous-titre » et « Légende » retrouvent les styles de Text Machine.
+Un fichier Word (.docx) fait avec Typing Machine s'ouvre dans Word ou LibreOffice avec ses titres, styles, listes, tableaux (cases fusionnées, largeurs des colonnes, ligne d'en-tête répétée sur chaque page), images, notes de bas de page, commentaires et suggestions (« modifications suivies »). Dans l'autre sens, un fichier venu de ces logiciels garde tout cela aussi ; ses styles de paragraphe à lui (« Dialogue », « Encadré »…) deviennent vos styles personnalisés, avec leur nom, et « Citation », « Sous-titre » et « Légende » retrouvent les styles de Typing Machine.
 
-Text Machine ouvre et enregistre aussi les fichiers **LibreOffice (.odt)**, le format libre d'OpenOffice et LibreOffice : **Fichier > Ouvrir**, ou **Enregistrer sous** en choisissant « Document LibreOffice », ou **Fichier > Exporter > LibreOffice (.odt)**. On y retrouve la même chose qu'en Word : onglets, styles, listes, tableaux, images, notes, commentaires (avec leurs réponses) et suggestions.
+Typing Machine ouvre et enregistre aussi les fichiers **LibreOffice (.odt)**, le format libre d'OpenOffice et LibreOffice : **Fichier > Ouvrir**, ou **Enregistrer sous** en choisissant « Document LibreOffice », ou **Fichier > Exporter > LibreOffice (.odt)**. On y retrouve la même chose qu'en Word : onglets, styles, listes, tableaux, images, notes, commentaires (avec leurs réponses) et suggestions.
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Relecture
 
 ## Mode suggestion
 
-Le menu en haut à droite de la barre d'outils passe de **Modification** à **Suggestion** (⌥⇧⌘X). En mode suggestion, le texte ajouté est souligné en couleur et le texte retiré reste barré, comme ceci : Text Machine est {--lent--}{++rapide++}.
+Le menu en haut à droite de la barre d'outils passe de **Modification** à **Suggestion** (⌥⇧⌘X). En mode suggestion, le texte ajouté est souligné en couleur et le texte retiré reste barré, comme ceci : Typing Machine est {--lent--}{++rapide++}.
 
 Cliquez dans une suggestion pour l'**accepter** (✓) ou la **refuser** (✕), ou traitez-les toutes d'un coup dans **Outils > Suggestions**. Dans Word, ce sont des « modifications suivies ».
 
@@ -223,12 +223,12 @@ Comme dans Scrivener, **Outils > Suggestions** propose cinq **niveaux de révisi
 
 Sélectionnez du texte puis **Insertion > Commentaire** (⌥⌘M) : la discussion s'affiche dans la marge de droite, à la hauteur du texte. On y répond, on la modifie, on la supprime ou on la **résout** (✓). Les commentaires résolus sont cachés ; **Affichage > Afficher les commentaires résolus** les remontre.
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Versions et comparaison
 
 ## Figer une version
 
-**Fichier > Versions > Enregistrer une version…** fige l'état actuel du document, sous le nom de votre choix. Vous pouvez ensuite corriger tranquillement : la version reste disponible, et se **restaure** si besoin. Les versions sont gardées par Text Machine (pas dans le fichier Word) et suivent le document s'il est renommé avec « Enregistrer sous ».
+**Fichier > Versions > Enregistrer une version…** fige l'état actuel du document, sous le nom de votre choix. Vous pouvez ensuite corriger tranquillement : la version reste disponible, et se **restaure** si besoin. Les versions sont gardées par Typing Machine (pas dans le fichier Word) et suivent le document s'il est renommé avec « Enregistrer sous ».
 
 Pour aller plus vite, **⌥⌘S** (Ctrl+Alt+S sur Windows et Linux) enregistre une version tout de suite, avec la date pour nom. Pratique après chaque passe de correction : « Passe 1 », vous continuez, « Passe 2 »…
 
@@ -251,19 +251,19 @@ Deux affichages :
 
 Les deux côtés **défilent ensemble** : quand vous faites défiler l'un, l'autre montre le même passage à la même hauteur, même si des paragraphes ont été ajoutés ou retirés. Décochez **Défilement lié** pour les faire défiler séparément.
 
-Selon vos goûts et votre écran, choisissez la disposition dans l'en-tête : **Côte à côte** (la version à gauche, le texte en cours à droite) ou **L'un au-dessus de l'autre** (la version en haut, le texte corrigé en bas). Text Machine s'en souvient.
+Selon vos goûts et votre écran, choisissez la disposition dans l'en-tête : **Côte à côte** (la version à gauche, le texte en cours à droite) ou **L'un au-dessus de l'autre** (la version en haut, le texte corrigé en bas). Typing Machine s'en souvient.
 
 Le bouton **Couleurs…** choisit les couleurs des corrections, ou les affiche sans couleur. On peut aussi comparer avec un autre fichier.
 
 ## Sauvegardes de sécurité
 
-À chaque enregistrement d'un document qui a un nom, Text Machine en copie aussi le fichier dans un dossier à part : **une copie par jour**, vérifiée avant d'être gardée (un fichier abîmé ne remplace jamais la bonne copie). Si le document s'abîme, est effacé par erreur ou qu'un gros passage a disparu, vous retrouvez celui d'un jour précédent. On garde les 14 derniers jours, puis un jour par mois pendant un an.
+À chaque enregistrement d'un document qui a un nom, Typing Machine en copie aussi le fichier dans un dossier à part : **une copie par jour**, vérifiée avant d'être gardée (un fichier abîmé ne remplace jamais la bonne copie). Si le document s'abîme, est effacé par erreur ou qu'un gros passage a disparu, vous retrouvez celui d'un jour précédent. On garde les 14 derniers jours, puis un jour par mois pendant un an.
 
-**L'original est gardé** : la première fois que vous ouvrez un fichier dans Text Machine, une copie en est faite tel quel, avant tout enregistrement (« Original (avant Text Machine) » dans la liste). Un fichier fait avec Word ou LibreOffice peut contenir des choses que Text Machine ne sait pas garder (champs, formes, révisions…) : vous le retrouvez intact. Cette copie n'est jamais effacée.
+**L'original est gardé** : la première fois que vous ouvrez un fichier dans Typing Machine, une copie en est faite tel quel, avant tout enregistrement (« Original (avant Typing Machine) » dans la liste). Un fichier fait avec Word ou LibreOffice peut contenir des choses que Typing Machine ne sait pas garder (champs, formes, révisions…) : vous le retrouvez intact. Cette copie n'est jamais effacée.
 
-**Fichier > Sauvegardes de sécurité…** montre les copies du document ouvert. **Ouvrir une copie** l'affiche comme un nouveau document sans nom (l'original n'est pas touché) : gardez-la avec **Enregistrer sous…**, ou recopiez-en le passage voulu. Les copies sont aussi de vrais fichiers Word (ou Markdown, texte…), rangés par défaut dans **Documents/Text Machine/Sauvegardes**, un dossier par document : on peut les ouvrir sans Text Machine. Choisissez un autre dossier (clé USB, autre disque, dossier synchronisé) pour vous protéger aussi d'une panne de l'ordinateur, ou décochez la case pour ne plus en faire.
+**Fichier > Sauvegardes de sécurité…** montre les copies du document ouvert. **Ouvrir une copie** l'affiche comme un nouveau document sans nom (l'original n'est pas touché) : gardez-la avec **Enregistrer sous…**, ou recopiez-en le passage voulu. Les copies sont aussi de vrais fichiers Word (ou Markdown, texte…), rangés par défaut dans **Documents/Typing Machine/Sauvegardes**, un dossier par document : on peut les ouvrir sans Typing Machine. Choisissez un autre dossier (clé USB, autre disque, dossier synchronisé) pour vous protéger aussi d'une panne de l'ordinateur, ou décochez la case pour ne plus en faire.
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Notes, sommaire, en-têtes
 
 ## Notes de bas de page
@@ -279,7 +279,7 @@ Une note de travail est du texte que vous gardez pour vous, au milieu du texte :
 - **Retrouver** : le menu **Insertion > Notes de travail** liste les notes de l'onglet ; un clic y amène.
 - **Cacher à l'écran** : **Affichage > Afficher les notes de travail**.
 
-Les notes ne sortent **jamais** du document : elles sont retirées des exports (PDF, Word, Markdown, texte), de l'impression, du texte copié vers un autre logiciel, et elles ne comptent pas dans le nombre de mots. Pour les garder une fois, cochez **Fichier > Exporter > Inclure les notes de travail à l'export et à l'impression** (la case se décoche quand vous relancez Text Machine).
+Les notes ne sortent **jamais** du document : elles sont retirées des exports (PDF, Word, Markdown, texte), de l'impression, du texte copié vers un autre logiciel, et elles ne comptent pas dans le nombre de mots. Pour les garder une fois, cochez **Fichier > Exporter > Inclure les notes de travail à l'export et à l'impression** (la case se décoche quand vous relancez Typing Machine).
 
 Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des passages en « texte masqué » (invisibles et non imprimés dans Word) ; en Markdown, elles s'écrivent `{>>comme ceci<<}`. Le format texte brut (.txt) ne les garde pas.
 
@@ -293,7 +293,7 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 [^1]: Voici une note de bas de page. Cliquez dessus pour la modifier.
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Affichage
 
 ## Pages ou défilement continu
@@ -302,7 +302,7 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Mode sombre
 
-**Affichage > Thème** : **Clair**, **Sombre**, ou **Comme le système** (choix par défaut : Text Machine suit le réglage clair ou sombre de votre ordinateur). En mode sombre, la page aussi devient foncée : le texte noir s'affiche en clair, les couleurs et le surlignage restent reconnaissables et les images gardent leurs vraies couleurs. Ce n'est qu'un affichage : vos fichiers, l'impression et le PDF restent en noir sur blanc. Pour écrire sur une page blanche dans une interface sombre, cochez **Garder la page blanche en mode sombre**.
+**Affichage > Thème** : **Clair**, **Sombre**, ou **Comme le système** (choix par défaut : Typing Machine suit le réglage clair ou sombre de votre ordinateur). En mode sombre, la page aussi devient foncée : le texte noir s'affiche en clair, les couleurs et le surlignage restent reconnaissables et les images gardent leurs vraies couleurs. Ce n'est qu'un affichage : vos fichiers, l'impression et le PDF restent en noir sur blanc. Pour écrire sur une page blanche dans une interface sombre, cochez **Garder la page blanche en mode sombre**.
 
 ## Réglages
 
@@ -310,26 +310,26 @@ Elles restent dans le fichier quand vous l'enregistrez : dans Word, ce sont des 
 
 ## Langue de l'interface
 
-**Affichage > Langue** : Text Machine existe en français, anglais, espagnol, allemand, italien, portugais (Brésil), russe, chinois simplifié et japonais. **Comme le système** (choix par défaut) prend la langue de votre ordinateur, ou l'anglais si elle n'est pas dans la liste. Après un changement, Text Machine propose de redémarrer : votre document est enregistré avant. Seuls les menus, boutons, fenêtres et messages changent de langue : le texte de vos documents n'est jamais traduit. Ce guide reste en français pour l'instant, et le correcteur Grammalecte comme les commandes vocales de la dictée ne connaissent que le français.
+**Affichage > Langue** : Typing Machine existe en français, anglais, espagnol, allemand, italien, portugais (Brésil), russe, chinois simplifié et japonais. **Comme le système** (choix par défaut) prend la langue de votre ordinateur, ou l'anglais si elle n'est pas dans la liste. Après un changement, Typing Machine propose de redémarrer : votre document est enregistré avant. Seuls les menus, boutons, fenêtres et messages changent de langue : le texte de vos documents n'est jamais traduit. Ce guide reste en français pour l'instant, et le correcteur Grammalecte comme les commandes vocales de la dictée ne connaissent que le français.
 
 ## Plein écran et sans distraction
 
 - **Plein écran** (⌃⌘F) : la fenêtre occupe tout l'écran.
 - **Mode sans distraction** (⇧⌘D) : plus de menus, de barre d'outils ni de panneaux, le texte seul au centre. Une petite barre apparaît quand la souris s'approche du haut de l'écran : paragraphe en cours mis en valeur, défilement « machine à écrire », couleur du fond, et sortie (Échap).
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Fichiers et enregistrement
 
 ## Enregistrement automatique
 
-Text Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon**. Au lancement, l'application rouvre tous les documents de la dernière fois, chacun sur le même onglet et au même endroit. Si celui que vous regardiez est introuvable (déplacé, renommé, disque débranché), Text Machine le dit et propose de le chercher. **Fichier > Fichiers récents** liste les derniers ouverts, avec leur dossier ; **Vider la liste** les oublie, sans effacer les fichiers. **Fichier > Fermer** (⌘W) enregistre le document et ferme son onglet ; **Fichier > Quitter Text Machine** (⌘Q) ferme l'application, après avoir enregistré.
+Typing Machine enregistre tout seul, quelques instants après chaque modification. Un document qui n'a pas encore de nom est gardé comme **brouillon**. Au lancement, l'application rouvre tous les documents de la dernière fois, chacun sur le même onglet et au même endroit. Si celui que vous regardiez est introuvable (déplacé, renommé, disque débranché), Typing Machine le dit et propose de le chercher. **Fichier > Fichiers récents** liste les derniers ouverts, avec leur dossier ; **Vider la liste** les oublie, sans effacer les fichiers. **Fichier > Fermer** (⌘W) enregistre le document et ferme son onglet ; **Fichier > Quitter Typing Machine** (⌘Q) ferme l'application, après avoir enregistré.
 
 ## Plusieurs documents ouverts
 
 Chaque document a son **onglet tout en haut** de la fenêtre, comme les pages d'un navigateur. (Les onglets du panneau de gauche, eux, sont les parties d'un même document.)
 
 - **+** (ou ⌘N) crée un document, **Fichier > Ouvrir…** (⌘O) en ouvre un dans un nouvel onglet. Un fichier déjà ouvert n'est jamais ouvert en double : son onglet s'affiche.
-- **×**, ⌘W ou un clic du milieu ferme l'onglet. Pour un document sans nom, Text Machine demande s'il faut l'enregistrer.
+- **×**, ⌘W ou un clic du milieu ferme l'onglet. Pour un document sans nom, Typing Machine demande s'il faut l'enregistrer.
 - **Ctrl+Tab** passe au document suivant, **Ctrl+Maj+Tab** au précédent. **Fichier > Documents ouverts** les liste.
 - Glissez un onglet pour changer l'ordre. Un clic droit propose aussi de **fermer les autres**.
 - Chaque document garde son curseur et ses annulations (⌘Z). Un point ● devant un nom veut dire que ce document n'a pas pu être enregistré.
@@ -345,7 +345,7 @@ Le bouton **tout à droite des onglets** (un rectangle coupé en deux) affiche u
 
 ## Fichier modifié par un autre programme
 
-Si le document ouvert change en dehors de Text Machine (dans Word, par une synchronisation Nextcloud…), rien n'est écrasé. Text Machine arrête d'enregistrer et demande :
+Si le document ouvert change en dehors de Typing Machine (dans Word, par une synchronisation Nextcloud…), rien n'est écrasé. Typing Machine arrête d'enregistrer et demande :
 
 - **Garder mon texte** : votre texte remplace celui du fichier ;
 - **Prendre le fichier modifié** : le texte du fichier s'affiche à la place du vôtre ;
@@ -358,7 +358,7 @@ Avec les deux premiers choix, l'autre texte est gardé dans **Fichier > Versions
 
 - **Word (.docx)** : le format conseillé, qui garde presque tout (styles, onglets, notes, suggestions, en-têtes).
 - **LibreOffice (.odt)** : le format libre de LibreOffice et OpenOffice, qui garde autant que Word (voir « Échanger avec Word et LibreOffice »).
-- **Markdown (.md)** : du texte simple, lisible partout ; les couleurs, polices et styles ne sont pas gardés. Les images sont rangées dans un dossier à côté. Text Machine respecte les fichiers Markdown écrits ailleurs (un wiki, Obsidian…) : à l'enregistrement, les passages que vous n'avez pas touchés sont réécrits exactement comme avant (puces `*`, alignement des tableaux, « callouts » `> [!note]`, lignes vides…). Les propriétés en haut du fichier (le « front matter », entre deux `---`) s'affichent dans un cadre « Propriétés » que vous pouvez modifier.
+- **Markdown (.md)** : du texte simple, lisible partout ; les couleurs, polices et styles ne sont pas gardés. Les images sont rangées dans un dossier à côté. Typing Machine respecte les fichiers Markdown écrits ailleurs (un wiki, Obsidian…) : à l'enregistrement, les passages que vous n'avez pas touchés sont réécrits exactement comme avant (puces `*`, alignement des tableaux, « callouts » `> [!note]`, lignes vides…). Les propriétés en haut du fichier (le « front matter », entre deux `---`) s'affichent dans un cadre « Propriétés » que vous pouvez modifier.
 - **Texte brut (.txt)** : le texte seul.
 
 **Fichier > Exporter** crée une copie (PDF, Word, LibreOffice, livre numérique EPUB, Markdown, texte) sans changer le fichier ouvert. **Fichier > Imprimer…** (⌘P, sauf dans un dossier wiki) passe par l'impression de l'ordinateur.
@@ -373,10 +373,10 @@ Pour un wiki, des notes de jeu de rôle ou un coffre Obsidian : un dossier où c
 - Le dossier est rouvert au lancement suivant. **×** (ou **Fichier > Fermer le dossier**) le retire du panneau, sans rien effacer.
 
 - **[[** : dans une page du wiki, tapez `[[` puis quelques lettres : la liste des pages s'ouvre sous le curseur. ↑ ↓ et Entrée (ou Tab) insèrent un lien vers la page choisie, avec son titre, sous la forme d'un lien Markdown ordinaire (`[Le Port](lieux/le-port.md)`) que les autres outils comprennent. Échap ferme la liste.
-- **Lien vers une page qui n'existe pas encore** : il est souligné d'une vague rouge. Suivez-le (clic sur la bulle, ou ⌘ + clic) : Text Machine propose de **créer la page**, avec le texte du lien comme titre, puis l'ouvre.
+- **Lien vers une page qui n'existe pas encore** : il est souligné d'une vague rouge. Suivez-le (clic sur la bulle, ou ⌘ + clic) : Typing Machine propose de **créer la page**, avec le texte du lien comme titre, puis l'ouvre.
 
 - **⇧⌘F** (Ctrl+Maj+F, ou **Fichier > Rechercher dans le dossier…**) : chercher un mot dans **toutes les pages** du dossier, sans tenir compte des accents ni des majuscules (« elise » trouve « Élise »). Les lignes trouvées s'affichent page par page ; un clic ouvre la page et y surligne le mot.
-- **Accents abîmés** : à l'ouverture d'un fichier Markdown ou texte, Text Machine prévient si le fichier n'est pas en UTF-8 (il est alors lu comme un ancien fichier Windows, accents compris, et enregistré en UTF-8) ou si des accents semblent déjà abîmés (« Ã© » au lieu de « é »).
+- **Accents abîmés** : à l'ouverture d'un fichier Markdown ou texte, Typing Machine prévient si le fichier n'est pas en UTF-8 (il est alors lu comme un ancien fichier Windows, accents compris, et enregistré en UTF-8) ou si des accents semblent déjà abîmés (« Ã© » au lieu de « é »).
 
 Les dossiers cachés (`.git`, `.obsidian`…) et les dossiers d'images sont ignorés.
 
@@ -384,13 +384,13 @@ Les dossiers cachés (`.git`, `.obsidian`…) et les dossiers d'images sont igno
 
 **Fichier > Exporter > PDF** met le document en pages lui-même, sans Internet, avec la même mise en forme qu'à l'écran : styles, marges, en-têtes et pieds de page, numéros de page, notes en bas de page, table des matières (avec ses numéros de page et des liens cliquables), listes, tableaux, images, surlignage et suggestions en couleur. Le résultat est le même sur Mac, Windows et Linux. Le PDF contient les polices ; les titres deviennent des signets dans le lecteur PDF.
 
-Les polices utilisées sont celles de votre ordinateur et celles importées dans Text Machine. Si une police manque, le PDF prend **Lexend**, la police par défaut fournie avec Text Machine (et **Libertinus Serif** pour les rares caractères que Lexend n'a pas).
+Les polices utilisées sont celles de votre ordinateur et celles importées dans Typing Machine. Si une police manque, le PDF prend **Lexend**, la police par défaut fournie avec Typing Machine (et **Libertinus Serif** pour les rares caractères que Lexend n'a pas).
 
 Différences possibles avec l'écran : les pages peuvent être coupées à des endroits un peu différents. Sur Mac et Windows, **PDF tel qu'à l'écran** (dans le même menu) fait l'ancien export, une copie exacte des pages affichées.
 
 ## Livre numérique (EPUB)
 
-**Fichier > Exporter > Livre numérique EPUB** fait un livre à lire sur une liseuse (Kobo, Kindle avec « Envoyer vers Kindle », Apple Livres, Calibre…). Text Machine demande le titre du livre et l'auteur, puis où l'enregistrer.
+**Fichier > Exporter > Livre numérique EPUB** fait un livre à lire sur une liseuse (Kobo, Kindle avec « Envoyer vers Kindle », Apple Livres, Calibre…). Typing Machine demande le titre du livre et l'auteur, puis où l'enregistrer.
 
 - Chaque onglet commence un chapitre, avec son titre ; un « Titre », un « Titre 1 » ou un saut de page aussi.
 - La table des matières de la liseuse reprend les onglets et les titres (jusqu'à « Titre 2 »). Les liens vers un titre du document marchent dans le livre.
@@ -404,7 +404,7 @@ Différences possibles avec l'écran : les pages peuvent être coupées à des e
 
 Pour créer votre modèle, préparez un document (textes, styles, onglets, mise en page), puis **Fichier > Enregistrer comme modèle…**. Il apparaît ensuite sous **Mes modèles**. Choisir un modèle ouvre toujours une copie sans nom : le modèle ne change pas.
 
-Vos modèles sont des fichiers Word rangés dans **Documents/Text Machine/Modèles**. Le bouton **Afficher le dossier des modèles** y mène, pour en renommer, en supprimer ou en ajouter (Word, LibreOffice, Markdown ou texte).
+Vos modèles sont des fichiers Word rangés dans **Documents/Typing Machine/Modèles**. Le bouton **Afficher le dossier des modèles** y mène, pour en renommer, en supprimer ou en ajouter (Word, LibreOffice, Markdown ou texte).
 
 ## Renommer un fichier
 
@@ -418,33 +418,42 @@ Vos modèles sont des fichiers Word rangés dans **Documents/Text Machine/Modèl
 
 ## Ouvrir d'un double-clic
 
-Text Machine ouvre les fichiers **.docx** et **.md** d'un double-clic. Pour qu'il soit l'application par défaut : sur Mac, clic droit sur un fichier > **Lire les informations** > « Ouvrir avec » > Text Machine > **Tout modifier…** ; sur Windows, clic droit > **Ouvrir avec** > **Choisir une autre application** > Text Machine > **Toujours**.
+Typing Machine ouvre les fichiers **.docx** et **.md** d'un double-clic. Pour qu'il soit l'application par défaut : sur Mac, clic droit sur un fichier > **Lire les informations** > « Ouvrir avec » > Typing Machine > **Tout modifier…** ; sur Windows, clic droit > **Ouvrir avec** > **Choisir une autre application** > Typing Machine > **Toujours**.
 
-<!-- text-machine:onglet niveau=2 -->
+<!-- typing-machine:onglet niveau=2 -->
 ## Mises à jour et désinstallation
 
 ## Automatiques
 
-Au lancement, Text Machine regarde s'il existe une version plus récente et propose de l'installer (**Installer** ou **Plus tard**). Votre document est enregistré, la mise à jour est téléchargée et vérifiée, puis l'application redémarre. Hors connexion, rien ne s'affiche.
+Au lancement, Typing Machine regarde s'il existe une version plus récente et propose de l'installer (**Installer** ou **Plus tard**). Votre document est enregistré, la mise à jour est téléchargée et vérifiée, puis l'application redémarre. Hors connexion, rien ne s'affiche.
 
-On peut aussi vérifier à la main : **Aide > Rechercher des mises à jour…**. La version installée est écrite dans **Aide > À propos de Text Machine** (sur Mac, aussi dans le menu Text Machine).
+On peut aussi vérifier à la main : **Aide > Rechercher des mises à jour…**. La version installée est écrite dans **Aide > À propos de Typing Machine** (sur Mac, aussi dans le menu Typing Machine).
 
 Après chaque mise à jour, ce guide s'ouvre sur l'onglet **Nouveautés**, qui résume ce qui a changé.
 
+## L'ancien nom : Text Machine
+
+Jusqu'au 29 décembre 2026, Typing Machine s'appelait **Text Machine**. C'est la même application : vos documents, brouillons, réglages, versions et modules sont conservés.
+
+- Si vous aviez déjà des sauvegardes ou des modèles, ils restent dans **Documents/Text Machine**, et l'application continue de s'en servir. Si vous préférez le nouveau nom, fermez l'application et renommez ce dossier « Typing Machine ».
+- **Mac** : une mise à jour ne change pas le nom du fichier de l'application. Pour le changer, quittez l'application, puis renommez « Text Machine » en « Typing Machine » dans le dossier Applications.
+- **Windows** : la mise à jour remplace l'ancienne application et ses raccourcis. Si vous l'aviez épinglée à la barre des tâches, épinglez-la de nouveau.
+- **Linux** : le fichier garde son nom ; vous pouvez le renommer.
+
 ## Signaler un problème
 
-**Aide > Signaler un problème…** : décrivez ce qui s'est passé, puis **Ouvrir la page GitHub**. La page s'ouvre dans le navigateur, déjà remplie avec votre description, la version de Text Machine, votre système et la langue. Text Machine n'envoie rien lui-même : vous relisez, puis vous envoyez depuis GitHub (il faut un compte gratuit). La page est publique ; ni votre document ni son nom n'y sont ajoutés.
+**Aide > Signaler un problème…** : décrivez ce qui s'est passé, puis **Ouvrir la page GitHub**. La page s'ouvre dans le navigateur, déjà remplie avec votre description, la version de Typing Machine, votre système et la langue. Typing Machine n'envoie rien lui-même : vous relisez, puis vous envoyez depuis GitHub (il faut un compte gratuit). La page est publique ; ni votre document ni son nom n'y sont ajoutés.
 
 ## Désinstaller proprement
 
-Supprimer l'application ne retire pas tout : Text Machine garde aussi sur l'ordinateur les modules téléchargés (dictée vocale, correcteur Grammalecte), vos polices importées, l'historique des versions, le brouillon et ses réglages.
+Supprimer l'application ne retire pas tout : Typing Machine garde aussi sur l'ordinateur les modules téléchargés (dictée vocale, correcteur Grammalecte), vos polices importées, l'historique des versions, le brouillon et ses réglages.
 
 1. **Aide > Préparer la désinstallation…** montre ce qui est gardé et sa taille. Cochez la case, puis **Tout effacer et quitter**.
 2. Supprimez ensuite l'application :
-   - **Mac** : glissez Text Machine du dossier Applications vers la Corbeille ;
-   - **Windows** : Paramètres > Applications > Text Machine > **Désinstaller**, et cochez « Supprimer les données de l'application » ;
-   - **Linux** : supprimez le fichier Text-Machine-linux.AppImage.
+   - **Mac** : glissez Typing Machine du dossier Applications vers la Corbeille ;
+   - **Windows** : Paramètres > Applications > Typing Machine > **Désinstaller**, et cochez « Supprimer les données de l'application » ;
+   - **Linux** : supprimez le fichier AppImage de Typing Machine.
 
-**Vos documents**, vos **modèles** (Documents/Text Machine/Modèles) et le dossier des **sauvegardes de sécurité** (Documents/Text Machine/Sauvegardes) ne sont jamais effacés : supprimez-les vous-même si vous n'en voulez plus.
+**Vos documents**, vos **modèles** (Documents/Typing Machine/Modèles) et le dossier des **sauvegardes de sécurité** (Documents/Typing Machine/Sauvegardes) ne sont jamais effacés : supprimez-les vous-même si vous n'en voulez plus.
 
 Pour ne retirer qu'un module, il y a plus simple : **Réglages de la dictée… > Désinstaller** ou **Réglages du correcteur… > Désinstaller**.

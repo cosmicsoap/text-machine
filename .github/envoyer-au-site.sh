@@ -11,7 +11,7 @@
 # - SITE_ENVOI_CLE_HOTE     sftp seulement : lignes known_hosts du serveur
 set -euo pipefail
 
-fichiers=(Text-Machine-mac.dmg Text-Machine-mac.app.tar.gz Text-Machine-windows.exe Text-Machine-linux.AppImage latest.json)
+fichiers=(Typing-Machine-mac.dmg Typing-Machine-mac.app.tar.gz Typing-Machine-windows.exe Typing-Machine-linux.AppImage latest.json)
 site="${SITE_ADRESSE%/}/telechargements"
 
 tmp=$(mktemp -d)

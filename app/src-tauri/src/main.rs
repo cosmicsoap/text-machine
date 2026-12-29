@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    text_machine_lib::run()
+    typing_machine_lib::run()
 }

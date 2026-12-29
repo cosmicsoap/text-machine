@@ -905,7 +905,7 @@ fn opf(livre: &Livre, pages: usize, images: &Images) -> String {
          <metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n\
          <dc:identifier id=\"uid\">{id}</dc:identifier>\n<dc:title>{titre}</dc:title>\n{auteur}\
          <dc:language>{langue}</dc:language>\n<meta property=\"dcterms:modified\">{date}</meta>\n\
-         <meta name=\"generator\" content=\"Text Machine\"/>\n</metadata>\n\
+         <meta name=\"generator\" content=\"Typing Machine\"/>\n</metadata>\n\
          <manifest>\n{manifeste}</manifest>\n<spine toc=\"ncx\">\n{ordre}</spine>\n</package>\n",
         langue = echapper(livre.langue),
         id = echapper(livre.identifiant),

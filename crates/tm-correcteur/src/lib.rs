@@ -1,5 +1,5 @@
 //! Installation du correcteur français Grammalecte (https://grammalecte.net,
-//! GPL 3), non inclus dans Text Machine.
+//! GPL 3), non inclus dans Typing Machine.
 //!
 //! L'extension officielle pour Firefox (.xpi, archive zip) est téléchargée
 //! depuis le site des extensions de Mozilla ; seuls ses scripts et ses
@@ -21,8 +21,8 @@ use sha2::{Digest, Sha256};
 /// Licences à afficher (guide > Licences) : nom, résumé, texte.
 pub const LICENCES: &[(&str, &str, &str)] = &[(
     "Grammalecte",
-    "correcteur grammatical français, © Olivier R., licence GPL 3. Il n'est pas inclus dans Text Machine : il est téléchargé (extension officielle pour Firefox) seulement si vous installez le correcteur.",
-    "Grammalecte, © Olivier R.\nhttps://grammalecte.net\n\nLicence publique générale GNU, version 3 (GPL-3.0) :\nhttps://www.gnu.org/licenses/gpl-3.0.html\n\nText Machine télécharge l'extension officielle de Grammalecte pour Firefox, version 2.3.0, depuis addons.mozilla.org, et utilise ses fichiers sans les modifier. Le code source de Grammalecte est disponible sur https://grammalecte.net.",
+    "correcteur grammatical français, © Olivier R., licence GPL 3. Il n'est pas inclus dans Typing Machine : il est téléchargé (extension officielle pour Firefox) seulement si vous installez le correcteur.",
+    "Grammalecte, © Olivier R.\nhttps://grammalecte.net\n\nLicence publique générale GNU, version 3 (GPL-3.0) :\nhttps://www.gnu.org/licenses/gpl-3.0.html\n\nTyping Machine télécharge l'extension officielle de Grammalecte pour Firefox, version 2.3.0, depuis addons.mozilla.org, et utilise ses fichiers sans les modifier. Le code source de Grammalecte est disponible sur https://grammalecte.net.",
 )];
 
 /// Version de Grammalecte installée.
@@ -157,7 +157,7 @@ fn client() -> Result<reqwest::blocking::Client, Erreur> {
     reqwest::blocking::Client::builder()
         .connect_timeout(Duration::from_secs(30))
         .timeout(Duration::from_secs(120))
-        .user_agent("Text Machine")
+        .user_agent("Typing Machine")
         .build()
         .map_err(|e| Erreur::Message(format!("connexion impossible : {e}")))
 }

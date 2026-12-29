@@ -62,7 +62,7 @@ const folderName = (path: string) => path.split(/[\\/]/).at(-2) ?? "";
 export function docLabels(docs: OpenDoc[]): string[] {
   let untitled = 0;
   return docs.map((doc) => {
-    if (doc.guide) return t("Guide de Text Machine");
+    if (doc.guide) return t("Guide de Typing Machine");
     if (!doc.path) return ++untitled > 1 ? `${t("Sans titre")} ${untitled}` : t("Sans titre");
     const name = baseName(doc.path);
     const twin = docs.some((d) => d !== doc && d.path && baseName(d.path) === name);
@@ -158,7 +158,7 @@ export class DocBar {
     tab.addEventListener("dragstart", (e) => {
       this.dragged = doc;
       e.dataTransfer!.effectAllowed = "move";
-      e.dataTransfer!.setData("application/x-text-machine", doc.id);
+      e.dataTransfer!.setData("application/x-typing-machine", doc.id);
     });
     tab.addEventListener("dragover", (e) => {
       if (!this.dragged || this.dragged === doc) return;

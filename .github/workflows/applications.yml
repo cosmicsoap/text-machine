@@ -74,6 +74,12 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # Le cache peut contenir les paquets d'une fabrication précédente, dont le
+      # nom ou la version diffère : ils seraient publiés à la place des nouveaux.
+      - name: Effacer les anciens paquets
+        shell: bash
+        run: rm -rf target/release/bundle target/universal-apple-darwin/release/bundle
+
       - name: Installer les dépendances web
         working-directory: app
         run: npm ci
@@ -98,20 +104,20 @@ jobs:
         run: |
           dmg=$(find target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' | head -n 1)
           test -n "$dmg"
-          mv "$dmg" Text-Machine-mac.dmg
+          mv "$dmg" Typing-Machine-mac.dmg
           # Archive de mise à jour et signature, si la clé de signature est
           # disponible.
           dir=target/universal-apple-darwin/release/bundle/macos
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            mv "$dir"/*.app.tar.gz Text-Machine-mac.app.tar.gz
-            mv "$dir"/*.app.tar.gz.sig Text-Machine-mac.app.tar.gz.sig
+            mv "$dir"/*.app.tar.gz Typing-Machine-mac.app.tar.gz
+            mv "$dir"/*.app.tar.gz.sig Typing-Machine-mac.app.tar.gz.sig
           fi
-          ls -lh Text-Machine-mac.*
+          ls -lh Typing-Machine-mac.*
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Text-Machine-mac
-          path: Text-Machine-mac.*
+          name: Typing-Machine-mac
+          path: Typing-Machine-mac.*
 
   windows:
     name: Windows (.exe)
@@ -128,6 +134,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
+
+      # Le cache peut contenir les paquets d'une fabrication précédente, dont le
+      # nom ou la version diffère : ils seraient publiés à la place des nouveaux.
+      - name: Effacer les anciens paquets
+        shell: bash
+        run: rm -rf target/release/bundle target/universal-apple-darwin/release/bundle
 
       - name: Installer les dépendances web
         working-directory: app
@@ -146,18 +158,18 @@ jobs:
         run: |
           exe=$(find target/release/bundle/nsis -name '*.exe' | head -n 1)
           test -n "$exe"
-          mv "$exe" Text-Machine-windows.exe
+          mv "$exe" Typing-Machine-windows.exe
           # La mise à jour réutilise l'installateur ; seule sa signature
           # s'ajoute.
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            mv "$exe.sig" Text-Machine-windows.exe.sig
+            mv "$exe.sig" Typing-Machine-windows.exe.sig
           fi
-          ls -lh Text-Machine-windows.*
+          ls -lh Typing-Machine-windows.*
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Text-Machine-windows
-          path: Text-Machine-windows.*
+          name: Typing-Machine-windows
+          path: Typing-Machine-windows.*
 
   linux:
     name: Linux (.AppImage)
@@ -185,6 +197,12 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # Le cache peut contenir les paquets d'une fabrication précédente, dont le
+      # nom ou la version diffère : ils seraient publiés à la place des nouveaux.
+      - name: Effacer les anciens paquets
+        shell: bash
+        run: rm -rf target/release/bundle target/universal-apple-darwin/release/bundle
+
       - name: Installer les dépendances web
         working-directory: app
         run: npm ci
@@ -200,18 +218,18 @@ jobs:
         run: |
           img=$(find target/release/bundle/appimage -name '*.AppImage' | head -n 1)
           test -n "$img"
-          mv "$img" Text-Machine-linux.AppImage
+          mv "$img" Typing-Machine-linux.AppImage
           # La mise à jour remplace l'AppImage entière ; seule sa signature
           # s'ajoute.
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            mv "$img.sig" Text-Machine-linux.AppImage.sig
+            mv "$img.sig" Typing-Machine-linux.AppImage.sig
           fi
-          ls -lh Text-Machine-linux.*
+          ls -lh Typing-Machine-linux.*
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Text-Machine-linux
-          path: Text-Machine-linux.*
+          name: Typing-Machine-linux
+          path: Typing-Machine-linux.*
 
   publier:
     name: Publier dans « Releases »
@@ -230,17 +248,17 @@ jobs:
           ls -lh
           # latest.json : décrit la dernière version aux applications
           # installées.
-          if [ -f Text-Machine-mac.app.tar.gz.sig ] && [ -f Text-Machine-windows.exe.sig ] && [ -f Text-Machine-linux.AppImage.sig ]; then
+          if [ -f Typing-Machine-mac.app.tar.gz.sig ] && [ -f Typing-Machine-windows.exe.sig ] && [ -f Typing-Machine-linux.AppImage.sig ]; then
             base="https://github.com/$GH_REPO/releases/download/derniere-version"
             jq -n \
               --arg version "$VERSION" \
               --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-              --arg mac_sig "$(cat Text-Machine-mac.app.tar.gz.sig)" \
-              --arg win_sig "$(cat Text-Machine-windows.exe.sig)" \
-              --arg linux_sig "$(cat Text-Machine-linux.AppImage.sig)" \
-              --arg mac_url "$base/Text-Machine-mac.app.tar.gz" \
-              --arg win_url "$base/Text-Machine-windows.exe" \
-              --arg linux_url "$base/Text-Machine-linux.AppImage" \
+              --arg mac_sig "$(cat Typing-Machine-mac.app.tar.gz.sig)" \
+              --arg win_sig "$(cat Typing-Machine-windows.exe.sig)" \
+              --arg linux_sig "$(cat Typing-Machine-linux.AppImage.sig)" \
+              --arg mac_url "$base/Typing-Machine-mac.app.tar.gz" \
+              --arg win_url "$base/Typing-Machine-windows.exe" \
+              --arg linux_url "$base/Typing-Machine-linux.AppImage" \
               '{version: $version, pub_date: $date, notes: "",
                 platforms: {
                   "darwin-aarch64": {signature: $mac_sig, url: $mac_url},
@@ -277,8 +295,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          files="Text-Machine-mac.dmg Text-Machine-windows.exe Text-Machine-linux.AppImage"
-          if [ -f latest.json ]; then files="$files Text-Machine-mac.app.tar.gz latest.json"; fi
+          files="Typing-Machine-mac.dmg Typing-Machine-windows.exe Typing-Machine-linux.AppImage"
+          if [ -f latest.json ]; then files="$files Typing-Machine-mac.app.tar.gz latest.json"; fi
 
           gh release delete derniere-version --yes --cleanup-tag || true
           gh release create derniere-version $files \
@@ -287,9 +305,9 @@ jobs:
             --latest \
             --notes "Applications fabriquées automatiquement à partir du commit ${GITHUB_SHA::7}.
 
-          - **Mac** : Text-Machine-mac.dmg (Mac Apple M1, M2… et Intel, macOS 11 ou plus récent).
-          - **Windows** : Text-Machine-windows.exe (Windows 10 ou 11).
-          - **Linux** : Text-Machine-linux.AppImage (Ubuntu 22.04, Debian 12, Fedora… récents, processeurs Intel/AMD 64 bits).
+          - **Mac** : Typing-Machine-mac.dmg (Mac Apple M1, M2… et Intel, macOS 11 ou plus récent).
+          - **Windows** : Typing-Machine-windows.exe (Windows 10 ou 11).
+          - **Linux** : Typing-Machine-linux.AppImage (Ubuntu 22.04, Debian 12, Fedora… récents, processeurs Intel/AMD 64 bits).
 
           Les applications ne sont pas signées : la première fois, macOS ou Windows avertit avant de les ouvrir. Sur Linux, rendez l'AppImage exécutable. Voir « Installer l'application » dans le README."
 
@@ -301,9 +319,9 @@ jobs:
             sleep 5
           done
           test "$(gh release view derniere-version --json isDraft -q .isDraft)" = "false"
-          curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/Text-Machine-windows.exe"
-          curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/Text-Machine-mac.dmg"
-          curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/Text-Machine-linux.AppImage"
+          curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/Typing-Machine-windows.exe"
+          curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/Typing-Machine-mac.dmg"
+          curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/Typing-Machine-linux.AppImage"
           if [ -f latest.json ]; then
             curl -fsIL -o /dev/null "https://github.com/$GH_REPO/releases/latest/download/latest.json"
           fi

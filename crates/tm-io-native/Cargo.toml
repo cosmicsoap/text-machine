@@ -1,6 +1,6 @@
 [package]
 name = "tm-io-native"
-description = "Lecture et écriture du format natif de Text Machine."
+description = "Lecture et écriture du format natif de Typing Machine."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

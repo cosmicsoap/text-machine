@@ -63,7 +63,7 @@ pub fn read(path: &str) -> Result<NativeFile, String> {
     // Une panique d'un lecteur sur un fichier abîmé est convertie en erreur.
     std::panic::catch_unwind(|| read_unchecked(path)).unwrap_or_else(|_| {
         Err(format!(
-            "Ce fichier semble abîmé : Text Machine n'a pas pu le lire ({}).",
+            "Ce fichier semble abîmé : Typing Machine n'a pas pu le lire ({}).",
             Path::new(path).file_name().unwrap_or_default().to_string_lossy()
         ))
     })

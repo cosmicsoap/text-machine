@@ -19,7 +19,7 @@ emplacement de chaque fonctionnalité.
 
 ## 1. Vue d'ensemble
 
-Text Machine est une application de bureau en deux parties :
+Typing Machine est une application de bureau en deux parties :
 
 ```
 ┌───────────────────────── Fenêtre Tauri ─────────────────────────┐
@@ -65,7 +65,7 @@ text-machine/
 ├── CHANGELOG.md              Nouveautés (onglet « Nouveautés » du guide intégré)
 ├── Cargo.toml                Workspace Rust
 ├── docs/
-│   ├── guide.md              Guide intégré (Aide > Guide de Text Machine)
+│   ├── guide.md              Guide intégré (Aide > Guide de Typing Machine)
 │   └── apercu.png            Capture d'écran du README
 │
 ├── crates/                   CŒUR RUST, indépendant de l'interface
@@ -109,6 +109,7 @@ text-machine/
 │   │   └── styles.css        Styles de l'interface
 │   └── src-tauri/            APPLICATION TAURI (Rust)
 │       ├── tauri.conf.json   Configuration de Tauri
+│       ├── installeur.nsh    Installateur Windows : retire la version installée sous l'ancien nom
 │       ├── capabilities/     Autorisations accordées à la page web
 │       └── src/
 │           ├── main.rs       Point d'entrée
@@ -120,6 +121,7 @@ text-machine/
 │           ├── versions.rs   Versions enregistrées (Fichier > Versions)
 │           ├── presse_papiers.rs Lecture du presse-papiers
 │           ├── empreinte.rs  Détection des modifications externes
+│           ├── dossiers.rs   Dossiers dans Documents (sauvegardes, modèles)
 │           ├── sauvegardes.rs Sauvegardes de sécurité
 │           ├── nettoyage.rs  Suppression des données de l'application
 │           ├── fonts.rs      Polices du système et polices importées
@@ -136,6 +138,19 @@ text-machine/
 ```
 
 `target/`, `app/node_modules/` et `app/dist/` sont générés et exclus du dépôt.
+
+### Ancien nom
+
+L'application s'appelait « Text Machine » jusqu'au 29 décembre 2026. Restent
+volontairement sous ce nom :
+
+- l'identifiant `fr.textmachine.app` : il désigne le dossier des réglages,
+  brouillons et modules. Le changer les ferait perdre ;
+- l'adresse du dépôt, lue par les mises à jour des versions installées ;
+- en lecture seulement, le format `.tmd` (`"format": "text-machine"`) et les
+  repères Markdown (`<!-- text-machine:… -->`). L'écriture utilise
+  `typing-machine` ;
+- les dossiers `Documents/Text Machine/…` déjà créés (`dossiers.rs`).
 
 ## 4. Points d'entrée
 
@@ -240,7 +255,7 @@ produit un PDF de test et sa source Typst (`essai.typ`).
 | Pages, marges, sauts de page | `extensions/pagination.ts`, `main.ts` (« Pages… ») | `PageSetup` dans `tm-model` |
 | En-têtes et pieds de page | `headers.ts` | `tm-io-docx` |
 | Onglets | `tabs.ts`, `main.ts` (« Panneau de gauche ») | `Tab`, `flatten_tabs`, `split_tabs` dans `tm-model` |
-| Onglets Post-it (grille de notes courtes) | `extensions/postits.ts` (blocs `postitBoard` et `postit`, limite de 200 signes, glisser-déposer), `tabs.ts` (`add({ postits: true })`), `main.ts` (`addPostitTab`, `boardActive`) | `tm-model/src/postits.rs` (couleurs, regroupement à la lecture) ; style Word « TM Post-it » dans `tm-io-docx`, commentaire `<!-- text-machine:post-it -->` dans `tm-io-markdown`, grille dans `tm-export-pdf` |
+| Onglets Post-it (grille de notes courtes) | `extensions/postits.ts` (blocs `postitBoard` et `postit`, limite de 200 signes, glisser-déposer), `tabs.ts` (`add({ postits: true })`), `main.ts` (`addPostitTab`, `boardActive`) | `tm-model/src/postits.rs` (couleurs, regroupement à la lecture) ; style Word « TM Post-it » dans `tm-io-docx`, commentaire `<!-- typing-machine:post-it -->` dans `tm-io-markdown`, grille dans `tm-export-pdf` |
 | Styles de paragraphe et de caractère | `stylesheet.ts`, `extensions/custom-styles.ts`, `main.ts` (« Feuille de styles ») | `StyleSheet` dans `tm-model`, styles Word dans `tm-io-docx` |
 | Polices | `fonts.ts` | `src-tauri/src/fonts.rs` |
 | Interligne, retraits | `extensions/paragraph-format.ts` | `BlockStyle` dans `tm-model` |
@@ -291,7 +306,7 @@ produit un PDF de test et sa source Typst (`essai.typ`).
 Prérequis : [Rust](https://rustup.rs) et [Node.js](https://nodejs.org).
 
 ```sh
-cargo test --workspace --exclude text-machine   # tests Rust
+cargo test --workspace --exclude typing-machine   # tests Rust
 cd app
 npm install
 npm run tauri dev                               # application en mode développement

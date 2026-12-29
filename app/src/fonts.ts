@@ -208,8 +208,8 @@ async function importFonts(directory: boolean) {
 }
 
 async function removeImported(family: string) {
-  const message = t("Retirer la police « {0} » de Text Machine ? Le texte qui l'utilise s'affichera dans une autre police.", family);
-  const ok = await ask(message, { title: t("Text Machine"), kind: "warning", okLabel: t("Retirer"), cancelLabel: t("Annuler") }).catch(
+  const message = t("Retirer la police « {0} » de Typing Machine ? Le texte qui l'utilise s'affichera dans une autre police.", family);
+  const ok = await ask(message, { title: t("Typing Machine"), kind: "warning", okLabel: t("Retirer"), cancelLabel: t("Annuler") }).catch(
     () => window.confirm(message),
   );
   if (!ok) return;

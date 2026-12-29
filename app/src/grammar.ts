@@ -41,7 +41,7 @@ interface Progress {
 /** Fautes de typographie : soulignement plus discret. */
 const TYPO_TYPES = new Set(["typo", "apos", "esp", "nbsp", "eepi", "tu", "maj", "num", "virg", "unit", "liga"]);
 
-// Partie du worker propre à Text Machine : reçoit les paragraphes et renvoie
+// Partie du worker propre à Typing Machine : reçoit les paragraphes et renvoie
 // les fautes. Grammalecte et ses dictionnaires viennent de `correcteur_code`.
 const WORKER_GLUE = `
 ;helpers.loadFile = (p) => GRAMMALECTE_FICHIERS[p] ?? null;

@@ -19,7 +19,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Tests du cœur Rust
-        run: cargo test --workspace --exclude text-machine
+        run: cargo test --workspace --exclude typing-machine
       - uses: actions/setup-node@v4
         with:
           node-version: 22

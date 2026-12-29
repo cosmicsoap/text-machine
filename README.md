@@ -1,4 +1,4 @@
-# Text Machine
+# Typing Machine
 
 Un traitement de texte **local** qui fonctionne
 entièrement hors ligne. Vos documents restent sur votre ordinateur.
@@ -6,7 +6,7 @@ entièrement hors ligne. Vos documents restent sur votre ordinateur.
 ![Aperçu de l'éditeur](docs/apercu.png)
 
 - **Architecture du code** : [LIRE-LE-CODE.md](LIRE-LE-CODE.md).
-- **Guide intégré** : **Aide > Guide de Text Machine** présente les
+- **Guide intégré** : **Aide > Guide de Typing Machine** présente les
   fonctionnalités ; **Aide > Nouveautés** liste les changements
   ([CHANGELOG.md](CHANGELOG.md)). Il s'ouvre au premier lancement et après
   chaque mise à jour.
@@ -54,7 +54,7 @@ entièrement hors ligne. Vos documents restent sur votre ordinateur.
   commentaires et suggestions sont gardés dans les fichiers Word et
   LibreOffice.
 - **Sécurité** : une **sauvegarde de sécurité** par jour dans
-  Documents/Text Machine/Sauvegardes (avec une copie de l'original avant le
+  Documents/Typing Machine/Sauvegardes (avec une copie de l'original avant le
   premier enregistrement), et **Aide > Préparer la désinstallation…** pour
   supprimer les données de l'application (les documents sont conservés).
 - **Mises à jour automatiques**, et un onglet **Nouveautés** qui liste les
@@ -92,16 +92,16 @@ Détails : [LIRE-LE-CODE.md](LIRE-LE-CODE.md).
 
 ## Installer l'application sur Mac
 
-1. Téléchargez **[Text-Machine-mac.dmg](https://github.com/cosmicsoap/text-machine/releases/latest/download/Text-Machine-mac.dmg)**
+1. Téléchargez **[Typing-Machine-mac.dmg](https://github.com/cosmicsoap/text-machine/releases/latest/download/Typing-Machine-mac.dmg)**
    (dernière version ; Mac Apple Silicon ou Intel, macOS 11 ou plus récent).
-2. Ouvrez le fichier `.dmg` et glissez **Text Machine** dans le dossier
+2. Ouvrez le fichier `.dmg` et glissez **Typing Machine** dans le dossier
    **Applications**.
 3. **La première fois**, macOS bloque l'application, parce qu'elle n'est pas
    signée par Apple (il faut un compte développeur payant). Pour l'autoriser :
-   - Double-cliquez sur Text Machine. Un message dit qu'Apple ne peut pas
+   - Double-cliquez sur Typing Machine. Un message dit qu'Apple ne peut pas
      vérifier l'application : cliquez sur **Terminé** (ou **OK**).
    - Ouvrez **Réglages Système** > **Confidentialité et sécurité**,
-     descendez tout en bas : à côté de « Text Machine a été bloquée »,
+     descendez tout en bas : à côté de « Typing Machine a été bloquée »,
      cliquez sur **Ouvrir quand même**, puis confirmez avec votre mot de passe.
    - Sur macOS 14 ou plus ancien : **clic droit** sur l'application >
      **Ouvrir** > **Ouvrir**.
@@ -110,33 +110,33 @@ Si macOS dit que l'application « est endommagée », ouvrez le Terminal et
 collez cette commande, puis relancez-la :
 
 ```sh
-xattr -dr com.apple.quarantine "/Applications/Text Machine.app"
+xattr -dr com.apple.quarantine "/Applications/Typing Machine.app"
 ```
 
 ## Installer l'application sur Windows
 
-1. Téléchargez **[Text-Machine-windows.exe](https://github.com/cosmicsoap/text-machine/releases/latest/download/Text-Machine-windows.exe)**
+1. Téléchargez **[Typing-Machine-windows.exe](https://github.com/cosmicsoap/text-machine/releases/latest/download/Typing-Machine-windows.exe)**
    (dernière version ; Windows 10 ou 11).
 2. Double-cliquez sur le fichier téléchargé.
 3. **La première fois**, Windows affiche un écran bleu « Windows a protégé
    votre ordinateur » (SmartScreen), parce que l'application n'est pas signée
    (il faut un certificat payant). Cliquez sur **Informations
    complémentaires**, puis sur **Exécuter quand même**.
-4. L'installation se fait sans mot de passe administrateur. Text Machine
+4. L'installation se fait sans mot de passe administrateur. Typing Machine
    apparaît ensuite dans le menu Démarrer.
 
-Text Machine sait ouvrir les fichiers **.docx**, **.odt** et **.md** d'un double-clic.
+Typing Machine sait ouvrir les fichiers **.docx**, **.odt** et **.md** d'un double-clic.
 Pour qu'il soit l'application par défaut : clic droit sur un fichier >
-**Ouvrir avec** > **Choisir une autre application** > **Text Machine** >
+**Ouvrir avec** > **Choisir une autre application** > **Typing Machine** >
 **Toujours** (sur Mac : clic droit > **Lire les informations** > « Ouvrir
-avec » > Text Machine > **Tout modifier…**).
+avec » > Typing Machine > **Tout modifier…**).
 
 Sur Windows, les raccourcis utilisent **Ctrl** à la place de **⌘**
 (Ctrl+S pour enregistrer, Ctrl+B pour le gras…).
 
 ## Installer l'application sur Linux
 
-1. Téléchargez **[Text-Machine-linux.AppImage](https://github.com/cosmicsoap/text-machine/releases/latest/download/Text-Machine-linux.AppImage)**
+1. Téléchargez **[Typing-Machine-linux.AppImage](https://github.com/cosmicsoap/text-machine/releases/latest/download/Typing-Machine-linux.AppImage)**
    (dernière version ; Ubuntu 22.04 ou plus récent, Debian 12, Fedora…,
    processeur Intel ou AMD 64 bits).
 2. Rendez le fichier exécutable : clic droit > **Propriétés** >
@@ -144,10 +144,10 @@ Sur Windows, les raccourcis utilisent **Ctrl** à la place de **⌘**
    programme ». Ou, dans un terminal :
 
    ```sh
-   chmod +x Text-Machine-linux.AppImage
+   chmod +x Typing-Machine-linux.AppImage
    ```
 
-3. Double-cliquez dessus (ou lancez `./Text-Machine-linux.AppImage`).
+3. Double-cliquez dessus (ou lancez `./Typing-Machine-linux.AppImage`).
    L'application tient dans ce seul fichier, à placer dans le dossier de votre
    choix.
 

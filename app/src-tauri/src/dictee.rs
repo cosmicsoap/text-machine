@@ -322,9 +322,9 @@ fn dicter(
 fn erreur_micro(debut: &str, e: cpal::Error) -> String {
     if e.kind() == cpal::ErrorKind::PermissionDenied {
         if cfg!(target_os = "macos") {
-            return "Text Machine n'a pas le droit d'utiliser le micro : autorisez-le dans Réglages Système > Confidentialité et sécurité > Micro".into();
+            return "Typing Machine n'a pas le droit d'utiliser le micro : autorisez-le dans Réglages Système > Confidentialité et sécurité > Micro".into();
         }
-        return "Text Machine n'a pas le droit d'utiliser le micro : autorisez-le dans les réglages de confidentialité du système".into();
+        return "Typing Machine n'a pas le droit d'utiliser le micro : autorisez-le dans les réglages de confidentialité du système".into();
     }
     format!("{debut} : {e}")
 }

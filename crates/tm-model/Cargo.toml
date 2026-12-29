@@ -1,6 +1,6 @@
 [package]
 name = "tm-model"
-description = "Modèle de document de Text Machine, indépendant de l'interface."
+description = "Modèle de document de Typing Machine, indépendant de l'interface."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

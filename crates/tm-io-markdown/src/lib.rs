@@ -8,7 +8,7 @@
 //! - Notes de bas de page : `[^1]`.
 //! - Suggestions (CriticMarkup) : `{++ajout++}` et `{--suppression--}`.
 //! - Table des matières : liste de liens entre deux commentaires `<!--
-//!   text-machine:sommaire -->`, recalculée à l'ouverture.
+//!   typing-machine:sommaire -->`, recalculée à l'ouverture.
 //! - Front matter YAML : bloc de code de langage `front-matter`, réécrit à sa
 //!   place.
 //!
@@ -26,10 +26,10 @@ use tm_model::{
     TaskItemAttrs,
 };
 
-const TOC_START: &str = "<!-- text-machine:sommaire -->";
+const TOC_START: &str = "<!-- typing-machine:sommaire -->";
 /// Langage du bloc de code contenant le front matter YAML.
 pub const FRONT_MATTER: &str = "front-matter";
-const TOC_END: &str = "<!-- /text-machine:sommaire -->";
+const TOC_END: &str = "<!-- /typing-machine:sommaire -->";
 /// Titre d'un lien affiché en étiquette : `[texte](cible "étiquette #aecbfa")`.
 const CHIP_TITLE: &str = "étiquette ";
 
@@ -332,7 +332,7 @@ fn block_to_markdown(block: &Block) -> Option<String> {
                 .map(|line| escape_line_start(&escape(line)))
                 .collect::<Vec<_>>()
                 .join("\\\n");
-            let marker = format!("<!-- text-machine:post-it couleur={} -->", attrs.color);
+            let marker = format!("<!-- typing-machine:post-it couleur={} -->", attrs.color);
             if body.trim().is_empty() {
                 marker
             } else {
@@ -342,14 +342,29 @@ fn block_to_markdown(block: &Block) -> Option<String> {
     })
 }
 
-/// Lit la couleur d'un commentaire `<!-- text-machine:post-it couleur=… -->`.
+/// Retire le préfixe d'un commentaire de l'application, sous son nom actuel ou
+/// l'ancien (`text-machine:`).
+fn strip_marker<'a>(inner: &'a str, name: &str) -> Option<&'a str> {
+    let rest = inner
+        .strip_prefix("typing-machine:")
+        .or_else(|| inner.strip_prefix("text-machine:"))?;
+    Some(rest.strip_prefix(name)?.trim())
+}
+
+/// Compare un commentaire à `marker`, sous le nom actuel ou l'ancien.
+fn is_marker(html: &str, marker: &str) -> bool {
+    let html = html.trim();
+    html == marker || html == marker.replace("typing-machine:", "text-machine:")
+}
+
+/// Lit la couleur d'un commentaire `<!-- typing-machine:post-it couleur=… -->`.
 fn parse_postit_marker(html: &str) -> Option<String> {
     let inner = html
         .trim()
         .strip_prefix("<!--")?
         .strip_suffix("-->")?
         .trim();
-    let rest = inner.strip_prefix("text-machine:post-it")?.trim();
+    let rest = strip_marker(inner, "post-it")?;
     let color = rest.strip_prefix("couleur=").unwrap_or("jaune").trim();
     Some(if color.is_empty() {
         "jaune".into()
@@ -360,17 +375,17 @@ fn parse_postit_marker(html: &str) -> Option<String> {
 
 /// Commentaire précédant un titre d'onglet.
 fn tab_marker(level: u8) -> String {
-    format!("<!-- text-machine:onglet niveau={level} -->")
+    format!("<!-- typing-machine:onglet niveau={level} -->")
 }
 
-/// Lit un commentaire `<!-- text-machine:onglet niveau=N -->`.
+/// Lit un commentaire `<!-- typing-machine:onglet niveau=N -->`.
 fn parse_tab_marker(html: &str) -> Option<u8> {
     let inner = html
         .trim()
         .strip_prefix("<!--")?
         .strip_suffix("-->")?
         .trim();
-    let level = inner.strip_prefix("text-machine:onglet")?.trim();
+    let level = strip_marker(inner, "onglet")?;
     let level = level.strip_prefix("niveau=").unwrap_or("1");
     Some(
         level
@@ -1125,7 +1140,7 @@ impl Builder {
 
     fn event(&mut self, event: Event) {
         if self.in_toc {
-            if matches!(&event, Event::Html(h) if h.trim() == TOC_END) {
+            if matches!(&event, Event::Html(h) if is_marker(h, TOC_END)) {
                 self.in_toc = false;
             }
             return;
@@ -1159,7 +1174,7 @@ impl Builder {
                     content: String::new(),
                 },
             }),
-            Event::Html(html) if html.trim() == TOC_START => {
+            Event::Html(html) if is_marker(&html, TOC_START) => {
                 self.flush_text();
                 self.top().push(Block::TableOfContents);
                 self.in_toc = true;
@@ -1531,11 +1546,11 @@ let x = 1;
         ];
         let md = export(&flatten_tabs(&tabs));
         assert!(
-            md.starts_with("<!-- text-machine:onglet niveau=1 -->\n# Chapitre 1\n\nDébut"),
+            md.starts_with("<!-- typing-machine:onglet niveau=1 -->\n# Chapitre 1\n\nDébut"),
             "{md}"
         );
         assert!(
-            md.contains("<!-- text-machine:onglet niveau=2 -->\n## Scène\n\n## Titre 1"),
+            md.contains("<!-- typing-machine:onglet niveau=2 -->\n## Scène\n\n## Titre 1"),
             "{md}"
         );
         assert_eq!(split_tabs(import(&md)), tabs);
@@ -1623,6 +1638,15 @@ mod postit_tests {
     use tm_model::PostitAttrs;
 
     #[test]
+    fn lit_les_reperes_de_l_ancien_nom() {
+        let md = "<!-- typing-machine:onglet niveau=1 -->\n# Un\n\n<!-- typing-machine:sommaire -->\n\n- vieux\n\n<!-- /typing-machine:sommaire -->\n\nTexte\n\n<!-- typing-machine:onglet niveau=2 -->\n## Deux\n\n<!-- typing-machine:post-it couleur=rose -->\nNote\n";
+        let ancien = import(&md.replace("typing-machine:", "text-machine:"));
+        assert_eq!(ancien, import(md));
+        assert!(format!("{ancien:?}").contains("TableOfContents"));
+        assert!(format!("{ancien:?}").contains("rose"));
+    }
+
+    #[test]
     fn post_it_aller_retour() {
         let postit = |color: &str, text: &str| Block::Postit {
             attrs: PostitAttrs {
@@ -1643,7 +1667,7 @@ mod postit_tests {
         ]);
         let md = export(&doc);
         assert!(
-            md.contains("<!-- text-machine:post-it couleur=rose -->\n"),
+            md.contains("<!-- typing-machine:post-it couleur=rose -->\n"),
             "{md}"
         );
         let back = import(&md);

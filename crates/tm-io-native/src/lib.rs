@@ -13,7 +13,9 @@ pub const EXTENSION: &str = "tmd";
 /// version 1 (un seul `document`) reste lisible.
 pub const FORMAT_VERSION: u32 = 2;
 
-const FORMAT_NAME: &str = "text-machine";
+const FORMAT_NAME: &str = "typing-machine";
+/// Ancien nom, toujours lu.
+const OLD_FORMAT_NAME: &str = "text-machine";
 
 #[derive(Debug, thiserror::Error)]
 pub enum NativeError {
@@ -21,8 +23,8 @@ pub enum NativeError {
     Io(#[from] std::io::Error),
     #[error("fichier illisible : {0}")]
     Json(#[from] serde_json::Error),
-    #[error("ce fichier n'est pas un document Text Machine")]
-    NotTextMachine,
+    #[error("ce fichier n'est pas un document Typing Machine")]
+    NotTypingMachine,
     #[error("ce document vient d'une version plus récente (format {0})")]
     TooNew(u32),
 }
@@ -142,8 +144,8 @@ pub fn to_string(file: &NativeFile) -> Result<String, NativeError> {
 /// Lit un document depuis le contenu d'un fichier.
 pub fn from_str(contents: &str) -> Result<NativeFile, NativeError> {
     let envelope: Envelope = serde_json::from_str(contents)?;
-    if envelope.format != FORMAT_NAME {
-        return Err(NativeError::NotTextMachine);
+    if envelope.format != FORMAT_NAME && envelope.format != OLD_FORMAT_NAME {
+        return Err(NativeError::NotTypingMachine);
     }
     if envelope.version > FORMAT_VERSION {
         return Err(NativeError::TooNew(envelope.version));
@@ -207,12 +209,12 @@ mod tests {
     #[test]
     fn refuse_un_autre_format() {
         let err = from_str(r#"{"format":"autre","version":1,"document":{"type":"doc"}}"#);
-        assert!(matches!(err, Err(NativeError::NotTextMachine)));
+        assert!(matches!(err, Err(NativeError::NotTypingMachine)));
     }
 
     #[test]
     fn refuse_une_version_future() {
-        let err = from_str(r#"{"format":"text-machine","version":99,"document":{"type":"doc"}}"#);
+        let err = from_str(r#"{"format":"typing-machine","version":99,"document":{"type":"doc"}}"#);
         assert!(matches!(err, Err(NativeError::TooNew(99))));
     }
 }

@@ -1,5 +1,5 @@
 //! Sauvegardes de sécurité : une copie quotidienne du fichier (Word, Markdown…)
-//! dans un dossier à part, lisible sans Text Machine. Distinct de
+//! dans un dossier à part, lisible sans Typing Machine. Distinct de
 //! l'enregistrement automatique et des versions.
 //!
 //! ```text
@@ -20,7 +20,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tm_io_native::NativeFile;
 
 /// Nombre de jours conservés.
@@ -111,7 +111,7 @@ pub fn backup(
     std::fs::create_dir_all(&day).map_err(|e| e.to_string())?;
     let _ = std::fs::write(
         dir.join("origine.txt"),
-        format!("Sauvegardes de sécurité de Text Machine pour :\n{path}\n"),
+        format!("Sauvegardes de sécurité de Typing Machine pour :\n{path}\n"),
     );
     // Fichier temporaire puis renommage : évite une copie partielle.
     let dest = day.join(name);
@@ -130,7 +130,7 @@ pub fn backup(
 }
 
 /// Sous-dossier de la copie d'origine : le fichier avant tout enregistrement
-/// par Text Machine, qui peut ne pas conserver certains contenus de Word ou
+/// par Typing Machine, qui peut ne pas conserver certains contenus de Word ou
 /// LibreOffice. Jamais supprimée.
 pub const ORIGINAL: &str = "original";
 
@@ -151,7 +151,7 @@ pub fn backup_original(root: &Path, path: &str) -> Result<Option<PathBuf>, Strin
     std::fs::create_dir_all(&keep).map_err(|e| e.to_string())?;
     let _ = std::fs::write(
         dir.join("origine.txt"),
-        format!("Sauvegardes de sécurité de Text Machine pour :\n{path}\n"),
+        format!("Sauvegardes de sécurité de Typing Machine pour :\n{path}\n"),
     );
     let tmp = keep.join(".copie-en-cours");
     std::fs::copy(src, &tmp).map_err(|e| e.to_string())?;
@@ -239,17 +239,12 @@ pub fn list(root: &Path, path: &str) -> Vec<Backup> {
         .collect()
 }
 
-/// Dossier choisi, sinon « Documents/Text Machine/Sauvegardes ».
+/// Dossier choisi, sinon « Documents/Typing Machine/Sauvegardes ».
 fn root(app: &AppHandle, folder: Option<String>) -> Result<PathBuf, String> {
     if let Some(f) = folder.filter(|f| !f.trim().is_empty()) {
         return Ok(PathBuf::from(f));
     }
-    let base = app
-        .path()
-        .document_dir()
-        .or_else(|_| app.path().home_dir())
-        .map_err(|e| e.to_string())?;
-    Ok(base.join("Text Machine").join("Sauvegardes"))
+    crate::dossiers::dans_documents(app, "Sauvegardes")
 }
 
 /// Dossier des copies d'un document (à lire avant de le renommer).
@@ -275,7 +270,7 @@ pub fn deplacer(de: &Path, vers: &Path, ancien: &str, nouveau: &str) {
     }
     let _ = std::fs::write(
         vers.join("origine.txt"),
-        format!("Sauvegardes de sécurité de Text Machine pour :\n{nouveau}\n"),
+        format!("Sauvegardes de sécurité de Typing Machine pour :\n{nouveau}\n"),
     );
     if let Ok(mut last) = LAST.lock() {
         if let Some(moment) = last.as_mut().and_then(|l| l.remove(ancien)) {

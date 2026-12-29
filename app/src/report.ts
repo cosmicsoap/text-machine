@@ -24,7 +24,7 @@ export class ReportDialog {
   constructor() {
     if (SITE) {
       document.querySelector("#report-hint")!.textContent = t(
-        "Text Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.",
+        "Typing Machine n'envoie rien lui-même : il ouvre le formulaire de contact du site, déjà rempli, à relire puis à envoyer. Votre document n'y est jamais joint.",
       );
       document.querySelector("#report-open")!.textContent = t("Ouvrir le formulaire");
       this.input.maxLength = MAX_SITE;
@@ -42,7 +42,7 @@ export class ReportDialog {
       invoke<string>("infos_systeme").catch(() => "?"),
     ]);
     if (this.dialog.open) return;
-    this.infos.textContent = [`Text Machine ${version}`, system, t("Langue : {0}", LANG)].join("\n");
+    this.infos.textContent = [`Typing Machine ${version}`, system, t("Langue : {0}", LANG)].join("\n");
     this.status.textContent = "";
     this.dialog.showModal();
     this.input.focus();
@@ -83,7 +83,7 @@ export class ReportDialog {
         return;
       }
       pasted = true;
-      target = url(t("(Collez ici le texte copié par Text Machine.)"));
+      target = url(t("(Collez ici le texte copié par Typing Machine.)"));
     }
     try {
       await invoke("open_link", { target });

@@ -415,7 +415,7 @@ async function site() {
     const { context, page } = await start(undefined, "http://localhost:1433/");
     const link = () => page.evaluate(() => window.__disk.link);
     await page.click(`#menubar >> text="Aide"`);
-    await page.click('.menu.popup > .menu-item:has(.label:text-is("À propos de Text Machine"))');
+    await page.click('.menu.popup > .menu-item:has(.label:text-is("À propos de Typing Machine"))');
     check("Site : signature dans À propos", (await page.textContent("#about-signature")) === "Créé par Éditeur d'essai");
     await page.click("#about-project");
     check("Site : page du projet", (await link()) === "https://exemple.test", await link());

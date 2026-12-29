@@ -5,7 +5,7 @@
 //   document.
 // - Autre document (« notes.md », « ../Annexes/plan.docx », suivi
 //   éventuellement de « #titre ») : chemin relatif au dossier du document.
-//   Ouvert dans Text Machine si le format est pris en charge, sinon avec
+//   Ouvert dans Typing Machine si le format est pris en charge, sinon avec
 //   l'application par défaut.
 //
 // Un clic affiche une bulle (cible, « Modifier », « Retirer ») ; ⌘ + clic (Ctrl
@@ -22,7 +22,7 @@ import type { TabNode, TabTree } from "./tabs";
 
 import { t, tMessage } from "./i18n";
 
-/** Formats ouverts par Text Machine. */
+/** Formats ouverts par Typing Machine. */
 const OWN_FORMATS = /\.(docx|odt|md|markdown|txt|tmd)$/i;
 
 // --- Analyse d'un lien ----------------------------------------------------------
@@ -207,7 +207,7 @@ export interface LinkDeps {
   editor: Editor;
   tabs: TabTree;
   currentPath: () => string | null;
-  /** Ouvre un document dans Text Machine. */
+  /** Ouvre un document dans Typing Machine. */
   openDocument: (path: string) => Promise<boolean>;
   /** Identifiant du document affiché, même sans nom. */
   currentDoc: () => string;

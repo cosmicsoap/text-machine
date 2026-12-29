@@ -1,6 +1,6 @@
 [package]
 name = "tm-io-markdown"
-description = "Import et export Markdown (et texte brut) pour Text Machine."
+description = "Import et export Markdown (et texte brut) pour Typing Machine."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -32,7 +32,7 @@ fn is_page(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("markdown"))
 }
 
-/// Dossiers ignorés : cachés (`.git`, `.obsidian`…), images de Text Machine,
+/// Dossiers ignorés : cachés (`.git`, `.obsidian`…), images de Typing Machine,
 /// bibliothèques.
 fn skipped_dir(name: &str) -> bool {
     name.starts_with('.') || name.ends_with("_images") || name == "node_modules"
