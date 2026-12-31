@@ -9,7 +9,10 @@
 mod comments;
 mod import;
 mod notes;
+mod plan;
 mod prepare;
+
+pub use plan::{read_plan, write_plan};
 
 pub use import::{import, open, Imported};
 

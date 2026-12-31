@@ -100,8 +100,8 @@ impl NativeFile {
         flatten_tabs(&self.tabs)
     }
 
-    /// Copie destinée à un export : notes de travail retirées ou, avec
-    /// `include_notes`, converties en texte ordinaire.
+    /// Copie destinée à un export : sans le plan, et notes de travail retirées
+    /// ou, avec `include_notes`, converties en texte ordinaire.
     pub fn for_output(&self, include_notes: bool) -> NativeFile {
         fn walk(tabs: &[tm_model::Tab], include: bool) -> Vec<tm_model::Tab> {
             tabs.iter()
@@ -111,8 +111,9 @@ impl NativeFile {
                     } else {
                         t.document.without_annotations()
                     },
+                    id: t.id.clone(),
                     children: walk(&t.children, include),
-                    ..t.clone()
+                    ..tm_model::Tab::new(t.title.clone(), Document::default())
                 })
                 .collect()
         }
@@ -200,6 +201,8 @@ mod tests {
         let mut sub = Tab::new("Sous-onglet", Document::new(vec![Block::paragraph("b")]));
         sub.id = "x".into();
         sub.goal = Some(1500);
+        sub.description = "Une idée".into();
+        sub.unnumbered = true;
         file.tabs[0].children.push(sub);
         file.styles.heading1.bold = true;
         let back = from_str(&to_string(&file).unwrap()).unwrap();

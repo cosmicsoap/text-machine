@@ -3952,6 +3952,358 @@ body.link-modifier #editor .tiptap a[href] {
   }
 }
 
+/* --- Plan (plan.ts) ----------------------------------------------------------------- */
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-views {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  margin-right: 4px;
+  padding: 3px;
+  border-radius: 17px;
+  background: var(--toolbar);
+}
+
+.panel-views[hidden] {
+  display: none;
+}
+
+.panel-views button {
+  flex: 1;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.panel-views button:hover {
+  background: var(--hover);
+}
+
+.panel-views button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--active-ink);
+  font-weight: 500;
+}
+
+.side-panel.plan {
+  width: 364px;
+  padding-bottom: 0;
+}
+
+.plan-view {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100% - 44px);
+}
+
+.plan-view[hidden] {
+  display: none;
+}
+
+.plan-view h2 {
+  flex: 1;
+}
+
+.plan-view .panel-title select {
+  height: 28px;
+  margin-right: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--page);
+  font-size: 13px;
+}
+
+.plan-cards,
+.plan-outside ul {
+  margin: 0;
+  padding: 0 4px 0 0;
+  list-style: none;
+}
+
+.plan-card {
+  position: relative;
+  margin-bottom: 8px;
+  padding: 6px 6px 9px 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page);
+  cursor: pointer;
+}
+
+.plan-card:hover {
+  border-color: var(--muted);
+}
+
+.plan-card.active {
+  border-color: var(--accent);
+  background: var(--active);
+  color: var(--active-ink);
+}
+
+.plan-card.dragging {
+  opacity: 0.4;
+}
+
+.plan-card:is(.drop-before, .drop-after)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.plan-card.drop-before::after {
+  top: -7px;
+}
+
+.plan-card.drop-after::after {
+  bottom: -7px;
+}
+
+.plan-card.drop-inside {
+  outline: 3px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.plan-grip {
+  position: absolute;
+  top: 6px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 30px;
+  color: var(--muted);
+  cursor: grab;
+  -webkit-user-drag: element;
+}
+
+.plan-head,
+.plan-count {
+  display: flex;
+  align-items: center;
+}
+
+.plan-card .round {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  color: inherit;
+}
+
+.plan-card .round[hidden] {
+  display: none;
+}
+
+.plan-fold .icon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s;
+}
+
+.plan-fold[aria-expanded="true"] .icon {
+  transform: rotate(90deg);
+}
+
+.plan-number {
+  flex: none;
+  padding-left: 5px;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-card.active .plan-number {
+  color: inherit;
+}
+
+.plan-card :is(input, textarea) {
+  min-width: 0;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+}
+
+.plan-card :is(input, textarea):hover {
+  border-color: var(--line);
+}
+
+.plan-card.active :is(input, textarea):hover {
+  border-color: var(--muted);
+}
+
+.plan-card :is(input, textarea):focus {
+  border-color: var(--accent);
+  outline: 0;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.plan-card ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.plan-title {
+  flex: 1;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.plan-description {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  resize: none;
+}
+
+.plan-card.active .plan-description {
+  color: inherit;
+}
+
+.plan-count {
+  gap: 6px;
+  padding: 4px 5px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plan-count .goal-bar {
+  flex: 1;
+}
+
+.plan-card.active .goal-bar {
+  background: var(--page);
+}
+
+.plan-card.done .goal-bar > span,
+.plan-total.done .goal-bar > span {
+  background: #188038;
+}
+
+.plan-card .plan-goal {
+  width: 76px;
+  padding: 1px 5px;
+  border-color: var(--line);
+  text-align: right;
+}
+
+.plan-card.active .plan-goal {
+  border-color: var(--muted);
+}
+
+.plan-subs {
+  padding: 2px 5px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.plan-card.active .plan-subs {
+  color: inherit;
+}
+
+.plan-outside {
+  padding: 14px 0 8px 8px;
+}
+
+.plan-outside h3 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.plan-outside li {
+  display: flex;
+  align-items: center;
+  border-radius: 16px;
+  color: var(--ink-soft);
+}
+
+.plan-outside li:hover {
+  background: var(--hover);
+}
+
+.plan-outside li.active {
+  background: var(--active);
+  color: var(--active-ink);
+}
+
+.plan-outside-title {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.plan-outside .round {
+  flex: none;
+  padding: 6px;
+}
+
+/* Reste visible en bas du panneau. */
+.plan-total {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: auto 0 0 -12px;
+  padding: 10px 12px 14px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--desk);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-total-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plan-total .goal-bar {
+  display: block;
+  height: 8px;
+  margin-top: 7px;
+}
+
+.plan-total .goal-bar[hidden] {
+  display: none;
+}
+
+/* Le total occupe le bas du panneau. */
+body.plan-shown .word-box {
+  left: auto;
+  right: 24px;
+}
+
 /* --- Objectifs d'écriture (goals.ts) ---------------------------------------------- */
 
 .goal-bar,

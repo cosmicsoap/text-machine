@@ -18,6 +18,10 @@ export interface TabData {
   children?: TabData[];
   /** Objectif de mots (absent : aucun). */
   goal?: number;
+  goalSigns?: number;
+  description?: string;
+  outsidePlan?: boolean;
+  unnumbered?: boolean;
 }
 
 export interface TabNode {
@@ -32,9 +36,26 @@ export interface TabNode {
   expanded: boolean;
   /** Objectif de mots (0 : aucun). */
   goal: number;
+  /** Objectif en signes, s'il a été donné dans cette unité (sinon 0). */
+  goalSigns: number;
+  /** Description affichée dans le plan (plan.ts). */
+  description: string;
+  /** Absent du plan, avec ses sous-onglets. */
+  outsidePlan: boolean;
+  /** Sans numéro dans le plan. */
+  unnumbered: boolean;
 }
 
 export const MAX_TAB_LEVEL = 3;
+
+/** Objectif et données du plan, sans les valeurs par défaut. */
+const planData = (n: TabNode): Partial<TabData> => ({
+  ...(n.goal > 0 ? { goal: n.goal } : {}),
+  ...(n.goalSigns > 0 ? { goalSigns: n.goalSigns } : {}),
+  ...(n.description ? { description: n.description } : {}),
+  ...(n.outsidePlan ? { outsidePlan: true } : {}),
+  ...(n.unnumbered ? { unnumbered: true } : {}),
+});
 
 /** Convertit les onglets au format d'enregistrement. */
 export function tabsToData(
@@ -46,7 +67,7 @@ export function tabsToData(
     title: n.title,
     document: documentOf(n),
     children: tabsToData(n.children, documentOf),
-    ...(n.goal > 0 ? { goal: n.goal } : {}),
+    ...planData(n),
   }));
 }
 const EMPTY_DOC: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
@@ -63,6 +84,8 @@ export class TabTree {
     private onSwitch: () => void,
     /** Appelé quand la liste des onglets change (titre, ordre, ajout…). */
     private onChange: () => void,
+    /** Appelé après une saisie dans le plan, qui garde les mêmes onglets. */
+    private onEdit: () => void,
   ) {}
 
   private node(data: TabData): TabNode {
@@ -74,6 +97,10 @@ export class TabTree {
       json: data.document ?? EMPTY_DOC,
       expanded: true,
       goal: data.goal && data.goal > 0 ? Math.round(data.goal) : 0,
+      goalSigns: data.goalSigns && data.goalSigns > 0 ? Math.round(data.goalSigns) : 0,
+      description: data.description ?? "",
+      outsidePlan: !!data.outsidePlan,
+      unnumbered: !!data.unnumbered,
     };
   }
 
@@ -117,6 +144,17 @@ export class TabTree {
   documentOf(node: TabNode): JSONContent {
     if (node.id === this.activeId) return this.editor.state.doc.toJSON();
     return node.state ? node.state.doc.toJSON() : node.json;
+  }
+
+  /** Contenu ProseMirror d'un onglet, ou `null` s'il n'a jamais été ouvert. */
+  docOf(node: TabNode) {
+    return node.id === this.activeId ? this.editor.state.doc : (node.state?.doc ?? null);
+  }
+
+  /** Onglets contenant l'onglet `id`, du plus proche au plus lointain. */
+  ancestors(id: string): TabNode[] {
+    const parent = this.siblings(id)?.parent;
+    return parent ? [parent, ...this.ancestors(parent.id)] : [];
   }
 
   /**
@@ -246,7 +284,16 @@ export class TabTree {
     const found = this.find(id);
     if (!found) return;
     found.node.goal = goal > 0 ? Math.round(goal) : 0;
+    found.node.goalSigns = 0;
     this.onChange();
+  }
+
+  /** Modifie le titre ou les données du plan d'un onglet. */
+  edit(id: string, patch: Partial<Pick<TabNode, "title" | "goal" | "goalSigns" | "description" | "outsidePlan" | "unnumbered">>) {
+    const found = this.find(id);
+    if (!found) return;
+    Object.assign(found.node, patch);
+    this.onEdit();
   }
 
   rename(id: string, title: string) {
@@ -364,7 +411,7 @@ export class TabTree {
       title: n.title,
       document: this.documentOf(n),
       children: n.children.map(copy),
-      goal: n.goal,
+      ...planData(n),
     });
     const data = copy(place.list[place.index]);
     data.title = t("Copie de {0}", data.title);

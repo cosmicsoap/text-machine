@@ -378,6 +378,27 @@ fn tab_marker(level: u8) -> String {
     format!("<!-- typing-machine:onglet niveau={level} -->")
 }
 
+const PLAN_START: &str = "\n<!-- typing-machine:plan ";
+
+/// Ajoute le plan du document (voir `tm_model::plan`) à la fin du texte, dans un
+/// commentaire.
+pub fn write_plan(markdown: &str, json: &str) -> String {
+    // « -- » est interdit dans un commentaire HTML.
+    format!("{markdown}{PLAN_START}{} -->\n", json.replace("--", "-\\u002d"))
+}
+
+/// Sépare le texte de son plan.
+pub fn split_plan(markdown: &str) -> (&str, Option<&str>) {
+    let Some(at) = markdown.rfind(PLAN_START) else {
+        return (markdown, None);
+    };
+    match markdown[at + PLAN_START.len()..].trim_end().strip_suffix("-->") {
+        // Un commentaire suivi de texte n'est pas le plan.
+        Some(json) if !json.contains("-->") => (markdown[..at].trim_end_matches('\r'), Some(json.trim())),
+        _ => (markdown, None),
+    }
+}
+
 /// Lit un commentaire `<!-- typing-machine:onglet niveau=N -->`.
 fn parse_tab_marker(html: &str) -> Option<u8> {
     let inner = html

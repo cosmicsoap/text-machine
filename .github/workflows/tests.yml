@@ -40,6 +40,9 @@ jobs:
       - name: Plusieurs documents ouverts, rien ne se mélange ni ne se perd
         working-directory: app
         run: npm run test:documents
+      - name: Plan, compteurs, numéros et déplacements
+        working-directory: app
+        run: npm run test:plan
       - name: Guillemets automatiques et mise en page
         working-directory: app
         run: npm run test:typographie

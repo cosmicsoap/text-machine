@@ -129,7 +129,11 @@
       <!-- Panneau de gauche : onglets du document et plan de l'onglet ouvert. -->
       <aside class="side-panel" id="side-panel">
         <div class="panel-head">
-          <button class="round" data-panel="hide" data-icon="back" title="Masquer les onglets et le plan (⇧⌘O)"></button>
+          <button class="round" data-panel="hide" data-icon="back" title="Masquer le panneau de gauche (⇧⌘O)"></button>
+          <div class="panel-views" id="panel-views" role="group" aria-label="Contenu du panneau">
+            <button type="button" data-view="tabs">Onglets</button>
+            <button type="button" data-view="plan">Plan</button>
+          </div>
         </div>
         <!-- Dossier « wiki » : pages Markdown (wiki.ts). -->
         <section class="wiki-panel" id="wiki-panel" hidden>
@@ -143,13 +147,35 @@
           <input type="search" id="wiki-filter" class="wiki-filter" placeholder="Filtrer les pages" autocomplete="off" spellcheck="false" />
           <ul class="wiki-pages" id="wiki-pages"></ul>
         </section>
-        <div class="panel-title">
-          <h2>Onglets du document</h2>
-          <button class="round" data-panel="add" data-icon="plus" title="Ajouter un onglet"></button>
-        </div>
-        <ul class="tab-tree" id="tab-tree" role="tree"></ul>
+        <section id="tabs-view">
+          <div class="panel-title">
+            <h2>Onglets du document</h2>
+            <button class="round" data-panel="add" data-icon="plus" title="Ajouter un onglet"></button>
+          </div>
+          <ul class="tab-tree" id="tab-tree" role="tree"></ul>
+        </section>
+        <!-- Plan : une fiche par onglet (plan.ts). -->
+        <section class="plan-view" id="plan-view" hidden>
+          <div class="panel-title">
+            <h2>Plan</h2>
+            <select id="plan-unit" title="Compter en mots ou en signes">
+              <option value="words">en mots</option>
+              <option value="signs">en signes</option>
+            </select>
+            <button type="button" class="round" id="plan-add" data-icon="plus" title="Ajouter un onglet"></button>
+          </div>
+          <ul class="plan-cards" id="plan-cards"></ul>
+          <div class="plan-outside" id="plan-outside" hidden>
+            <h3>Hors du plan, non comptés</h3>
+            <ul></ul>
+          </div>
+          <div class="plan-total" id="plan-total">
+            <div class="plan-total-line"><span>Total du plan</span><span class="plan-numbers" data-no-translate></span></div>
+            <span class="goal-bar"><span></span></span>
+          </div>
+        </section>
       </aside>
-      <button class="panel-show" id="panel-show" data-icon="panel" title="Afficher les onglets et le plan (⇧⌘O)" hidden></button>
+      <button class="panel-show" id="panel-show" data-icon="panel" title="Afficher le panneau de gauche (⇧⌘O)" hidden></button>
 
       <!-- Comparaison : version enregistrée, à côté du texte en cours. -->
       <section class="compare-pane" id="compare-pane" hidden>

@@ -90,6 +90,7 @@ text-machine/
 │   │   ├── extensions/       Extensions propres au projet : pagination, notes, suggestions, commentaires…
 │   │   ├── documents.ts      Onglets des documents ouverts
 │   │   ├── tabs.ts           Onglets internes au document
+│   │   ├── plan.ts           Plan : fiches des onglets, compteurs, numéros
 │   │   ├── goals.ts          Objectifs et sessions d'écriture
 │   │   ├── stats.ts          Statistiques d'écriture
 │   │   ├── wiki.ts           Dossier wiki : liste des pages Markdown, ⌘P
@@ -279,6 +280,7 @@ produit un PDF de test et sa source Typst (`essai.typ`).
 | Préparer la désinstallation | `uninstall.ts` | `src-tauri/src/nettoyage.rs` |
 | Rechercher / remplacer | `extensions/search.ts` (onglet affiché), `find-all.ts` (case « Tous les onglets » : liste des résultats, aperçu, remplacement onglet par onglet avec `tabs.updateHidden`) | — |
 | Nombre de mots | `main.ts` (« Nombre de mots ») | `TextStats` dans `tm-model` |
+| Plan (description, objectif, numéros) | `plan.ts` (`PlanView`), `tabs.ts` (`edit`) | champs de `Tab` ; `tm-model/src/plan.rs` (JSON), écrit par `write_plan` de `tm-io-docx`, `tm-io-odt` et `tm-io-markdown` |
 | Objectifs d'écriture, sessions | `goals.ts` (objectif du jour, historique des sessions), `main.ts` (« Objectifs d'écriture »), `tabs.ts` (`goal`, `setGoal`) | champ `goal` de `Tab` dans `tm-model` |
 | Statistiques d'écriture | `stats.ts` (calculs et fenêtre), `goals.ts` (`wordsByDay`, `timeByDay`) | — |
 | Dossier wiki (pages Markdown, ⌘P, nouvelle page, `[[`, créer une page depuis un lien cassé) | `wiki.ts`, `extensions/wiki-link.ts` (`[[`), `links.ts` (`createPage`, Retour / Suivant), `main.ts` (« Dossier wiki ») | `src-tauri/src/wiki.rs` (`list_pages`, `create_page`, `create_page_at`, `search`, `decode` : UTF-8 ou Windows-1252) |
