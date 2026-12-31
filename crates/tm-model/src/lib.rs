@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 pub mod annotations;
 pub mod images;
 pub mod links;
+pub mod plan;
 pub mod postits;
 
 pub use postits::PostitAttrs;
@@ -604,6 +605,19 @@ pub struct Tab {
     /// Objectif de mots (absent : aucun).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub goal: Option<u32>,
+    /// Objectif en signes, quand il a été donné dans cette unité (`goal` en est
+    /// alors déduit).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goal_signs: Option<u32>,
+    /// Description affichée dans le plan, jamais dans le texte.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    /// Onglet absent du plan, avec ses sous-onglets.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub outside_plan: bool,
+    /// Onglet sans numéro dans le plan (prologue, annexe…).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unnumbered: bool,
 }
 
 impl Tab {
@@ -614,6 +628,10 @@ impl Tab {
             document,
             children: Vec::new(),
             goal: None,
+            goal_signs: None,
+            description: String::new(),
+            outside_plan: false,
+            unnumbered: false,
         }
     }
 }

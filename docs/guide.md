@@ -7,7 +7,7 @@ Typing Machine est un traitement de texte **local**. Tout se passe sur votre ord
 
 Ce guide est lui-même un document Typing Machine. Vous pouvez y essayer ce que vous voulez : **rien de ce que vous changez ici n'est enregistré**, et vos propres documents ne sont pas touchés. Il est dans son propre onglet, en haut de la fenêtre : pour revenir à votre document, cliquez sur le sien, ou sur **Fermer le guide**. Le guide se rouvre à tout moment par le menu **Aide > Guide de Typing Machine**.
 
-Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **Affichage > Afficher les onglets et le plan** s'il est caché). L'onglet **Nouveautés** liste ce qui a changé à chaque mise à jour.
+Chaque fonctionnalité a son **sous-onglet**, dans le panneau de gauche (menu **Affichage > Afficher le panneau de gauche** s'il est caché). L'onglet **Nouveautés** liste ce qui a changé à chaque mise à jour.
 
 ## En bref
 
@@ -106,6 +106,20 @@ Grammalecte est l'œuvre d'Olivier R., sous licence GPL 3 (voir **Licences**).
 ## Nombre de mots
 
 **Outils > Nombre de mots…** (⇧⌘C) compte les mots et les signes (avec ou sans espaces), pour la sélection, l'onglet ou tout le document. **Affichage > Afficher le nombre de mots** le garde à l'écran pendant la frappe.
+
+## Le plan
+
+Le bouton **Plan**, en haut du panneau de gauche (ou **Affichage > Plan à côté du texte**), remplace la liste des onglets par des fiches, à côté de votre texte : une fiche par onglet, donc par chapitre ou par scène.
+
+- **Sur chaque fiche** : le nom de l'onglet, une description de ce qui doit s'y passer, le nombre de mots écrits et l'objectif. Tout se modifie directement. Les compteurs avancent pendant que vous écrivez.
+- **Cliquer sur une fiche** affiche son texte.
+- **Sous-onglets** : un chapitre compte aussi le texte de ses sous-onglets. Sans objectif à lui, il prend la somme des leurs. Le total du plan est en bas.
+- **En mots ou en signes** : le choix, en haut, vaut pour tout le plan. L'autre unité est calculée à raison de 6 signes par mot.
+- **Déplacer** : glissez une fiche par les points à sa gauche, ou **⋮ > Monter** et **Descendre**. L'ordre du document suit, et les numéros (1, 2, 2.1…) se refont tout seuls. Ils ne sont pas écrits dans le texte.
+- **⋮ > Numéroter** retire le numéro d'un prologue ou d'une annexe. **Fichier > Réglages… > Numéroter les fiches du plan** les retire tous.
+- **⋮ > Sortir du plan** range à part un onglet qui ne compte pas, comme des notes ou des personnages. Son texte est gardé. Les onglets Post-it sont toujours hors du plan.
+
+Le plan est enregistré dans le document (Word, OpenDocument ou Markdown, mais pas texte brut). Il n'est ni imprimé, ni dans les fichiers créés avec **Fichier > Exporter**. Si vous envoyez le document lui-même, le plan part avec, même si Word ne le montre pas.
 
 ## Objectifs d'écriture
 

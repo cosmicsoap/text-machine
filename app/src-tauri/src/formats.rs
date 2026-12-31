@@ -2,7 +2,9 @@
 //!
 //! Word, Markdown et le texte brut n'ont pas d'onglets : ceux-ci sont écrits à
 //! la suite, chacun précédé de son titre (style Word « TM Onglet », commentaire
-//! Markdown), et redécoupés à l'ouverture.
+//! Markdown), et redécoupés à l'ouverture. Le plan (descriptions, objectifs) est
+//! enregistré à part du texte, sauf dans le texte brut ; les exports
+//! (`NativeFile::for_output`) ne le contiennent pas.
 //!
 //! - `.docx` : format par défaut (`tm_io_docx`).
 //! - `.odt` : OpenDocument (`tm_io_odt`).
@@ -19,6 +21,7 @@ use std::sync::Mutex;
 use base64::Engine;
 
 use tm_io_native::NativeFile;
+use tm_model::plan::{apply_plan, plan_to_json};
 use tm_model::{PageSetup, StyleSheet};
 
 /// Texte d'origine des fichiers Markdown ouverts, par chemin : à
@@ -86,33 +89,44 @@ pub fn read_aside(path: &str) -> Result<NativeFile, String> {
 fn read_unchecked(path: &str) -> Result<NativeFile, String> {
     match Format::of(path) {
         Format::Docx => {
-            let (document, page, styles) = tm_io_docx::open(path).map_err(|e| e.to_string())?;
-            Ok(NativeFile::from_flat(document, page, styles))
+            let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+            let (document, page, styles) = tm_io_docx::import(&bytes).map_err(|e| e.to_string())?;
+            let plan = tm_io_docx::read_plan(&bytes);
+            Ok(with_plan(NativeFile::from_flat(document, page, styles), plan.as_deref()))
         }
         Format::Odt => {
-            let (document, page, styles) = tm_io_odt::open(path).map_err(|e| e.to_string())?;
-            Ok(NativeFile::from_flat(document, page, styles))
+            let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+            let (document, page, styles) = tm_io_odt::import(&bytes).map_err(|e| e.to_string())?;
+            let plan = tm_io_odt::read_plan(&bytes);
+            Ok(with_plan(NativeFile::from_flat(document, page, styles), plan.as_deref()))
         }
         Format::Markdown | Format::Text => {
             let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
             // UTF-8, sinon Windows-1252.
             let text = crate::wiki::decode(&bytes).0;
+            let mut plan = None;
             let document = if Format::of(path) == Format::Markdown {
-                let (mut doc, source) = tm_io_markdown::import_with_source(&text);
+                let (text, found) = tm_io_markdown::split_plan(&text);
+                plan = found;
+                let (mut doc, source) = tm_io_markdown::import_with_source(text);
                 remember_source(path, source);
                 load_images(path, &mut doc);
                 doc
             } else {
                 tm_io_markdown::import_plain_text(&text)
             };
-            Ok(NativeFile::from_flat(
-                document,
-                PageSetup::default(),
-                StyleSheet::default(),
-            ))
+            let file = NativeFile::from_flat(document, PageSetup::default(), StyleSheet::default());
+            Ok(with_plan(file, plan))
         }
         Format::Native => tm_io_native::open(path).map_err(|e| e.to_string()),
     }
+}
+
+fn with_plan(mut file: NativeFile, plan: Option<&str>) -> NativeFile {
+    if let Some(plan) = plan {
+        apply_plan(&mut file.tabs, plan);
+    }
+    file
 }
 
 /// Écrit le document dans `path`, au format donné par son extension.
@@ -124,10 +138,20 @@ pub fn write(path: &str, file: &NativeFile) -> Result<(), String> {
 
 fn write_unchecked(path: &str, file: &NativeFile) -> Result<(), String> {
     let bytes = match Format::of(path) {
-        Format::Docx => tm_io_docx::export(&file.flattened(), &file.page, &file.styles)
-            .map_err(|e| e.to_string())?,
-        Format::Odt => tm_io_odt::export(&file.flattened(), &file.page, &file.styles)
-            .map_err(|e| e.to_string())?,
+        Format::Docx => {
+            let bytes = tm_io_docx::export(&file.flattened(), &file.page, &file.styles).map_err(|e| e.to_string())?;
+            match plan_to_json(&file.tabs) {
+                Some(plan) => tm_io_docx::write_plan(&bytes, &plan).map_err(|e| e.to_string())?,
+                None => bytes,
+            }
+        }
+        Format::Odt => {
+            let bytes = tm_io_odt::export(&file.flattened(), &file.page, &file.styles).map_err(|e| e.to_string())?;
+            match plan_to_json(&file.tabs) {
+                Some(plan) => tm_io_odt::write_plan(&bytes, &plan).map_err(|e| e.to_string())?,
+                None => bytes,
+            }
+        }
         Format::Markdown => {
             let mut doc = file.flattened();
             save_images(path, &mut doc)?;
@@ -139,7 +163,10 @@ fn write_unchecked(path: &str, file: &NativeFile) -> Result<(), String> {
             let text = tm_io_markdown::export_with_source(&doc, &source);
             // Le texte écrit devient le nouveau texte d'origine.
             remember_source(path, tm_io_markdown::import_with_source(&text).1);
-            text.into_bytes()
+            match plan_to_json(&file.tabs) {
+                Some(plan) => tm_io_markdown::write_plan(&text, &plan).into_bytes(),
+                None => text.into_bytes(),
+            }
         }
         Format::Text => tm_io_markdown::export_plain_text(&file.flattened()).into_bytes(),
         Format::Native => return tm_io_native::save(path, file).map_err(|e| e.to_string()),
@@ -260,9 +287,14 @@ mod tests {
     fn onglets_dans_chaque_format() {
         use tm_model::Tab;
         let mut first = Tab::new("Un", Document::new(vec![Block::paragraph("a")]));
-        first
-            .children
-            .push(Tab::new("Deux", Document::new(vec![Block::paragraph("b")])));
+        first.goal = Some(1500);
+        first.description = "Elle dit : « a -- b --> c » & <fin>\nsuite".into();
+        let mut second = Tab::new("Deux", Document::new(vec![Block::paragraph("b")]));
+        second.goal = Some(100);
+        second.goal_signs = Some(600);
+        second.unnumbered = true;
+        second.outside_plan = true;
+        first.children.push(second);
         let file = NativeFile {
             tabs: vec![
                 first,
@@ -280,6 +312,11 @@ mod tests {
             let back = read(&path).unwrap();
             std::fs::remove_file(&path).ok();
             assert_eq!(back.tabs, file.tabs, "format {ext}");
+            // Un export ne contient pas le plan.
+            write(&path, &file.for_output(false)).unwrap();
+            let exported = read(&path).unwrap();
+            std::fs::remove_file(&path).ok();
+            assert!(exported.tabs[0].description.is_empty() && exported.tabs[0].goal.is_none(), "format {ext}");
         }
     }
 

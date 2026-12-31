@@ -16,6 +16,9 @@
 //! Écriture : ce fichier ; lecture : `import.rs`.
 
 mod import;
+mod plan;
+
+pub use plan::{read_plan, write_plan};
 
 pub use import::{import, open, Imported};
 

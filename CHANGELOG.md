@@ -2,6 +2,13 @@
 
 Ce qui a changé dans Typing Machine, du plus récent au plus ancien. Cette liste est aussi l'onglet « Nouveautés » du guide (Aide > Nouveautés), qui s'ouvre après chaque mise à jour.
 
+## 31 décembre 2026
+
+- **Le plan à côté du texte** : le bouton **Plan**, en haut du panneau de gauche, montre une fiche par onglet, avec une description, un objectif en mots ou en signes, et le nombre de mots qui avance pendant que vous écrivez. Un chapitre additionne ses sous-onglets, et le total est en bas.
+- Dans le plan, les fiches se déplacent et **se numérotent toutes seules** (1, 2, 2.1…). Le plan est enregistré avec le document, sans être imprimé ni exporté.
+- Correction : l'**objectif d'un onglet** était oublié à la fermeture d'un document Word, OpenDocument ou Markdown. Il est maintenant enregistré.
+- **Affichage > Afficher les onglets et le plan** s'appelle maintenant **Afficher le panneau de gauche**.
+
 ## 29 décembre 2026
 
 - **Typing Machine a son site** : les nouvelles versions viennent maintenant de là, et **Aide > À propos** y mène. Vous n'avez rien à faire.

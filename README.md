@@ -42,6 +42,8 @@ entièrement hors ligne. Vos documents restent sur votre ordinateur.
 - **Versions** : enregistrement d'une version (⌥⌘S), **historique des
   versions** (⌥⇧⌘H), comparaison côte à côte ou superposée entre le texte en
   cours et une version, ou entre deux versions.
+- **Plan** à côté du texte : une fiche par onglet, avec description, objectif
+  en mots ou en signes et compteur ; numéros automatiques.
 - **Suivi de l'écriture** : objectifs de mots (par onglet ou par jour),
   statistiques d'écriture (série de jours, temps passé, graphiques),
   **dictée vocale** (module gratuit à installer, hors ligne).

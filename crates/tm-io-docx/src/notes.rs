@@ -171,7 +171,7 @@ fn note_text(body: &str) -> String {
     paragraphs.join("\n").trim().to_string()
 }
 
-fn unescape(s: &str) -> String {
+pub(crate) fn unescape(s: &str) -> String {
     s.replace("&lt;", "<")
         .replace("&gt;", ">")
         .replace("&quot;", "\"")

@@ -70,6 +70,7 @@ import { Templates } from "./templates";
 import { DocBar, docKey, docLabels, newDoc, type OpenDoc } from "./documents";
 import { MAX_TAB_LEVEL, TabTree, tabsToData, type TabData, type TabNode } from "./tabs";
 import { WritingLog, percent } from "./goals";
+import { PlanView } from "./plan";
 import { Wiki, searchPages } from "./wiki";
 import { WikiLink } from "./extensions/wiki-link";
 import {
@@ -384,6 +385,11 @@ const tabs = new TabTree(
     // Un onglet renommé peut changer l'état des liens qui le visent.
     links?.recheck();
   },
+  () => {
+    markDirty();
+    links?.recheck();
+    renderWordBox();
+  },
 );
 
 /** Onglet, curseur et défilement de chaque document (places.ts). */
@@ -426,10 +432,26 @@ links = new Links({
 const sidePanel = $<HTMLElement>("#side-panel");
 const panelShow = $<HTMLButtonElement>("#panel-show");
 const tabTree = $<HTMLUListElement>("#tab-tree");
+const tabsView = $<HTMLElement>("#tabs-view");
+const planRoot = $<HTMLElement>("#plan-view");
+const panelViews = $<HTMLElement>("#panel-views");
+const planView = new PlanView({
+  root: planRoot,
+  tabs,
+  count: (doc) => stats(doc),
+  remove: (node) => void deleteTab(node),
+  // Immédiat : `commands.focus()` attend l'image suivante, et les premières
+  // lettres tapées iraient encore dans la fiche.
+  focusText: () => editor.view.focus(),
+  getPref: (key, fallback) => prefs.get(key, fallback),
+  setPref: (key, value) => prefs.set(key, value),
+});
 let panelTimer: number | undefined;
 
 function schedulePanel() {
   window.clearTimeout(panelTimer);
+  // Les fiches du plan suivent le comptage des mots (updateCounts).
+  if (planShown()) return;
   panelTimer = window.setTimeout(renderPanel, 250);
 }
 
@@ -441,8 +463,35 @@ function setPanelVisible(visible: boolean) {
   sidePanel.hidden = !visible;
   panelShow.hidden = visible;
   prefs.set("panel", visible ? "1" : "0");
-  if (visible) renderPanel();
+  renderPanel();
 }
+
+/** Vue « Plan » (plan.ts) à la place de la liste des onglets. */
+const planShown = () => !guide && prefs.get("panelView", "tabs") === "plan";
+
+function applyPanelView() {
+  const plan = planShown();
+  tabsView.hidden = plan;
+  planRoot.hidden = !plan;
+  panelViews.hidden = guide;
+  sidePanel.classList.toggle("plan", plan);
+  document.body.classList.toggle("plan-shown", plan && !sidePanel.hidden);
+  for (const button of panelViews.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String((button.dataset.view === "plan") === plan));
+  }
+}
+
+function setPanelView(view: "tabs" | "plan") {
+  prefs.set("panelView", view);
+  if (sidePanel.hidden) setPanelVisible(true);
+  else renderPanel();
+  renderWordBox();
+}
+
+panelViews.addEventListener("click", (e) => {
+  const view = (e.target as HTMLElement).closest<HTMLElement>("[data-view]")?.dataset.view;
+  if (view) setPanelView(view as "tabs" | "plan");
+});
 
 /** Titres de l'onglet ouvert, affichés sous lui. */
 function outlineItems(): HTMLLIElement[] {
@@ -598,7 +647,9 @@ function addPostitTab(options: { afterId?: string } = {}) {
 }
 
 function renderPanel() {
+  applyPanelView();
   if (sidePanel.hidden) return;
+  if (planShown()) return planView.render();
   tabTree.replaceChildren(...tabs.roots.map((n) => tabRow(n, 0)));
 }
 
@@ -1501,6 +1552,7 @@ async function updateCounts() {
   if (counted !== currentDoc) return;
   countedDoc = doc;
   goalWords.set(tabId, tabStats.words);
+  planView.refresh();
   if (counting) noteWriting(key, tabStats.words);
   renderWordBox();
 }
@@ -1514,7 +1566,8 @@ const plural = (n: number, word: "mot" | "signe" | "page") =>
       : tp(n, "{0} page", "{0} pages", num(n));
 
 function renderWordBox() {
-  const tabGoal = tabs.find(tabs.activeId)?.node.goal ?? 0;
+  // Le plan affiche déjà l'objectif de l'onglet.
+  const tabGoal = planView.visible ? 0 : (tabs.find(tabs.activeId)?.node.goal ?? 0);
   const dayGoal = guide ? 0 : writingLog.dailyGoal;
   // Un objectif affiche le compteur même s'il est masqué.
   wordBox.hidden = !showWordBox && !tabGoal && !dayGoal;
@@ -2639,7 +2692,7 @@ function tabsHaveText(list: TabData[]): boolean {
     } catch {
       return true; // en cas de doute, considéré comme non vide
     }
-    return found || tabsHaveText(tab.children ?? []);
+    return found || !!tab.description?.trim() || tabsHaveText(tab.children ?? []);
   });
 }
 
@@ -3375,10 +3428,16 @@ const MENUS: { label: string; items: () => MenuItem[] }[] = [
       { label: t("Sans pagination (défilement continu)"), checked: pageSetup.pageless, action: () => setPageless(true) },
       SEP,
       {
-        label: t("Afficher les onglets et le plan"),
+        label: t("Afficher le panneau de gauche"),
         shortcut: "⇧⌘O",
         checked: !sidePanel.hidden,
         action: () => setPanelVisible(sidePanel.hidden),
+      },
+      {
+        label: t("Plan à côté du texte"),
+        checked: planView.visible,
+        disabled: guide,
+        action: () => setPanelView(planView.visible ? "tabs" : "plan"),
       },
       { label: t("Afficher le nombre de mots"), checked: showWordBox, action: () => setShowWordBox(!showWordBox) },
       { label: t("Afficher les notes de travail"), checked: showNotes, action: () => setShowNotes(!showNotes) },
@@ -4530,13 +4589,14 @@ window.addEventListener("resize", () => {
  */
 let panelNarrow: boolean | undefined;
 function fitPanel() {
-  const narrow = window.innerWidth < paper.getBoundingClientRect().width + 270 + 16;
+  const narrow = window.innerWidth < paper.getBoundingClientRect().width + (planShown() ? 364 : 270) + 16;
   if (narrow === panelNarrow) return;
   panelNarrow = narrow;
   if (narrow && !sidePanel.hidden) {
     sidePanel.hidden = true;
     panelShow.hidden = false;
     panelAutoHidden = true;
+    applyPanelView();
   } else if (!narrow && panelAutoHidden) {
     panelAutoHidden = false;
     sidePanel.hidden = false;
@@ -4970,7 +5030,16 @@ const settingsView = new SettingsView(() => [
       { kind: "select", label: t("Langue"), options: [["auto", t("Comme le système")], ...LANGUAGES.map((l): [string, string] => [l.code, l.name])], get: languageChoice, set: (v) => void chooseLanguage(v) },
       { kind: "select", label: t("Thème"), options: THEME_LABELS, get: themeChoice, set: (v) => setTheme(v as (typeof THEME_LABELS)[number][0]) },
       { kind: "toggle", label: t("Garder la page blanche en mode sombre"), get: keepPageLight, set: setKeepPageLight },
-      { kind: "toggle", label: t("Afficher les onglets et le plan"), get: () => !sidePanel.hidden, set: setPanelVisible },
+      { kind: "toggle", label: t("Afficher le panneau de gauche"), get: () => !sidePanel.hidden, set: setPanelVisible },
+      {
+        kind: "toggle",
+        label: t("Numéroter les fiches du plan"),
+        get: () => prefs.get("planNumbers", "1") === "1",
+        set: (on) => {
+          prefs.set("planNumbers", on ? "1" : "0");
+          renderPanel();
+        },
+      },
       { kind: "toggle", label: t("Afficher le nombre de mots"), get: () => showWordBox, set: setShowWordBox },
       { kind: "toggle", label: t("Afficher les notes de travail"), get: () => showNotes, set: setShowNotes },
     ],

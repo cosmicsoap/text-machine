@@ -155,13 +155,7 @@ fn liens_vers_un_onglet_un_titre_et_etiquettes() {
         ],
     }]);
     let second = Document::new(vec![Block::heading(2, "Le départ")]);
-    let tab = |title: &str, document: Document| Tab {
-        id: String::new(),
-        title: title.into(),
-        document,
-        children: vec![],
-        goal: None,
-    };
+    let tab = |title: &str, document: Document| Tab::new(title, document);
     let tabs = vec![tab("Roman", first), tab("Annexes", second)];
     let page = PageSetup::default();
     let styles = StyleSheet::default();
