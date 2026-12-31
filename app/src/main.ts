@@ -440,7 +440,9 @@ const planView = new PlanView({
   tabs,
   count: (doc) => stats(doc),
   remove: (node) => void deleteTab(node),
-  focusText: () => editor.commands.focus(),
+  // Immédiat : `commands.focus()` attend l'image suivante, et les premières
+  // lettres tapées iraient encore dans la fiche.
+  focusText: () => editor.view.focus(),
   getPref: (key, fallback) => prefs.get(key, fallback),
   setPref: (key, value) => prefs.set(key, value),
 });
